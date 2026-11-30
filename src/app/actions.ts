@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSiteUrl } from "@/lib/supabase/env";
 import { sessionOnlyCookie } from "@/lib/supabase/session-cookies";
 import { isValidResetPassword } from "@/lib/reset-password";
+import { isVendorProductType, vendorProductCategories } from "@/lib/vendor-product-categories";
 import {
   checkSignupPhoneOtp,
   getSignupOtpProvider,
@@ -733,6 +734,7 @@ export async function vendorSignUpAction(
   const registrationNumber = readText(formData, "registrationNumber");
   const businessType = readText(formData, "businessType");
   const businessCategory = readText(formData, "businessCategory");
+  const businessProductType = readText(formData, "businessProductType");
   const businessDescription = readText(formData, "businessDescription");
   const yearsInBusiness = readText(formData, "yearsInBusiness");
   const ownerFullName = readText(formData, "ownerFullName");
@@ -746,11 +748,19 @@ export async function vendorSignUpAction(
   const businessWebsite = readText(formData, "businessWebsite");
   const preferredContactMethod = readText(formData, "preferredContactMethod");
   const businessAddress = readText(formData, "businessAddress");
+  const businessCity = readText(formData, "businessCity");
+  const businessState = readText(formData, "businessState");
+  const businessCountry = readText(formData, "businessCountry");
+  const businessPostalCode = readText(formData, "businessPostalCode");
+  const businessLatitude = readText(formData, "businessLatitude");
+  const businessLongitude = readText(formData, "businessLongitude");
   const businessContactName = readText(formData, "businessContactName");
   const businessContactEmail = readEmailField(formData, "businessContactEmail");
   const businessContactPhone = readText(formData, "businessContactPhone");
   const identityDocumentValue = formData.get("identityDocument");
   const businessDocumentValue = formData.get("businessDocument");
+  const businessLogoValue = formData.get("businessLogo");
+  const additionalDocumentValue = formData.get("additionalDocument");
   const identityDocument =
     identityDocumentValue instanceof File && identityDocumentValue.size > 0
       ? identityDocumentValue
@@ -759,6 +769,10 @@ export async function vendorSignUpAction(
     businessDocumentValue instanceof File && businessDocumentValue.size > 0
       ? businessDocumentValue
       : null;
+  const businessLogo = sellerType === "business" && businessLogoValue instanceof File && businessLogoValue.size > 0
+    ? businessLogoValue : null;
+  const additionalDocument = sellerType === "business" && additionalDocumentValue instanceof File && additionalDocumentValue.size > 0
+    ? additionalDocumentValue : null;
 
   if (sellerType === "individual") {
     if (legalFullName.length < 3) {
@@ -768,6 +782,24 @@ export async function vendorSignUpAction(
       return { error: "Enter a valid date of birth that is not in the future." };
     }
   } else {
+    if (formData.has("businessProductType") && !isVendorProductType(businessCategory, businessProductType)) {
+      return { error: "Select a valid product type for your business category." };
+    }
+    if (
+      (businessCity || businessState || businessCountry || businessPostalCode || businessLatitude || businessLongitude) &&
+      (!businessAddress || businessAddress.length > 300 ||
+        !businessCity || businessCity.length > 100 || !businessState || businessState.length > 100 ||
+        !businessCountry || businessCountry.length > 100 || businessPostalCode.length > 30 ||
+        ((businessLatitude || businessLongitude) &&
+          (!businessLatitude || !businessLongitude ||
+            businessLatitude.length > 32 || businessLongitude.length > 32 ||
+            !/^-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(businessLatitude) ||
+            !/^-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(businessLongitude) ||
+            !Number.isFinite(Number(businessLatitude)) || !Number.isFinite(Number(businessLongitude)) ||
+            Math.abs(Number(businessLatitude)) > 90 || Math.abs(Number(businessLongitude)) > 180)))
+    ) {
+      return { error: "Enter a valid business address and, if provided, both map coordinates." };
+    }
     if (
       (businessPhone || businessAlternativePhone || businessEmail || businessWebsite || preferredContactMethod) &&
       (!/^\+?\d{7,15}$/.test(businessPhone) ||
@@ -790,7 +822,7 @@ export async function vendorSignUpAction(
     }
     if (
       (businessCategory || businessDescription || yearsInBusiness) &&
-      (!["Groceries", "Fashion", "Electronics", "Home", "Beauty", "Other"].includes(businessCategory) ||
+      (!vendorProductCategories.some(({ category }) => category === businessCategory) ||
         !businessDescription || businessDescription.length > 500 ||
         !["less_than_1", "1_to_2", "3_to_5", "6_to_10", "more_than_10"].includes(yearsInBusiness))
     ) {
@@ -810,19 +842,34 @@ export async function vendorSignUpAction(
     if (!businessDocument) {
       return { error: "Upload the business registration document." };
     }
+    if (formData.has("businessDocumentsStep") && !identityDocument) {
+      return { error: "Upload the owner's ID card." };
+    }
   }
 
+  const uploadedFiles = [identityDocument, businessDocument, businessLogo, additionalDocument].filter((file): file is File => file !== null);
+  if (uploadedFiles.reduce((total, file) => total + file.size, 0) > vendorDocumentMaxBytes) {
+    return { error: "The combined size of all uploads must be no more than 4 MB." };
+  }
   const identityDocumentExtension = identityDocument
     ? await getVendorDocumentExtension(identityDocument)
     : null;
   const businessDocumentExtension = businessDocument
     ? await getVendorDocumentExtension(businessDocument)
     : null;
+  const businessLogoExtension = businessLogo ? await getVendorDocumentExtension(businessLogo) : null;
+  const additionalDocumentExtension = additionalDocument ? await getVendorDocumentExtension(additionalDocument) : null;
   if (identityDocument && !identityDocumentExtension) {
     return { error: "Identity documents must be a PDF, PNG, or JPEG no larger than 4 MB." };
   }
   if (businessDocument && !businessDocumentExtension) {
     return { error: "Business documents must be a PDF, PNG, or JPEG no larger than 4 MB." };
+  }
+  if (businessLogo && (businessLogo.size > 2 * 1024 * 1024 || !businessLogoExtension || businessLogoExtension === "pdf")) {
+    return { error: "The business logo must be a JPG or PNG no larger than 2 MB." };
+  }
+  if (additionalDocument && !additionalDocumentExtension) {
+    return { error: "Additional documents must be a PDF, PNG, or JPEG." };
   }
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return { error: "Vendor registration storage is not configured. Please contact support." };
@@ -833,12 +880,12 @@ export async function vendorSignUpAction(
     pendingPath: string;
     finalPath: string;
     extension: string;
-    profileColumn: "identity_document_path" | "business_registration_document_path";
+    profileColumn: "identity_document_path" | "business_registration_document_path" | "business_logo_path" | "additional_document_path";
   }> = [];
   const documentsToUpload: Array<{
     file: File;
     extension: string;
-    profileColumn: "identity_document_path" | "business_registration_document_path";
+    profileColumn: "identity_document_path" | "business_registration_document_path" | "business_logo_path" | "additional_document_path";
   }> = [];
   if (identityDocument && identityDocumentExtension) {
     documentsToUpload.push({
@@ -853,6 +900,12 @@ export async function vendorSignUpAction(
       extension: businessDocumentExtension,
       profileColumn: "business_registration_document_path",
     });
+  }
+  if (businessLogo && businessLogoExtension) {
+    documentsToUpload.push({ file: businessLogo, extension: businessLogoExtension, profileColumn: "business_logo_path" });
+  }
+  if (additionalDocument && additionalDocumentExtension) {
+    documentsToUpload.push({ file: additionalDocument, extension: additionalDocumentExtension, profileColumn: "additional_document_path" });
   }
 
   for (const document of documentsToUpload) {
@@ -958,6 +1011,9 @@ export async function vendorSignUpAction(
       business_description: businessDescription,
       years_in_business: yearsInBusiness,
     } : {}),
+    ...(sellerType === "business" && businessProductType ? {
+      business_product_type: businessProductType,
+    } : {}),
     ...(sellerType === "business" && ownerFullName ? {
       owner_full_name: ownerFullName,
       owner_email: ownerEmail,
@@ -973,6 +1029,14 @@ export async function vendorSignUpAction(
       preferred_contact_method: preferredContactMethod,
     } : {}),
     business_address: sellerType === "business" ? businessAddress : null,
+    ...(sellerType === "business" && businessCity ? {
+      business_city: businessCity,
+      business_state: businessState,
+      business_country: businessCountry,
+      business_postal_code: businessPostalCode || null,
+      business_latitude: businessLatitude ? Number(businessLatitude) : null,
+      business_longitude: businessLongitude ? Number(businessLongitude) : null,
+    } : {}),
     business_contact_name: sellerType === "business" ? businessContactName : null,
     business_contact_email: sellerType === "business" ? businessContactEmail : null,
     business_contact_phone: sellerType === "business" ? businessContactPhone : null,

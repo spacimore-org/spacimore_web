@@ -30,7 +30,7 @@ A Next.js App Router starter with Supabase email/password authentication, server
 
 3. In Supabase **Authentication → URL Configuration**, set the Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/callback` to the allowed redirect URLs. When deployed, set `NEXT_PUBLIC_SITE_URL` to the deployed origin and add its `/auth/callback` URL as well.
 
-4. Apply [`supabase/migrations/20261120140000_vendor_onboarding.sql`](./supabase/migrations/20261120140000_vendor_onboarding.sql), [`supabase/migrations/20261130000000_vendor_business_information.sql`](./supabase/migrations/20261130000000_vendor_business_information.sql), [`supabase/migrations/20261130010000_vendor_owner_information.sql`](./supabase/migrations/20261130010000_vendor_owner_information.sql), and [`supabase/migrations/20261130020000_vendor_business_contact.sql`](./supabase/migrations/20261130020000_vendor_business_contact.sql), in order, to your Supabase project using the SQL Editor or Supabase CLI. These set up the private vendor verification bucket, vendor profiles, business, owner and contact information, and owner-only read policies. Set the server-only `SUPABASE_SERVICE_ROLE_KEY` environment variable in local and deployed environments before enabling vendor signup. Verification documents are limited to 4 MB to fit the deployed server's request-size limit.
+4. Apply [`supabase/migrations/20261120140000_vendor_onboarding.sql`](./supabase/migrations/20261120140000_vendor_onboarding.sql), [`supabase/migrations/20261130000000_vendor_business_information.sql`](./supabase/migrations/20261130000000_vendor_business_information.sql), [`supabase/migrations/20261130010000_vendor_owner_information.sql`](./supabase/migrations/20261130010000_vendor_owner_information.sql), [`supabase/migrations/20261130020000_vendor_business_contact.sql`](./supabase/migrations/20261130020000_vendor_business_contact.sql), [`supabase/migrations/20261130030000_vendor_business_address.sql`](./supabase/migrations/20261130030000_vendor_business_address.sql), [`supabase/migrations/20261130040000_vendor_product_type.sql`](./supabase/migrations/20261130040000_vendor_product_type.sql), and [`supabase/migrations/20261130050000_vendor_additional_documents.sql`](./supabase/migrations/20261130050000_vendor_additional_documents.sql), in order, to your Supabase project using the SQL Editor or Supabase CLI. These set up the private vendor verification bucket, vendor profiles, business, owner, contact, address and product information, and owner-only read policies. Set the server-only `SUPABASE_SERVICE_ROLE_KEY` environment variable in local and deployed environments before enabling vendor signup. Uploads are limited to 4 MB combined to fit the deployed server's request-size limit; business logos are limited to 2 MB.
 
 5. Start the application:
 
@@ -48,7 +48,7 @@ A Next.js App Router starter with Supabase email/password authentication, server
 - Password resets require at least eight characters with a letter and a number; signup retains its stronger password policy. Supabase Authentication password settings must allow the reset policy.
 - The [support page](./src/app/support/page.tsx) provides account and marketplace help and links to the support email.
 - Marketplace buyer and vendor signup; vendors choose individual or registered-business category before entering account and profile details.
-- Private vendor verification document uploads (PDF, PNG, or JPEG; max 4 MB)
+- Private vendor verification uploads (PDF, PNG, or JPEG; max 4 MB combined; logos: PNG or JPEG, max 2 MB)
 - Cookie-based Supabase sessions, refreshed in the Next.js proxy
 - Login sessions use browser-session cookies unless “Remember me” is selected; browsers that restore sessions may also restore session cookies.
 - Protected `/dashboard` route with a server-side user check
@@ -56,6 +56,7 @@ A Next.js App Router starter with Supabase email/password authentication, server
 - Responsive SpaciMore marketplace-style home page; the original workspace landing page is preserved at `/welcome`
 
 The storefront catalog and cart count are front-end demo interactions; they are not connected to an inventory or checkout backend. Vendor identity and business documents are stored privately for verification and are not submitted to an external verification provider.
+The optional vendor map location accepts latitude and longitude manually; an interactive map provider is not configured.
 
 Email confirmation behavior is controlled in Supabase **Authentication → Providers → Email**. With confirmation enabled, a new user must follow the email link before signing in.
 

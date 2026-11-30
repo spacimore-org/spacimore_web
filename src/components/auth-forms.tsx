@@ -30,6 +30,9 @@ import { VendorWelcome } from "@/components/vendor-welcome";
 import { VendorBusinessInformationForm, type VendorBusinessInformation } from "@/components/vendor-business-information";
 import { VendorOwnerInformationForm, type VendorOwnerInformation } from "@/components/vendor-owner-information";
 import { VendorBusinessContactForm, type VendorBusinessContact } from "@/components/vendor-business-contact";
+import { VendorBusinessAddressForm, type VendorBusinessAddress } from "@/components/vendor-business-address";
+import { VendorProductCategoryForm } from "@/components/vendor-product-category";
+import { VendorBusinessDocumentsForm, type VendorBusinessDocuments } from "@/components/vendor-business-documents";
 import { getResetPasswordRequirements } from "@/lib/reset-password";
 import {
   requestPasswordResetAction,
@@ -333,7 +336,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
   const [selectedAccount, setSelectedAccount] = useState<AccountType>("customer");
   const [selectedOption, setSelectedOption] = useState<AccountOption | "">(initialRole ?? "");
   const [step, setStep] = useState<
-    "account" | "option" | "credentials" | "vendorWelcome" | "vendorBusiness" | "vendorOwner" | "vendorContact" | "sellerType" | "sellerDetails"
+    "account" | "option" | "credentials" | "vendorWelcome" | "vendorBusiness" | "vendorOwner" | "vendorContact" | "vendorAddress" | "vendorProduct" | "vendorDocuments" | "sellerType" | "sellerDetails"
   >(initialRole === "seller" ? "sellerType" : initialRole ? "credentials" : "account");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [phoneCountryCode, setPhoneCountryCode] = useState("+234");
@@ -366,6 +369,13 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
     email: "",
     website: "",
     preferredMethod: "phone",
+  });
+  const [vendorBusinessAddress, setVendorBusinessAddress] = useState<VendorBusinessAddress>({
+    street: "", city: "", state: "", country: "", postalCode: "", latitude: "", longitude: "",
+  });
+  const [vendorProductType, setVendorProductType] = useState("");
+  const [vendorBusinessDocuments, setVendorBusinessDocuments] = useState<VendorBusinessDocuments>({
+    businessDocument: null, identityDocument: null, businessLogo: null, additionalDocument: null,
   });
   const selectedAccountType = accountTypes.find(({ value }) => value === selectedAccount)!;
   const options = roleOptions[selectedAccount];
@@ -470,7 +480,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
 
   return (
     <div
-      className={`signup-flow${step === "account" ? " signup-account-stage" : ""}${step === "option" && selectedAccount === "customer" ? " signup-marketplace-option-stage" : ""}${step === "vendorWelcome" ? " signup-vendor-welcome-stage" : ""}${step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" ? " signup-vendor-business-stage" : ""}${step === "sellerType" ? " signup-vendor-category-stage" : ""}`}
+      className={`signup-flow${step === "account" ? " signup-account-stage" : ""}${step === "option" && selectedAccount === "customer" ? " signup-marketplace-option-stage" : ""}${step === "vendorWelcome" ? " signup-vendor-welcome-stage" : ""}${step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" || step === "vendorAddress" || step === "vendorProduct" || step === "vendorDocuments" ? " signup-vendor-business-stage" : ""}${step === "sellerType" ? " signup-vendor-category-stage" : ""}`}
     >
       {step === "account" && (
         <header className="signup-account-header">
@@ -540,7 +550,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
               ? "signup-option-heading"
               : undefined
         }
-        id={step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" ? undefined : "signup-title"}
+        id={step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" || step === "vendorAddress" || step === "vendorProduct" || step === "vendorDocuments" ? undefined : "signup-title"}
       >
         {step === "option" && selectedAccount === "customer" ? (
           <>How would you<br /><span>like to join?</span></>
@@ -825,11 +835,11 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
             <input type="hidden" name="accountOption" value={selectedOption} />
             <button
               className="signup-back"
-              onClick={() => setStep(isVendorSignup && sellerType === "business" ? "vendorContact" : options ? "option" : "account")}
+              onClick={() => setStep(isVendorSignup && sellerType === "business" ? "vendorDocuments" : options ? "option" : "account")}
               type="button"
             >
               <ChevronLeft aria-hidden="true" size={16} />
-              {isVendorSignup && sellerType === "business" ? "Back to business contact information" : options ? "Change Selection" : "Go Back"}
+              {isVendorSignup && sellerType === "business" ? "Back to business documents" : options ? "Change Selection" : "Go Back"}
             </button>
             {isMarketplaceRoleSignup && (
               <div className="signup-name-fields">
@@ -944,7 +954,10 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       ) : step === "vendorBusiness" ? (
         <VendorBusinessInformationForm
           onBack={() => setStep("vendorWelcome")}
-          onChange={setVendorBusinessInformation}
+          onChange={(value) => {
+            if (value.businessCategory !== vendorBusinessInformation.businessCategory) setVendorProductType("");
+            setVendorBusinessInformation(value);
+          }}
           onContinue={() => setStep("vendorOwner")}
           value={vendorBusinessInformation}
         />
@@ -959,8 +972,33 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
         <VendorBusinessContactForm
           onBack={() => setStep("vendorOwner")}
           onChange={setVendorBusinessContact}
-          onContinue={() => setStep("credentials")}
+          onContinue={() => setStep("vendorAddress")}
           value={vendorBusinessContact}
+        />
+      ) : step === "vendorAddress" ? (
+        <VendorBusinessAddressForm
+          onBack={() => setStep("vendorContact")}
+          onChange={setVendorBusinessAddress}
+          onContinue={() => setStep("vendorProduct")}
+          value={vendorBusinessAddress}
+        />
+      ) : step === "vendorProduct" ? (
+        <VendorProductCategoryForm
+          category={vendorBusinessInformation.businessCategory}
+          onBack={() => setStep("vendorAddress")}
+          onChange={(category, productType) => {
+            setVendorBusinessInformation((current) => ({ ...current, businessCategory: category }));
+            setVendorProductType(productType);
+          }}
+          onContinue={() => setStep("vendorDocuments")}
+          productType={vendorProductType}
+        />
+      ) : step === "vendorDocuments" ? (
+        <VendorBusinessDocumentsForm
+          onBack={() => setStep("vendorProduct")}
+          onChange={setVendorBusinessDocuments}
+          onContinue={() => setStep("credentials")}
+          value={vendorBusinessDocuments}
         />
       ) : step === "sellerType" ? (
         <div aria-label="Choose your vendor seller category" className="seller-type-selector" role="group">
@@ -983,7 +1021,15 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           ))}
         </div>
       ) : step === "sellerDetails" && vendorCredentials && sellerType ? (
-        <form action={vendorAction} className="auth-form vendor-details-form">
+        <form action={(formData) => {
+          if (sellerType === "business") {
+            formData.set("businessDocumentsStep", "1");
+            for (const [name, file] of Object.entries(vendorBusinessDocuments)) {
+              if (file) formData.set(name, file);
+            }
+          }
+          vendorAction(formData);
+        }} className="auth-form vendor-details-form">
           <input name="firstName" type="hidden" value={vendorCredentials.firstName} />
           <input name="lastName" type="hidden" value={vendorCredentials.lastName} />
           <input name="email" type="hidden" value={vendorCredentials.email} />
@@ -995,6 +1041,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           {sellerType === "business" && (
             <>
               <input name="businessCategory" type="hidden" value={vendorBusinessInformation.businessCategory} />
+              <input name="businessProductType" type="hidden" value={vendorProductType} />
               <input name="businessDescription" type="hidden" value={vendorBusinessInformation.businessDescription} />
               <input name="yearsInBusiness" type="hidden" value={vendorBusinessInformation.yearsInBusiness} />
               <input name="ownerFullName" type="hidden" value={vendorOwnerInformation.fullName} />
@@ -1007,6 +1054,12 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
               <input name="businessEmail" type="hidden" value={vendorBusinessContact.email} />
               <input name="businessWebsite" type="hidden" value={vendorBusinessContact.website} />
               <input name="preferredContactMethod" type="hidden" value={vendorBusinessContact.preferredMethod} />
+              <input name="businessCity" type="hidden" value={vendorBusinessAddress.city} />
+              <input name="businessState" type="hidden" value={vendorBusinessAddress.state} />
+              <input name="businessCountry" type="hidden" value={vendorBusinessAddress.country} />
+              <input name="businessPostalCode" type="hidden" value={vendorBusinessAddress.postalCode} />
+              <input name="businessLatitude" type="hidden" value={vendorBusinessAddress.latitude} />
+              <input name="businessLongitude" type="hidden" value={vendorBusinessAddress.longitude} />
             </>
           )}
           <button
@@ -1088,7 +1141,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
               </div>
               <div className="field">
                 <label htmlFor="businessAddress">Business address</label>
-                <textarea autoComplete="street-address" id="businessAddress" name="businessAddress" required rows={3} />
+                <textarea autoComplete="street-address" id="businessAddress" maxLength={300} name="businessAddress" onChange={(event) => setVendorBusinessAddress({ ...vendorBusinessAddress, street: event.target.value })} required rows={3} value={vendorBusinessAddress.street} />
               </div>
               <div className="field">
                 <label htmlFor="businessContactName">Business contact name</label>
@@ -1124,19 +1177,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
                   />
                 </div>
               </div>
-              <div className="field">
-                <label htmlFor="businessDocument">Business registration documentation</label>
-                <input
-                  accept="application/pdf,image/jpeg,image/png"
-                  id="businessDocument"
-                  name="businessDocument"
-                  required
-                  type="file"
-                />
-                <small className="vendor-upload-note">
-                  Private upload. PDF, PNG, or JPEG, up to 4 MB.
-                </small>
-              </div>
+              <p className="vendor-upload-note">Business documents were selected in the verification step. Return to that step to change them.</p>
             </>
           )}
 

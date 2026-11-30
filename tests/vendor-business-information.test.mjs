@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import vendorProductCategories from "./vendor-product-categories-helper.mjs";
 
 const source = readFileSync(new URL("../src/app/actions.ts", import.meta.url), "utf8");
 const compiled = ts.transpileModule(source, {
@@ -11,15 +12,17 @@ const compiled = ts.transpileModule(source, {
 
 function setup() {
   let profile;
+  let uuid = 0;
+  const uploads = [];
   const admin = {
     storage: { from: () => ({
-      upload: async () => ({ error: null }),
+      upload: async (path, file) => { uploads.push({ path, name: file.name }); return { error: null }; },
       move: async () => ({ error: null }),
     }) },
     from: () => ({ insert: async (value) => { profile = value; return { error: null }; } }),
   };
   const modules = {
-    "node:crypto": { randomUUID: () => "uuid" },
+    "node:crypto": { randomUUID: () => `uuid-${++uuid}` },
     "@supabase/supabase-js": {},
     "next/headers": { cookies: async () => ({ set() {}, delete() {} }) },
     "next/navigation": { redirect: (url) => { throw new Error(`redirect:${url}`); } },
@@ -31,6 +34,7 @@ function setup() {
     "@/lib/supabase/session-cookies": {},
     "@/lib/reset-password": {},
     "@/lib/signup-phone-otp": {},
+    "@/lib/vendor-product-categories": vendorProductCategories,
   };
   const exports = {};
   vm.runInNewContext(compiled, {
@@ -42,8 +46,42 @@ function setup() {
     process: { env: { SUPABASE_SERVICE_ROLE_KEY: "test" } },
     FormData, File, URL, Date, Uint8Array,
   });
-  return { action: exports.vendorSignUpAction, getProfile: () => profile };
+  return { action: exports.vendorSignUpAction, getProfile: () => profile, uploads };
 }
+
+test("business documents are stored privately and associated with the profile", async () => {
+  const form = businessForm();
+  form.set("businessDocumentsStep", "1");
+  form.set("identityDocument", new File(["%PDF-id"], "id.pdf", { type: "application/pdf" }));
+  form.set("businessLogo", new File([new Uint8Array([0xff, 0xd8, 0xff])], "logo.jpg", { type: "image/jpeg" }));
+  form.set("additionalDocument", new File(["%PDF-license"], "license.pdf", { type: "application/pdf" }));
+  const { action, getProfile, uploads } = setup();
+  await assert.rejects(action({}, form), /redirect:\/verify-account/);
+  assert.equal(uploads.length, 4);
+  const profile = getProfile();
+  for (const column of ["identity_document_path", "business_registration_document_path", "business_logo_path", "additional_document_path"]) {
+    assert.match(profile[column], /^vendor\/uuid-/);
+  }
+  assert.equal(new Set([profile.identity_document_path, profile.business_registration_document_path, profile.business_logo_path, profile.additional_document_path]).size, 4);
+});
+
+test("new business document step requires ID and validates optional uploads and total size", async () => {
+  const form = businessForm();
+  form.set("businessDocumentsStep", "1");
+  let result = await setup().action({}, form);
+  assert.match(result.error, /owner's ID/);
+  form.set("identityDocument", new File(["%PDF-id"], "id.pdf", { type: "application/pdf" }));
+  form.set("businessLogo", new File(["%PDF-logo"], "logo.pdf", { type: "application/pdf" }));
+  result = await setup().action({}, form);
+  assert.match(result.error, /business logo/);
+  form.delete("businessLogo");
+  form.set("additionalDocument", new File(["not a PDF"], "fake.pdf", { type: "application/pdf" }));
+  result = await setup().action({}, form);
+  assert.match(result.error, /Additional documents/);
+  form.set("additionalDocument", new File([new Uint8Array(4 * 1024 * 1024)], "large.pdf", { type: "application/pdf" }));
+  result = await setup().action({}, form);
+  assert.match(result.error, /combined size/);
+});
 
 function businessForm() {
   const form = new FormData();
@@ -69,6 +107,26 @@ test("business information is saved with the vendor profile", async () => {
   assert.equal(profile.business_category, "Fashion");
   assert.equal(profile.business_description, "Locally made fashion.");
   assert.equal(profile.years_in_business, "3_to_5");
+});
+
+test("product type is saved with its matching category", async () => {
+  const form = businessForm();
+  form.set("businessCategory", "Electronics");
+  form.set("businessProductType", "Phones & Accessories");
+  const { action, getProfile } = setup();
+  await assert.rejects(action({}, form), /redirect:\/verify-account/);
+  assert.equal(getProfile().business_category, "Electronics");
+  assert.equal(getProfile().business_product_type, "Phones & Accessories");
+});
+
+test("empty, invalid, or mismatched product types are rejected", async () => {
+  for (const productType of ["", "invalid", "Phones & Accessories"]) {
+    const form = businessForm();
+    form.set("businessProductType", productType);
+    const { action, getProfile } = setup();
+    assert.match((await action({}, form)).error, /valid product type/);
+    assert.equal(getProfile(), undefined);
+  }
 });
 
 test("invalid or partial business information is rejected", async () => {
@@ -169,5 +227,48 @@ test("invalid or incomplete business contact information is rejected", async () 
     const { action, getProfile } = setup();
     assert.match((await action({}, form)).error, /valid business contact information/);
     assert.equal(getProfile(), undefined);
+  }
+});
+
+test("business address fields and zero-valued coordinates are saved", async () => {
+  const form = businessForm();
+  for (const [key, value] of Object.entries({
+    businessCity: "Lagos", businessState: "Lagos", businessCountry: "Nigeria",
+    businessPostalCode: "100001", businessLatitude: "0", businessLongitude: "0",
+  })) form.set(key, value);
+  const { action, getProfile } = setup();
+  await assert.rejects(action({}, form), /redirect:\/verify-account/);
+  const profile = getProfile();
+  assert.equal(profile.business_address, "Example Street");
+  assert.equal(profile.business_city, "Lagos");
+  assert.equal(profile.business_state, "Lagos");
+  assert.equal(profile.business_country, "Nigeria");
+  assert.equal(profile.business_postal_code, "100001");
+  assert.equal(profile.business_latitude, 0);
+  assert.equal(profile.business_longitude, 0);
+});
+
+test("address accepts omitted optional details and rejects invalid locations", async () => {
+  const valid = { businessCity: "Lagos", businessState: "Lagos", businessCountry: "Nigeria" };
+  const form = businessForm();
+  for (const [key, value] of Object.entries(valid)) form.set(key, value);
+  const { action, getProfile } = setup();
+  await assert.rejects(action({}, form), /redirect:\/verify-account/);
+  assert.equal(getProfile().business_postal_code, null);
+  assert.equal(getProfile().business_latitude, null);
+  assert.equal(getProfile().business_longitude, null);
+  for (const [field, value] of [
+    ["businessCity", " "], ["businessState", ""], ["businessCountry", ""],
+    ["businessLatitude", "6"], ["businessLatitude", "91"],
+    ["businessLongitude", "-181"], ["businessLongitude", "nope"],
+    ["businessPostalCode", "x".repeat(31)],
+  ]) {
+    const invalid = businessForm();
+    for (const [key, entry] of Object.entries({ ...valid, businessLatitude: "6", businessLongitude: "3" })) invalid.set(key, entry);
+    if (field === "businessLatitude" && value === "6") invalid.set("businessLongitude", "");
+    invalid.set(field, value);
+    const attempt = setup();
+    assert.match((await attempt.action({}, invalid)).error, /valid business address/);
+    assert.equal(attempt.getProfile(), undefined);
   }
 });

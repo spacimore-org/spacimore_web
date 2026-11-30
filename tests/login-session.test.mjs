@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import vendorProductCategories from "./vendor-product-categories-helper.mjs";
 
 function compile(path, modules, globals = {}) {
   const source = readFileSync(new URL(path, import.meta.url), "utf8");
@@ -57,6 +58,7 @@ function setup() {
     "@/lib/supabase/session-cookies": cookieModule,
     "@/lib/reset-password": {},
     "@/lib/signup-phone-otp": {},
+    "@/lib/vendor-product-categories": vendorProductCategories,
   });
   return { actions, values, calls };
 }

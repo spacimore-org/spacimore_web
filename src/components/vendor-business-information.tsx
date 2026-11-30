@@ -2,6 +2,7 @@
 
 import { CalendarDays, ChevronDown, ChevronLeft, FileText, LayoutGrid, Store, Tag } from "lucide-react";
 import Image from "next/image";
+import { vendorProductCategories } from "@/lib/vendor-product-categories";
 import "./vendor-business-information.css";
 
 export type VendorBusinessInformation = {
@@ -70,12 +71,7 @@ export function VendorBusinessInformationForm({
               <LayoutGrid aria-hidden="true" />
               <select id="business-info-category" onChange={(event) => update("businessCategory", event.target.value)} required value={value.businessCategory}>
                 <option disabled value="">Select business category</option>
-                <option value="Groceries">Groceries</option>
-                <option value="Fashion">Fashion</option>
-                <option value="Electronics">Electronics</option>
-                <option value="Home">Home</option>
-                <option value="Beauty">Beauty</option>
-                <option value="Other">Other</option>
+                {vendorProductCategories.map(({ category }) => <option key={category} value={category}>{category}</option>)}
               </select>
               <ChevronDown aria-hidden="true" className="vendor-business-chevron" />
             </div>

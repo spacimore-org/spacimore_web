@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import vendorProductCategories from "./vendor-product-categories-helper.mjs";
 
 const source = readFileSync(new URL("../src/app/actions.ts", import.meta.url), "utf8");
 const compiled = ts.transpileModule(source, {
@@ -57,6 +58,7 @@ function setup({ role = "buyer", invalid = false, updateError = false, pending =
     "@/lib/supabase/session-cookies": { sessionOnlyCookie: "auth_session_only" },
     "@/lib/reset-password": {},
     "@/lib/signup-phone-otp": {},
+    "@/lib/vendor-product-categories": vendorProductCategories,
   };
   const exports = {};
   vm.runInNewContext(compiled, {
