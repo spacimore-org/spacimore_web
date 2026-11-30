@@ -48,12 +48,13 @@ A Next.js App Router starter with Supabase email/password authentication, server
 - Password resets require at least eight characters with a letter and a number; signup retains its stronger password policy. Supabase Authentication password settings must allow the reset policy.
 - The [support page](./src/app/support/page.tsx) provides account and marketplace help and links to the support email.
 - Marketplace buyer and vendor signup; vendors choose individual or registered-business category before entering account and profile details.
+- Business vendors see a registration success page after their account and email verification are complete; business document review remains separate.
 - Private vendor verification uploads (PDF, PNG, or JPEG; max 4 MB combined; logos: PNG or JPEG, max 2 MB)
 - Cookie-based Supabase sessions, refreshed in the Next.js proxy
 - Login sessions use browser-session cookies unless “Remember me” is selected; browsers that restore sessions may also restore session cookies.
 - Protected `/dashboard` route with a server-side user check
-- Sellers temporarily see the customer marketplace dashboard until the vendor dashboard is built.
-- Responsive SpaciMore marketplace-style home page; the original workspace landing page is preserved at `/welcome`
+- Business sellers have a responsive vendor dashboard; sales, orders, analytics, promotions, and product management are not connected yet. Individual sellers still use the customer marketplace dashboard.
+- Responsive SpaciMore marketplace-style home page shows signed-in account controls when a session exists; the original workspace landing page is preserved at `/welcome`
 
 The storefront catalog and cart count are front-end demo interactions; they are not connected to an inventory or checkout backend. Vendor identity and business documents are stored privately for verification and are not submitted to an external verification provider.
 The optional vendor map location accepts latitude and longitude manually; an interactive map provider is not configured.

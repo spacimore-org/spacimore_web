@@ -20,6 +20,10 @@ export default async function DashboardPage() {
     redirect("/verify-account");
   }
 
+  if (data.user.user_metadata.account_role === "seller" && data.user.user_metadata.seller_type === "business") {
+    redirect("/vendor/dashboard");
+  }
+
   if (data.user.user_metadata.account_role === "buyer" || data.user.user_metadata.account_role === "seller") {
     const metadata = data.user.user_metadata;
     const firstName =

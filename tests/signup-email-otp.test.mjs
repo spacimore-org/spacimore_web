@@ -11,7 +11,7 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 
-function setup({ role = "buyer", invalid = false, updateError = false, pending = true } = {}) {
+function setup({ role = "buyer", sellerType, invalid = false, updateError = false, pending = true } = {}) {
   const values = new Map(pending ? [
     ["pending_email_verification", "buyer@example.test"],
     ["pending_email_otp_type", "signup"],
@@ -22,7 +22,7 @@ function setup({ role = "buyer", invalid = false, updateError = false, pending =
     id: "buyer-id",
     email: "buyer@example.test",
     email_confirmed_at: "2026-01-01",
-    user_metadata: { account_role: role, account_verified: false },
+    user_metadata: { account_role: role, account_verified: false, seller_type: sellerType },
   };
   const calls = [];
   const client = {
@@ -108,6 +108,13 @@ test("vendor verification still goes to dashboard", async () => {
   const { actions, calls } = setup({ role: "seller" });
   await assert.rejects(actions.verifyEmailSignupOtpAction({}, code()), /redirect:\/dashboard/);
   assert.equal(calls[1][1].data.account_verified, true);
+});
+
+test("verified business vendor goes to registration success", async () => {
+  const { actions, calls, values } = setup({ role: "seller", sellerType: "business" });
+  await assert.rejects(actions.verifyEmailSignupOtpAction({}, code()), /redirect:\/signup\/vendor-success/);
+  assert.equal(calls[1][1].data.account_verified, true);
+  assert.equal(values.has("pending_email_verification"), false);
 });
 
 test("customers waiting on an old SMS step can request an email code", async () => {

@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import vm from "node:vm";
+import ts from "typescript";
+
+const jsx = (type, props) => ({ type, props });
+const user = {
+  id: "vendor-id",
+  email: "vendor@example.test",
+  email_confirmed_at: "2026-01-01",
+  user_metadata: { account_role: "seller", seller_type: "business", account_verified: true },
+};
+
+function load(path, options = {}) {
+  const source = readFileSync(new URL(path, import.meta.url), "utf8");
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const currentUser = "user" in options ? options.user : user;
+  let queriedId;
+  const modules = {
+    "react/jsx-runtime": { jsx, jsxs: jsx },
+    "react": { Suspense: "Suspense" },
+    "next/navigation": { redirect: (url) => { throw new Error(`redirect:${url}`); } },
+    "@supabase/supabase-js": { isAuthSessionMissingError: (error) => error?.message === "session missing" },
+    "@/components/business-vendor-dashboard": { BusinessVendorDashboard: "BusinessVendorDashboard" },
+    "@/components/marketplace-home": { MarketplaceHome: "MarketplaceHome" },
+    "@/lib/supabase/server": { createClient: async () => ({
+      auth: { getUser: async () => ({ data: { user: currentUser }, error: options.authError ?? null }) },
+      from: () => ({ select: () => ({ eq: (_field, id) => {
+        queriedId = id;
+        return { maybeSingle: async () => ({
+          data: "profile" in options ? options.profile : { seller_type: "business", business_name: "Example Shop", verification_status: "pending" },
+          error: options.profileError ?? null,
+        }) };
+      } }) }),
+    }) },
+    "./marketplace.css": {},
+    "../marketplace.css": {},
+  };
+  const exports = {};
+  vm.runInNewContext(compiled, { exports, require: (name) => {
+    if (!(name in modules)) throw new Error(`Unexpected import: ${name}`);
+    return modules[name];
+  } });
+  return { page: exports.default, queriedId: () => queriedId };
+}
+
+test("business dashboard requires a verified business vendor and their own profile", async () => {
+  for (const [candidate, expected] of [
+    [null, "/login"],
+    [{ ...user, user_metadata: { ...user.user_metadata, seller_type: "individual" } }, "/dashboard"],
+    [{ ...user, user_metadata: { ...user.user_metadata, account_role: "buyer" } }, "/dashboard"],
+    [{ ...user, user_metadata: { ...user.user_metadata, account_verified: false } }, "/verify-account"],
+    [{ ...user, email_confirmed_at: null }, "/verify-account"],
+  ]) {
+    const { page } = load("../src/app/vendor/dashboard/page.tsx", { user: candidate });
+    await assert.rejects(page(), (error) => error.message === `redirect:${expected}`);
+  }
+  const result = load("../src/app/vendor/dashboard/page.tsx");
+  const rendered = await result.page();
+  assert.equal(result.queriedId(), "vendor-id");
+  assert.equal(rendered.props.businessName, "Example Shop");
+  assert.equal(rendered.props.verificationStatus, "pending");
+  const missing = load("../src/app/vendor/dashboard/page.tsx", { profile: null });
+  await assert.rejects(missing.page(), /profile is missing or invalid/);
+  const invalid = load("../src/app/vendor/dashboard/page.tsx", {
+    profile: { seller_type: "business", business_name: "Example Shop", verification_status: "unknown" },
+  });
+  await assert.rejects(invalid.page(), /profile is missing or invalid/);
+  const failed = load("../src/app/vendor/dashboard/page.tsx", { profileError: new Error("database unavailable") });
+  await assert.rejects(failed.page(), /database unavailable/);
+  const authFailed = load("../src/app/vendor/dashboard/page.tsx", { authError: new Error("auth unavailable") });
+  await assert.rejects(authFailed.page(), /auth unavailable/);
+});
+
+test("marketplace home retains signed-in vendor identity and dashboard destination", async () => {
+  for (const [candidate, expectedName, href] of [
+    [user, "vendor", "/vendor/dashboard"],
+    [{ ...user, user_metadata: { account_role: "buyer", first_name: "Ada" } }, "Ada", undefined],
+  ]) {
+    const { page } = load("../src/app/page.tsx", { user: candidate });
+    const suspended = page();
+    const rendered = await suspended.props.children.type();
+    assert.equal(rendered.props.signedInUser.displayName, expectedName);
+    assert.equal(rendered.props.signedInUser.dashboardHref, href);
+  }
+  const anonymous = load("../src/app/page.tsx", { user: null });
+  const rendered = await anonymous.page().props.children.type();
+  assert.equal(rendered.props.signedInUser, undefined);
+  const missingSession = load("../src/app/page.tsx", { user: null, authError: new Error("session missing") });
+  assert.equal((await missingSession.page().props.children.type()).props.signedInUser, undefined);
+  const authFailed = load("../src/app/page.tsx", { user: null, authError: new Error("auth unavailable") });
+  await assert.rejects(authFailed.page().props.children.type(), /auth unavailable/);
+});
+
+test("business vendors using the standard dashboard route are redirected", async () => {
+  const business = load("../src/app/dashboard/page.tsx");
+  await assert.rejects(business.page(), (error) => error.message === "redirect:/vendor/dashboard");
+  const buyer = load("../src/app/dashboard/page.tsx", { user: { ...user, user_metadata: { account_role: "buyer", account_verified: true } } });
+  assert.equal((await buyer.page()).type, "MarketplaceHome");
+});

@@ -315,7 +315,7 @@ function MobileMarketplaceMenu({
 }: {
   isOpen: boolean;
   onClose: () => void;
-  signedInUser?: { displayName: string };
+  signedInUser?: { displayName: string; dashboardHref?: string };
 }) {
   useEffect(() => {
     if (!isOpen) return;
@@ -344,7 +344,7 @@ function MobileMarketplaceMenu({
       <div className="mobile-market-menu-actions">
         {signedInUser ? (
           <>
-            <Link className="mobile-market-login" href="/dashboard" onClick={onClose}>My Account</Link>
+            <Link className="mobile-market-login" href={signedInUser.dashboardHref ?? "/dashboard"} onClick={onClose}>My Account</Link>
             <form action={signOutAction}>
               <button className="mobile-market-get-started" type="submit">Sign Out</button>
             </form>
@@ -363,7 +363,7 @@ function MobileMarketplaceMenu({
 export function MarketplaceHome({
   signedInUser,
 }: {
-  signedInUser?: { displayName: string };
+  signedInUser?: { displayName: string; dashboardHref?: string };
 }) {
   const [query, setQuery] = useState("");
   const [cartCount, setCartCount] = useState(0);
@@ -450,10 +450,10 @@ export function MarketplaceHome({
             )}
             {signedInUser ? (
               <>
-                <Link className="market-join-button market-dashboard-button" href="/dashboard/account/overview">
+                <Link className="market-join-button market-dashboard-button" href={signedInUser.dashboardHref ?? "/dashboard/account/overview"}>
                   My Dashboard
                 </Link>
-                <Link className="market-join-button market-user-button" href="/dashboard">
+                <Link className="market-join-button market-user-button" href={signedInUser.dashboardHref ?? "/dashboard"}>
                   <UserRound aria-hidden="true" size={18} />
                   <span>Hi, {signedInUser.displayName}</span>
                 </Link>
@@ -669,7 +669,7 @@ export function MarketplaceHome({
         <a className="mobile-nav-active" href="#"><House aria-hidden="true" size={19} />Home</a>
         <button onClick={() => setShowSearch(true)} type="button"><Search aria-hidden="true" size={19} />Search</button>
         <a href="#popular"><Heart aria-hidden="true" size={19} />Discover</a>
-        <Link href={signedInUser ? "/dashboard" : "/login"}><UserRound aria-hidden="true" size={19} />Account</Link>
+        <Link href={signedInUser ? signedInUser.dashboardHref ?? "/dashboard" : "/login"}><UserRound aria-hidden="true" size={19} />Account</Link>
       </nav>
     </div>
   );

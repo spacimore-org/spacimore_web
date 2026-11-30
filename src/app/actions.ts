@@ -1115,6 +1115,9 @@ export async function verifyEmailSignupOtpAction(
     await clearPendingBuyerPhoneVerification();
     redirect("/signup/success");
   }
+  if (data.user.user_metadata.account_role === "seller" && data.user.user_metadata.seller_type === "business") {
+    redirect("/signup/vendor-success");
+  }
   redirect("/dashboard");
 }
 
