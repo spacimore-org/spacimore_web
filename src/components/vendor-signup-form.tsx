@@ -29,12 +29,13 @@ export function VendorSignupForm({
 
       <div className="vendor-signup-illustration">
         <Image
-          src="/bvsh.png"
+          src="/bvsh.svg"
           alt="Storefront Illustration"
           width={370}
           height={202}
           priority
           style={{ width: "auto", height: "auto", maxWidth: "280px" }}
+          
         />
       </div>
 
