@@ -4,6 +4,7 @@ import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 import vendorProductCategories from "./vendor-product-categories-helper.mjs";
+import signupPassword from "./signup-password-helper.mjs";
 
 const source = readFileSync(new URL("../src/app/actions.ts", import.meta.url), "utf8");
 const compiled = ts.transpileModule(source, {
@@ -35,6 +36,7 @@ function setup() {
     "@/lib/reset-password": {},
     "@/lib/signup-phone-otp": {},
     "@/lib/vendor-product-categories": vendorProductCategories,
+    "@/lib/signup-password": signupPassword,
   };
   const exports = {};
   vm.runInNewContext(compiled, {

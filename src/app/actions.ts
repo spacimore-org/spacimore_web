@@ -10,6 +10,7 @@ import { getSiteUrl } from "@/lib/supabase/env";
 import { sessionOnlyCookie } from "@/lib/supabase/session-cookies";
 import { isValidResetPassword } from "@/lib/reset-password";
 import { isVendorProductType, vendorProductCategories } from "@/lib/vendor-product-categories";
+import { meetsSignupPasswordRequirements } from "@/lib/signup-password";
 import {
   checkSignupPhoneOtp,
   getSignupOtpProvider,
@@ -218,16 +219,6 @@ function readEmailField(formData: FormData, name: string) {
 function readPassword(formData: FormData) {
   const value = formData.get("password");
   return typeof value === "string" ? value : "";
-}
-
-function meetsPasswordRequirements(password: string) {
-  return (
-    password.length >= 12 &&
-    /[A-Z]/.test(password) &&
-    /[a-z]/.test(password) &&
-    /\d/.test(password) &&
-    /[^A-Za-z0-9]/.test(password)
-  );
 }
 
 const passwordRequirementsMessage =
@@ -550,7 +541,7 @@ export async function signUpAction(
   ) {
     return { error: "Enter your first name, last name, and a valid phone number." };
   }
-  if (!meetsPasswordRequirements(password)) {
+  if (!meetsSignupPasswordRequirements(password)) {
     return { error: passwordRequirementsMessage };
   }
   if (typeof confirmation !== "string" || password !== confirmation) {
@@ -718,7 +709,7 @@ export async function vendorSignUpAction(
       !shopperCountryCodes.some((code) => code === phoneCountryCode)) {
     return { error: "Enter your first name, last name, and a valid phone number." };
   }
-  if (!meetsPasswordRequirements(password)) {
+  if (!meetsSignupPasswordRequirements(password)) {
     return { error: passwordRequirementsMessage };
   }
   if (typeof confirmation !== "string" || password !== confirmation) {

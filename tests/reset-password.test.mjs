@@ -4,6 +4,7 @@ import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 import vendorProductCategories from "./vendor-product-categories-helper.mjs";
+import signupPassword from "./signup-password-helper.mjs";
 
 function load(path, modules = {}) {
   const source = readFileSync(new URL(path, import.meta.url), "utf8");
@@ -52,6 +53,7 @@ function setup({ user = { id: "buyer" }, updateError = null, emailError = null }
     "@/lib/reset-password": policy,
     "@/lib/signup-phone-otp": {},
     "@/lib/vendor-product-categories": vendorProductCategories,
+    "@/lib/signup-password": signupPassword,
   });
   return { actions, updates, resetRequests };
 }

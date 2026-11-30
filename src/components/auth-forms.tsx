@@ -33,6 +33,7 @@ import { VendorBusinessContactForm, type VendorBusinessContact } from "@/compone
 import { VendorBusinessAddressForm, type VendorBusinessAddress } from "@/components/vendor-business-address";
 import { VendorProductCategoryForm } from "@/components/vendor-product-category";
 import { VendorBusinessDocumentsForm, type VendorBusinessDocuments } from "@/components/vendor-business-documents";
+import { VendorPasswordForm, type VendorPassword } from "@/components/vendor-password";
 import { getResetPasswordRequirements } from "@/lib/reset-password";
 import {
   requestPasswordResetAction,
@@ -336,7 +337,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
   const [selectedAccount, setSelectedAccount] = useState<AccountType>("customer");
   const [selectedOption, setSelectedOption] = useState<AccountOption | "">(initialRole ?? "");
   const [step, setStep] = useState<
-    "account" | "option" | "credentials" | "vendorWelcome" | "vendorBusiness" | "vendorOwner" | "vendorContact" | "vendorAddress" | "vendorProduct" | "vendorDocuments" | "sellerType" | "sellerDetails"
+    "account" | "option" | "credentials" | "vendorWelcome" | "vendorBusiness" | "vendorOwner" | "vendorContact" | "vendorAddress" | "vendorProduct" | "vendorDocuments" | "vendorPassword" | "sellerType" | "sellerDetails"
   >(initialRole === "seller" ? "sellerType" : initialRole ? "credentials" : "account");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [phoneCountryCode, setPhoneCountryCode] = useState("+234");
@@ -377,6 +378,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
   const [vendorBusinessDocuments, setVendorBusinessDocuments] = useState<VendorBusinessDocuments>({
     businessDocument: null, identityDocument: null, businessLogo: null, additionalDocument: null,
   });
+  const [vendorPassword, setVendorPassword] = useState<VendorPassword>({ password: "", confirmPassword: "" });
   const selectedAccountType = accountTypes.find(({ value }) => value === selectedAccount)!;
   const options = roleOptions[selectedAccount];
   const selectedRole = options?.find(({ value }) => value === selectedOption);
@@ -480,7 +482,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
 
   return (
     <div
-      className={`signup-flow${step === "account" ? " signup-account-stage" : ""}${step === "option" && selectedAccount === "customer" ? " signup-marketplace-option-stage" : ""}${step === "vendorWelcome" ? " signup-vendor-welcome-stage" : ""}${step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" || step === "vendorAddress" || step === "vendorProduct" || step === "vendorDocuments" ? " signup-vendor-business-stage" : ""}${step === "sellerType" ? " signup-vendor-category-stage" : ""}`}
+      className={`signup-flow${step === "account" ? " signup-account-stage" : ""}${step === "option" && selectedAccount === "customer" ? " signup-marketplace-option-stage" : ""}${step === "vendorWelcome" ? " signup-vendor-welcome-stage" : ""}${step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" || step === "vendorAddress" || step === "vendorProduct" || step === "vendorDocuments" || step === "vendorPassword" ? " signup-vendor-business-stage" : ""}${step === "sellerType" ? " signup-vendor-category-stage" : ""}`}
     >
       {step === "account" && (
         <header className="signup-account-header">
@@ -550,7 +552,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
               ? "signup-option-heading"
               : undefined
         }
-        id={step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" || step === "vendorAddress" || step === "vendorProduct" || step === "vendorDocuments" ? undefined : "signup-title"}
+        id={step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" || step === "vendorAddress" || step === "vendorProduct" || step === "vendorDocuments" || step === "vendorPassword" ? undefined : "signup-title"}
       >
         {step === "option" && selectedAccount === "customer" ? (
           <>How would you<br /><span>like to join?</span></>
@@ -835,11 +837,11 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
             <input type="hidden" name="accountOption" value={selectedOption} />
             <button
               className="signup-back"
-              onClick={() => setStep(isVendorSignup && sellerType === "business" ? "vendorDocuments" : options ? "option" : "account")}
+              onClick={() => setStep(isVendorSignup && sellerType === "business" ? "vendorPassword" : options ? "option" : "account")}
               type="button"
             >
               <ChevronLeft aria-hidden="true" size={16} />
-              {isVendorSignup && sellerType === "business" ? "Back to business documents" : options ? "Change Selection" : "Go Back"}
+              {isVendorSignup && sellerType === "business" ? "Back to password creation" : options ? "Change Selection" : "Go Back"}
             </button>
             {isMarketplaceRoleSignup && (
               <div className="signup-name-fields">
@@ -899,21 +901,30 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
                 </div>
               </div>
             )}
-            <PasswordField
-              autoComplete="new-password"
-              initialValue={vendorCredentials?.password ?? ""}
-              minLength={12}
-              placeholder="At least 12 characters"
-              showRequirements
-            />
-            <PasswordField
-              autoComplete="new-password"
-              id="confirmPassword"
-              initialValue={vendorCredentials?.confirmPassword ?? ""}
-              label="Confirm password"
-              minLength={12}
-              placeholder="Re-enter your password"
-            />
+            {isVendorSignup && sellerType === "business" ? (
+              <>
+                <input name="password" type="hidden" value={vendorPassword.password} />
+                <input name="confirmPassword" type="hidden" value={vendorPassword.confirmPassword} />
+              </>
+            ) : (
+              <>
+                <PasswordField
+                  autoComplete="new-password"
+                  initialValue={vendorCredentials?.password ?? ""}
+                  minLength={12}
+                  placeholder="At least 12 characters"
+                  showRequirements
+                />
+                <PasswordField
+                  autoComplete="new-password"
+                  id="confirmPassword"
+                  initialValue={vendorCredentials?.confirmPassword ?? ""}
+                  label="Confirm password"
+                  minLength={12}
+                  placeholder="Re-enter your password"
+                />
+              </>
+            )}
             <FormFeedback state={state} />
             <button
               className={`button auth-submit${isBuyerSignup ? " signup-shopper-submit" : ""}`}
@@ -997,8 +1008,15 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
         <VendorBusinessDocumentsForm
           onBack={() => setStep("vendorProduct")}
           onChange={setVendorBusinessDocuments}
-          onContinue={() => setStep("credentials")}
+          onContinue={() => setStep("vendorPassword")}
           value={vendorBusinessDocuments}
+        />
+      ) : step === "vendorPassword" ? (
+        <VendorPasswordForm
+          onBack={() => setStep("vendorDocuments")}
+          onChange={setVendorPassword}
+          onContinue={() => setStep("credentials")}
+          value={vendorPassword}
         />
       ) : step === "sellerType" ? (
         <div aria-label="Choose your vendor seller category" className="seller-type-selector" role="group">
