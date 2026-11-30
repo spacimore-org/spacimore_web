@@ -29,6 +29,7 @@ import { BrandLink } from "@/components/brand-link";
 import { VendorWelcome } from "@/components/vendor-welcome";
 import { VendorBusinessInformationForm, type VendorBusinessInformation } from "@/components/vendor-business-information";
 import { VendorOwnerInformationForm, type VendorOwnerInformation } from "@/components/vendor-owner-information";
+import { VendorBusinessContactForm, type VendorBusinessContact } from "@/components/vendor-business-contact";
 import { getResetPasswordRequirements } from "@/lib/reset-password";
 import {
   requestPasswordResetAction,
@@ -332,7 +333,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
   const [selectedAccount, setSelectedAccount] = useState<AccountType>("customer");
   const [selectedOption, setSelectedOption] = useState<AccountOption | "">(initialRole ?? "");
   const [step, setStep] = useState<
-    "account" | "option" | "credentials" | "vendorWelcome" | "vendorBusiness" | "vendorOwner" | "sellerType" | "sellerDetails"
+    "account" | "option" | "credentials" | "vendorWelcome" | "vendorBusiness" | "vendorOwner" | "vendorContact" | "sellerType" | "sellerDetails"
   >(initialRole === "seller" ? "sellerType" : initialRole ? "credentials" : "account");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [phoneCountryCode, setPhoneCountryCode] = useState("+234");
@@ -358,6 +359,13 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
     dateOfBirth: "",
     gender: "",
     phone: "",
+  });
+  const [vendorBusinessContact, setVendorBusinessContact] = useState<VendorBusinessContact>({
+    phone: "",
+    alternativePhone: "",
+    email: "",
+    website: "",
+    preferredMethod: "phone",
   });
   const selectedAccountType = accountTypes.find(({ value }) => value === selectedAccount)!;
   const options = roleOptions[selectedAccount];
@@ -462,7 +470,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
 
   return (
     <div
-      className={`signup-flow${step === "account" ? " signup-account-stage" : ""}${step === "option" && selectedAccount === "customer" ? " signup-marketplace-option-stage" : ""}${step === "vendorWelcome" ? " signup-vendor-welcome-stage" : ""}${step === "vendorBusiness" || step === "vendorOwner" ? " signup-vendor-business-stage" : ""}${step === "sellerType" ? " signup-vendor-category-stage" : ""}`}
+      className={`signup-flow${step === "account" ? " signup-account-stage" : ""}${step === "option" && selectedAccount === "customer" ? " signup-marketplace-option-stage" : ""}${step === "vendorWelcome" ? " signup-vendor-welcome-stage" : ""}${step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" ? " signup-vendor-business-stage" : ""}${step === "sellerType" ? " signup-vendor-category-stage" : ""}`}
     >
       {step === "account" && (
         <header className="signup-account-header">
@@ -532,7 +540,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
               ? "signup-option-heading"
               : undefined
         }
-        id={step === "vendorBusiness" || step === "vendorOwner" ? undefined : "signup-title"}
+        id={step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" ? undefined : "signup-title"}
       >
         {step === "option" && selectedAccount === "customer" ? (
           <>How would you<br /><span>like to join?</span></>
@@ -817,11 +825,11 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
             <input type="hidden" name="accountOption" value={selectedOption} />
             <button
               className="signup-back"
-              onClick={() => setStep(isVendorSignup && sellerType === "business" ? "vendorOwner" : options ? "option" : "account")}
+              onClick={() => setStep(isVendorSignup && sellerType === "business" ? "vendorContact" : options ? "option" : "account")}
               type="button"
             >
               <ChevronLeft aria-hidden="true" size={16} />
-              {isVendorSignup && sellerType === "business" ? "Back to owner information" : options ? "Change Selection" : "Go Back"}
+              {isVendorSignup && sellerType === "business" ? "Back to business contact information" : options ? "Change Selection" : "Go Back"}
             </button>
             {isMarketplaceRoleSignup && (
               <div className="signup-name-fields">
@@ -944,8 +952,15 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
         <VendorOwnerInformationForm
           onBack={() => setStep("vendorBusiness")}
           onChange={setVendorOwnerInformation}
-          onContinue={() => setStep("credentials")}
+          onContinue={() => setStep("vendorContact")}
           value={vendorOwnerInformation}
+        />
+      ) : step === "vendorContact" ? (
+        <VendorBusinessContactForm
+          onBack={() => setStep("vendorOwner")}
+          onChange={setVendorBusinessContact}
+          onContinue={() => setStep("credentials")}
+          value={vendorBusinessContact}
         />
       ) : step === "sellerType" ? (
         <div aria-label="Choose your vendor seller category" className="seller-type-selector" role="group">
@@ -987,6 +1002,11 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
               <input name="ownerDateOfBirth" type="hidden" value={vendorOwnerInformation.dateOfBirth} />
               <input name="ownerGender" type="hidden" value={vendorOwnerInformation.gender} />
               <input name="ownerPhone" type="hidden" value={vendorOwnerInformation.phone} />
+              <input name="businessPhone" type="hidden" value={vendorBusinessContact.phone} />
+              <input name="businessAlternativePhone" type="hidden" value={vendorBusinessContact.alternativePhone} />
+              <input name="businessEmail" type="hidden" value={vendorBusinessContact.email} />
+              <input name="businessWebsite" type="hidden" value={vendorBusinessContact.website} />
+              <input name="preferredContactMethod" type="hidden" value={vendorBusinessContact.preferredMethod} />
             </>
           )}
           <button

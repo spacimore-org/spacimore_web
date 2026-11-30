@@ -249,6 +249,17 @@ function isValidPastDate(value: string) {
     date <= new Date();
 }
 
+function isValidBusinessWebsite(value: string) {
+  if (value.length > 2048) return false;
+  try {
+    const url = new URL(value);
+    return (url.protocol === "https:" || url.protocol === "http:") &&
+      !!url.hostname && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
 async function getVendorDocumentExtension(file: File) {
   if (file.size > vendorDocumentMaxBytes) {
     return null;
@@ -729,6 +740,11 @@ export async function vendorSignUpAction(
   const ownerDateOfBirth = readText(formData, "ownerDateOfBirth");
   const ownerGender = readText(formData, "ownerGender");
   const ownerPhone = readText(formData, "ownerPhone");
+  const businessPhone = readText(formData, "businessPhone");
+  const businessAlternativePhone = readText(formData, "businessAlternativePhone");
+  const businessEmail = readEmailField(formData, "businessEmail");
+  const businessWebsite = readText(formData, "businessWebsite");
+  const preferredContactMethod = readText(formData, "preferredContactMethod");
   const businessAddress = readText(formData, "businessAddress");
   const businessContactName = readText(formData, "businessContactName");
   const businessContactEmail = readEmailField(formData, "businessContactEmail");
@@ -752,6 +768,16 @@ export async function vendorSignUpAction(
       return { error: "Enter a valid date of birth that is not in the future." };
     }
   } else {
+    if (
+      (businessPhone || businessAlternativePhone || businessEmail || businessWebsite || preferredContactMethod) &&
+      (!/^\+?\d{7,15}$/.test(businessPhone) ||
+        (businessAlternativePhone && !/^\+?\d{7,15}$/.test(businessAlternativePhone)) ||
+        businessEmail.length > 254 || !isValidEmail(businessEmail) ||
+        (businessWebsite && !isValidBusinessWebsite(businessWebsite)) ||
+        !["phone", "email", "whatsapp"].includes(preferredContactMethod))
+    ) {
+      return { error: "Enter valid business contact information and select a preferred contact method." };
+    }
     if (
       (ownerFullName || ownerEmail || ownerDateOfBirth || ownerGender || ownerPhone) &&
       (ownerFullName.length < 3 || ownerFullName.length > 200 ||
@@ -938,6 +964,13 @@ export async function vendorSignUpAction(
       owner_date_of_birth: ownerDateOfBirth,
       owner_gender: ownerGender,
       owner_phone: ownerPhone,
+    } : {}),
+    ...(sellerType === "business" && businessPhone ? {
+      business_phone: businessPhone,
+      business_alternative_phone: businessAlternativePhone || null,
+      business_email: businessEmail,
+      business_website: businessWebsite || null,
+      preferred_contact_method: preferredContactMethod,
     } : {}),
     business_address: sellerType === "business" ? businessAddress : null,
     business_contact_name: sellerType === "business" ? businessContactName : null,

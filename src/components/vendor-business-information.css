@@ -205,6 +205,86 @@
   font-weight: 700;
 }
 
+.vendor-business-clear {
+  align-items: center;
+  background: #eee8ff;
+  border: 0;
+  border-radius: 50%;
+  color: #69559e;
+  cursor: pointer;
+  display: inline-flex;
+  flex: 0 0 24px;
+  height: 24px;
+  justify-content: center;
+  padding: 0;
+  width: 24px;
+}
+
+.vendor-contact-method {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.vendor-contact-method legend {
+  color: #111127;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.vendor-contact-options {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.vendor-contact-options label {
+  cursor: pointer;
+  position: relative;
+}
+
+.vendor-contact-options input {
+  height: 1px;
+  opacity: 0;
+  position: absolute;
+  width: 1px;
+}
+
+.vendor-contact-options span {
+  align-items: center;
+  border: 1px solid #d5c5f8;
+  border-radius: 999px;
+  color: #423970;
+  display: flex;
+  font-size: clamp(11px, 1vw, 14px);
+  gap: 6px;
+  justify-content: center;
+  min-height: 46px;
+  padding: 6px;
+}
+
+.vendor-contact-options span svg {
+  color: #8739f8;
+  flex: 0 0 18px;
+}
+
+.vendor-contact-options input:checked + span {
+  background: #8739f8;
+  border-color: #8739f8;
+  color: #fff;
+}
+
+.vendor-contact-options input:checked + span svg {
+  color: #fff;
+}
+
+.vendor-contact-options input:focus-visible + span {
+  outline: 2px solid #8739f8;
+  outline-offset: 3px;
+}
+
 @media (max-width: 768px) {
   .login-page:has(.signup-vendor-business-stage) {
     display: block;

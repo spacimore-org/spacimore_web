@@ -121,3 +121,53 @@ test("invalid or partial owner information is rejected", async () => {
     assert.equal(getProfile(), undefined);
   }
 });
+
+test("business contact information is saved separately from contact-person information", async () => {
+  const form = businessForm();
+  for (const [key, value] of Object.entries({
+    businessPhone: "+2341234567890", businessAlternativePhone: "+2349876543210",
+    businessEmail: "shop@example.test", businessWebsite: "https://example.test/shop",
+    preferredContactMethod: "whatsapp",
+  })) form.set(key, value);
+  const { action, getProfile } = setup();
+  await assert.rejects(action({}, form), /redirect:\/verify-account/);
+  const profile = getProfile();
+  assert.equal(profile.business_phone, "+2341234567890");
+  assert.equal(profile.business_alternative_phone, "+2349876543210");
+  assert.equal(profile.business_email, "shop@example.test");
+  assert.equal(profile.business_website, "https://example.test/shop");
+  assert.equal(profile.preferred_contact_method, "whatsapp");
+  assert.equal(profile.business_contact_email, "ada@example.test");
+});
+
+test("business contact optional fields can be omitted", async () => {
+  const form = businessForm();
+  form.set("businessPhone", "1234567890");
+  form.set("businessEmail", "shop@example.test");
+  form.set("preferredContactMethod", "phone");
+  const { action, getProfile } = setup();
+  await assert.rejects(action({}, form), /redirect:\/verify-account/);
+  assert.equal(getProfile().business_alternative_phone, null);
+  assert.equal(getProfile().business_website, null);
+});
+
+test("invalid or incomplete business contact information is rejected", async () => {
+  const valid = {
+    businessPhone: "+2341234567890", businessAlternativePhone: "",
+    businessEmail: "shop@example.test", businessWebsite: "",
+    preferredContactMethod: "phone",
+  };
+  for (const [field, value] of [
+    ["businessPhone", ""], ["businessPhone", "123"],
+    ["businessAlternativePhone", "123"], ["businessEmail", "invalid"],
+    ["businessWebsite", "javascript:alert(1)"], ["businessWebsite", "https://user:pass@example.test"],
+    ["preferredContactMethod", "invalid"],
+  ]) {
+    const form = businessForm();
+    for (const [key, entry] of Object.entries(valid)) form.set(key, entry);
+    form.set(field, value);
+    const { action, getProfile } = setup();
+    assert.match((await action({}, form)).error, /valid business contact information/);
+    assert.equal(getProfile(), undefined);
+  }
+});

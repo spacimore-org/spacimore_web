@@ -1,0 +1,106 @@
+"use client";
+
+import { ChevronLeft, Globe, Mail, MessageCircle, Phone, X } from "lucide-react";
+import Image from "next/image";
+import { useRef } from "react";
+import "./vendor-business-information.css";
+
+export type VendorBusinessContact = {
+  phone: string;
+  alternativePhone: string;
+  email: string;
+  website: string;
+  preferredMethod: "phone" | "email" | "whatsapp";
+};
+
+interface VendorBusinessContactProps {
+  value: VendorBusinessContact;
+  onChange: (value: VendorBusinessContact) => void;
+  onContinue: () => void;
+  onBack: () => void;
+}
+
+export function VendorBusinessContactForm({ value, onChange, onContinue, onBack }: VendorBusinessContactProps) {
+  const websiteRef = useRef<HTMLInputElement>(null);
+  function update(field: keyof Omit<VendorBusinessContact, "preferredMethod">, nextValue: string) {
+    onChange({ ...value, [field]: nextValue });
+  }
+
+  return (
+    <div className="vendor-business-container">
+      <button aria-label="Back to owner information" className="vendor-business-back" onClick={onBack} type="button">
+        <ChevronLeft aria-hidden="true" size={24} />
+      </button>
+      <div className="vendor-business-content">
+        <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
+        <Image alt="" className="vendor-business-hero" height={509} src="/busicon.svg" width={1000} priority />
+        <h1 className="vendor-business-title vendor-owner-title" id="signup-title">Business Contact <span>Information</span></h1>
+        <p className="vendor-business-subtitle">Let us know how to reach you and your business.</p>
+
+        <form className="vendor-business-form" onSubmit={(event) => {
+          event.preventDefault();
+          const website = event.currentTarget.elements.namedItem("businessWebsite");
+          if (website instanceof HTMLInputElement && website.value) {
+            const url = new URL(website.value);
+            if (url.username || url.password) {
+              website.setCustomValidity("Enter a website URL without a username or password.");
+              website.reportValidity();
+              return;
+            }
+          }
+          onContinue();
+        }}>
+          <div className="vendor-business-field">
+            <label htmlFor="business-contact-phone">Business Phone Number <span>*</span></label>
+            <div className="vendor-business-input">
+              <Phone aria-hidden="true" />
+              <input autoComplete="tel" id="business-contact-phone" inputMode="tel" onChange={(event) => update("phone", event.target.value)} pattern="\+?[0-9]{7,15}" placeholder="Enter business phone number" required title="Enter 7 to 15 digits, optionally starting with +." type="tel" value={value.phone} />
+              {value.phone && <button aria-label="Clear business phone number" className="vendor-business-clear" onClick={() => update("phone", "")} type="button"><X aria-hidden="true" size={15} /></button>}
+            </div>
+          </div>
+          <div className="vendor-business-field">
+            <label htmlFor="business-alternative-phone">Alternative Phone Number (Optional)</label>
+            <div className="vendor-business-input">
+              <Phone aria-hidden="true" />
+              <input id="business-alternative-phone" inputMode="tel" onChange={(event) => update("alternativePhone", event.target.value)} pattern="\+?[0-9]{7,15}" placeholder="Enter alternative phone number" title="Enter 7 to 15 digits, optionally starting with +." type="tel" value={value.alternativePhone} />
+              {value.alternativePhone && <button aria-label="Clear alternative phone number" className="vendor-business-clear" onClick={() => update("alternativePhone", "")} type="button"><X aria-hidden="true" size={15} /></button>}
+            </div>
+          </div>
+          <div className="vendor-business-field">
+            <label htmlFor="business-contact-email">Business Email Address <span>*</span></label>
+            <div className="vendor-business-input">
+              <Mail aria-hidden="true" />
+              <input autoComplete="email" id="business-contact-email" maxLength={254} onChange={(event) => update("email", event.target.value)} placeholder="Enter business email address" required type="email" value={value.email} />
+              {value.email && <button aria-label="Clear business email address" className="vendor-business-clear" onClick={() => update("email", "")} type="button"><X aria-hidden="true" size={15} /></button>}
+            </div>
+          </div>
+          <div className="vendor-business-field">
+            <label htmlFor="business-website">Website (Optional)</label>
+            <div className="vendor-business-input">
+              <Globe aria-hidden="true" />
+              <input autoComplete="url" id="business-website" maxLength={2048} name="businessWebsite" onChange={(event) => { event.currentTarget.setCustomValidity(""); update("website", event.target.value); }} pattern="https?://.+" placeholder="Enter website URL (e.g. https://yourbusiness.com)" ref={websiteRef} title="Enter a URL beginning with http:// or https://." type="url" value={value.website} />
+              {value.website && <button aria-label="Clear website" className="vendor-business-clear" onClick={() => { websiteRef.current?.setCustomValidity(""); update("website", ""); }} type="button"><X aria-hidden="true" size={15} /></button>}
+            </div>
+          </div>
+          <fieldset className="vendor-contact-method">
+            <legend>Preferred Contact Method <span>*</span></legend>
+            <div className="vendor-contact-options">
+              {([
+                { method: "phone", label: "Phone", Icon: Phone },
+                { method: "email", label: "Email", Icon: Mail },
+                { method: "whatsapp", label: "WhatsApp", Icon: MessageCircle },
+              ] as const).map(({ method, label, Icon }) => (
+                <label key={method}>
+                  <input checked={value.preferredMethod === method} name="preferredContactMethod" onChange={() => onChange({ ...value, preferredMethod: method })} required type="radio" value={method} />
+                  <span><Icon aria-hidden="true" size={18} />{label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <button className="vendor-business-next" type="submit">Continue</button>
+          <button className="vendor-business-back-link" onClick={onBack} type="button">Back</button>
+        </form>
+      </div>
+    </div>
+  );
+}
