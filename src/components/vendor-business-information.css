@@ -1,0 +1,229 @@
+.signup-page:has(.signup-vendor-business-stage) .login-brand,
+.signup-page:has(.signup-vendor-business-stage) .login-copyright,
+.signup-page:has(.signup-vendor-business-stage) .auth-switch,
+.signup-page:has(.signup-vendor-business-stage) .login-eyebrow,
+.signup-page:has(.signup-vendor-business-stage) .signup-vendor-business-stage > h1,
+.signup-page:has(.signup-vendor-business-stage) .signup-vendor-business-stage > .login-description {
+  display: none;
+}
+
+.signup-page:has(.signup-vendor-business-stage) .login-panel {
+  padding: 0;
+}
+
+.signup-page:has(.signup-vendor-business-stage) .login-content {
+  height: 100%;
+  margin: 0;
+  max-width: none;
+  padding: 0;
+}
+
+.signup-page:has(.signup-vendor-business-stage) .login-story {
+  align-self: start;
+  height: calc(100svh - 28px);
+  position: sticky;
+  top: 14px;
+}
+
+.vendor-business-container {
+  background: #fff;
+  min-height: calc(100svh - 28px);
+  padding: 18px clamp(22px, 3.4vw, 48px) 24px;
+  position: relative;
+}
+
+.vendor-business-back {
+  align-items: center;
+  background: #eeeaff;
+  border: 0;
+  border-radius: 50%;
+  color: #7b37f5;
+  cursor: pointer;
+  display: flex;
+  height: 48px;
+  justify-content: center;
+  left: 24px;
+  position: absolute;
+  top: 24px;
+  width: 48px;
+}
+
+.vendor-business-content {
+  margin: 0 auto;
+  max-width: 430px;
+  text-align: center;
+}
+
+.vendor-business-logo {
+  height: 54px;
+  margin: 0 auto;
+  max-width: calc(100% - 88px);
+  object-fit: contain;
+  width: 180px;
+}
+
+.vendor-business-hero {
+  display: block;
+  height: clamp(150px, 21vh, 210px);
+  margin: 0 auto;
+  object-fit: contain;
+  width: 100%;
+}
+
+.signup-page .login-content h1.vendor-business-title {
+  color: #11111d;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: clamp(30px, 3vw, 40px);
+  font-weight: 800;
+  letter-spacing: -1.2px;
+  line-height: 1.1;
+  margin: 4px 0 10px;
+}
+
+.vendor-business-title span {
+  color: #8739f8;
+}
+
+.signup-page .login-content h1.vendor-owner-title {
+  font-size: clamp(26px, 2.5vw, 34px);
+}
+
+.vendor-business-subtitle {
+  color: #5b5698;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0 0 18px;
+}
+
+.vendor-business-form {
+  display: grid;
+  gap: 14px;
+  text-align: left;
+}
+
+.vendor-business-field label {
+  color: #111127;
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.vendor-business-input {
+  align-items: center;
+  border: 1px solid #d5c5f8;
+  border-radius: 13px;
+  display: flex;
+  min-height: 48px;
+  padding: 0 14px;
+  position: relative;
+}
+
+.vendor-business-input:focus-within {
+  border-color: #8739f8;
+  box-shadow: 0 0 0 2px #e8ddff;
+}
+
+.vendor-business-input > svg {
+  color: #8739f8;
+  flex: 0 0 23px;
+  height: 23px;
+  width: 23px;
+}
+
+.vendor-business-input input,
+.vendor-business-input select,
+.vendor-business-input textarea {
+  background: transparent;
+  border: 0;
+  color: #393365;
+  flex: 1;
+  font: inherit;
+  font-size: 15px;
+  min-width: 0;
+  outline: 0;
+  padding: 12px 12px;
+  width: 100%;
+}
+
+.vendor-business-input input::placeholder,
+.vendor-business-input textarea::placeholder,
+.vendor-business-input select:invalid {
+  color: #817ab7;
+  opacity: 1;
+}
+
+.vendor-business-input select {
+  appearance: none;
+  cursor: pointer;
+}
+
+.vendor-business-input .vendor-business-chevron {
+  height: 20px;
+  pointer-events: none;
+  width: 20px;
+}
+
+.vendor-business-textarea {
+  align-items: flex-start;
+  padding-top: 12px;
+}
+
+.vendor-business-textarea textarea {
+  min-height: 96px;
+  padding-bottom: 25px;
+  padding-top: 0;
+  resize: vertical;
+}
+
+.vendor-business-count {
+  bottom: 8px;
+  color: #817ab7;
+  font-size: 12px;
+  position: absolute;
+  right: 14px;
+}
+
+.vendor-business-next {
+  background: #8739f8;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 700;
+  min-height: 54px;
+}
+
+.vendor-business-back-link {
+  background: transparent;
+  border: 0;
+  color: #8739f8;
+  cursor: pointer;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .login-page:has(.signup-vendor-business-stage) {
+    display: block;
+    padding: 0;
+  }
+
+  .vendor-business-container {
+    min-height: 100svh;
+    padding: 14px 28px 24px;
+  }
+
+  .signup-page:has(.signup-vendor-business-stage) .login-story {
+    display: none;
+  }
+
+  .vendor-business-back {
+    height: 44px;
+    left: 20px;
+    top: 18px;
+    width: 44px;
+  }
+}

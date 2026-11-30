@@ -35,13 +35,13 @@ export function VendorSignupForm({
           height={202}
           priority
           style={{ width: "auto", height: "auto", maxWidth: "280px" }}
-          
+
         />
       </div>
 
       <div className="vendor-signup-form">
         <h1 className="vendor-signup-title">
-          <span className="vendor-signup-highlight">Business</span> Vendor
+          <span className="vendor-signup-highlight">Welcome</span> Vendor!
         </h1>
 
         <p className="vendor-signup-subtitle">

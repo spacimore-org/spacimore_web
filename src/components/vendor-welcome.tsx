@@ -32,7 +32,7 @@ export function VendorWelcome({ onContinue, onCancel }: VendorWelcomeProps) {
         />
         <Image
           className="vendor-welcome-hero"
-          src="/vendor-category-illustration.png"
+          src="/bvsh.svg"
           alt=""
           width={414}
           height={320}
@@ -40,18 +40,17 @@ export function VendorWelcome({ onContinue, onCancel }: VendorWelcomeProps) {
         />
 
         <h1 className="vendor-welcome-title">
-          Business <span className="vendor-welcome-highlight">Vendor</span>
+          Welcome<span className="vendor-welcome-highlight">Vendor!</span>
         </h1>
 
         <p className="vendor-welcome-subtitle">
-          Join MarketPlace and grow your
-          <br />
-          business with thousands of customers
+          Join MarketPlace and grow your business<br />
+           with thousands of customers
         </p>
 
         <Image
           className="vendor-welcome-benefits"
-          src="/stack.png"
+          src="/stash.svg"
           alt="Grow Your Business, Reach More Customers, and Manage Your Store Easily"
           width={690}
           height={174}
@@ -62,19 +61,19 @@ export function VendorWelcome({ onContinue, onCancel }: VendorWelcomeProps) {
           <h2>What You&apos;ll Need</h2>
           <ul className="requirements-list">
             <li>
-              <Image src="/check.png" alt="" width={24} height={24} />
+              <Image src="/chk.svg" alt="" width={24} height={24} />
               <span>Business Information</span>
             </li>
             <li>
-              <Image src="/check.png" alt="" width={24} height={24} />
+              <Image src="/chk.svg" alt="" width={24} height={24} />
               <span>Valid ID (BVN or NIN)</span>
             </li>
             <li>
-              <Image src="/check.png" alt="" width={24} height={24} />
+              <Image src="/chk.svg" alt="" width={24} height={24} />
               <span>Business Address</span>
             </li>
             <li>
-              <Image src="/check.png" alt="" width={24} height={24} />
+              <Image src="/chk.svg" alt="" width={24} height={24} />
               <span>Bank Details</span>
             </li>
           </ul>

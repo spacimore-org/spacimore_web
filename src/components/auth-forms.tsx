@@ -27,6 +27,8 @@ import {
 } from "lucide-react";
 import { BrandLink } from "@/components/brand-link";
 import { VendorWelcome } from "@/components/vendor-welcome";
+import { VendorBusinessInformationForm, type VendorBusinessInformation } from "@/components/vendor-business-information";
+import { VendorOwnerInformationForm, type VendorOwnerInformation } from "@/components/vendor-owner-information";
 import { getResetPasswordRequirements } from "@/lib/reset-password";
 import {
   requestPasswordResetAction,
@@ -330,7 +332,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
   const [selectedAccount, setSelectedAccount] = useState<AccountType>("customer");
   const [selectedOption, setSelectedOption] = useState<AccountOption | "">(initialRole ?? "");
   const [step, setStep] = useState<
-    "account" | "option" | "credentials" | "vendorWelcome" | "sellerType" | "sellerDetails"
+    "account" | "option" | "credentials" | "vendorWelcome" | "vendorBusiness" | "vendorOwner" | "sellerType" | "sellerDetails"
   >(initialRole === "seller" ? "sellerType" : initialRole ? "credentials" : "account");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [phoneCountryCode, setPhoneCountryCode] = useState("+234");
@@ -343,6 +345,20 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
   const securityInfoRef = useRef<HTMLFieldSetElement>(null);
   const [sellerType, setSellerType] = useState<SellerType | "">("");
   const [vendorCredentials, setVendorCredentials] = useState<VendorCredentials | null>(null);
+  const [vendorBusinessInformation, setVendorBusinessInformation] = useState<VendorBusinessInformation>({
+    businessName: "",
+    businessCategory: "",
+    businessType: "",
+    businessDescription: "",
+    yearsInBusiness: "",
+  });
+  const [vendorOwnerInformation, setVendorOwnerInformation] = useState<VendorOwnerInformation>({
+    fullName: "",
+    email: "",
+    dateOfBirth: "",
+    gender: "",
+    phone: "",
+  });
   const selectedAccountType = accountTypes.find(({ value }) => value === selectedAccount)!;
   const options = roleOptions[selectedAccount];
   const selectedRole = options?.find(({ value }) => value === selectedOption);
@@ -446,7 +462,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
 
   return (
     <div
-      className={`signup-flow${step === "account" ? " signup-account-stage" : ""}${step === "option" && selectedAccount === "customer" ? " signup-marketplace-option-stage" : ""}${step === "vendorWelcome" ? " signup-vendor-welcome-stage" : ""}${step === "sellerType" ? " signup-vendor-category-stage" : ""}`}
+      className={`signup-flow${step === "account" ? " signup-account-stage" : ""}${step === "option" && selectedAccount === "customer" ? " signup-marketplace-option-stage" : ""}${step === "vendorWelcome" ? " signup-vendor-welcome-stage" : ""}${step === "vendorBusiness" || step === "vendorOwner" ? " signup-vendor-business-stage" : ""}${step === "sellerType" ? " signup-vendor-category-stage" : ""}`}
     >
       {step === "account" && (
         <header className="signup-account-header">
@@ -516,7 +532,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
               ? "signup-option-heading"
               : undefined
         }
-        id="signup-title"
+        id={step === "vendorBusiness" || step === "vendorOwner" ? undefined : "signup-title"}
       >
         {step === "option" && selectedAccount === "customer" ? (
           <>How would you<br /><span>like to join?</span></>
@@ -801,11 +817,11 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
             <input type="hidden" name="accountOption" value={selectedOption} />
             <button
               className="signup-back"
-              onClick={() => setStep(options ? "option" : "account")}
+              onClick={() => setStep(isVendorSignup && sellerType === "business" ? "vendorOwner" : options ? "option" : "account")}
               type="button"
             >
               <ChevronLeft aria-hidden="true" size={16} />
-              {options ? "Change Selection" : "Go Back"}
+              {isVendorSignup && sellerType === "business" ? "Back to owner information" : options ? "Change Selection" : "Go Back"}
             </button>
             {isMarketplaceRoleSignup && (
               <div className="signup-name-fields">
@@ -914,8 +930,22 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
         )
       ) : step === "vendorWelcome" ? (
         <VendorWelcome
-          onContinue={() => setStep("credentials")}
+          onContinue={() => setStep("vendorBusiness")}
           onCancel={() => setStep("sellerType")}
+        />
+      ) : step === "vendorBusiness" ? (
+        <VendorBusinessInformationForm
+          onBack={() => setStep("vendorWelcome")}
+          onChange={setVendorBusinessInformation}
+          onContinue={() => setStep("vendorOwner")}
+          value={vendorBusinessInformation}
+        />
+      ) : step === "vendorOwner" ? (
+        <VendorOwnerInformationForm
+          onBack={() => setStep("vendorBusiness")}
+          onChange={setVendorOwnerInformation}
+          onContinue={() => setStep("credentials")}
+          value={vendorOwnerInformation}
         />
       ) : step === "sellerType" ? (
         <div aria-label="Choose your vendor seller category" className="seller-type-selector" role="group">
@@ -947,6 +977,18 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           <input name="password" type="hidden" value={vendorCredentials.password} />
           <input name="confirmPassword" type="hidden" value={vendorCredentials.confirmPassword} />
           <input name="sellerType" type="hidden" value={sellerType} />
+          {sellerType === "business" && (
+            <>
+              <input name="businessCategory" type="hidden" value={vendorBusinessInformation.businessCategory} />
+              <input name="businessDescription" type="hidden" value={vendorBusinessInformation.businessDescription} />
+              <input name="yearsInBusiness" type="hidden" value={vendorBusinessInformation.yearsInBusiness} />
+              <input name="ownerFullName" type="hidden" value={vendorOwnerInformation.fullName} />
+              <input name="ownerEmail" type="hidden" value={vendorOwnerInformation.email} />
+              <input name="ownerDateOfBirth" type="hidden" value={vendorOwnerInformation.dateOfBirth} />
+              <input name="ownerGender" type="hidden" value={vendorOwnerInformation.gender} />
+              <input name="ownerPhone" type="hidden" value={vendorOwnerInformation.phone} />
+            </>
+          )}
           <button
             className="signup-back"
             onClick={() => setStep("credentials")}
@@ -1005,7 +1047,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
             <>
               <div className="field">
                 <label htmlFor="businessName">Registered business name</label>
-                <input autoComplete="organization" id="businessName" name="businessName" required />
+                <input autoComplete="organization" defaultValue={vendorBusinessInformation.businessName} id="businessName" name="businessName" required />
               </div>
               <div className="signup-name-fields">
                 <div className="field">
@@ -1014,7 +1056,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
                 </div>
                 <div className="field">
                   <label htmlFor="businessType">Business type</label>
-                  <select defaultValue="" id="businessType" name="businessType" required>
+                  <select defaultValue={vendorBusinessInformation.businessType} id="businessType" name="businessType" required>
                     <option disabled value="">Select type</option>
                     <option value="sole_proprietorship">Sole proprietorship</option>
                     <option value="limited_company">Limited company</option>

@@ -89,6 +89,7 @@
 .vendor-welcome-subtitle {
   color: #5969bd;
   font-size: clamp(16px, 1.35vw, 20px);
+  font-weight: 600;
   line-height: 1.45;
   margin: 0 0 14px;
 }

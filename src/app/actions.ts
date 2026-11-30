@@ -241,6 +241,14 @@ function readText(formData: FormData, name: string) {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function isValidPastDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value &&
+    date <= new Date();
+}
+
 async function getVendorDocumentExtension(file: File) {
   if (file.size > vendorDocumentMaxBytes) {
     return null;
@@ -713,6 +721,14 @@ export async function vendorSignUpAction(
   const businessName = readText(formData, "businessName");
   const registrationNumber = readText(formData, "registrationNumber");
   const businessType = readText(formData, "businessType");
+  const businessCategory = readText(formData, "businessCategory");
+  const businessDescription = readText(formData, "businessDescription");
+  const yearsInBusiness = readText(formData, "yearsInBusiness");
+  const ownerFullName = readText(formData, "ownerFullName");
+  const ownerEmail = readEmailField(formData, "ownerEmail");
+  const ownerDateOfBirth = readText(formData, "ownerDateOfBirth");
+  const ownerGender = readText(formData, "ownerGender");
+  const ownerPhone = readText(formData, "ownerPhone");
   const businessAddress = readText(formData, "businessAddress");
   const businessContactName = readText(formData, "businessContactName");
   const businessContactEmail = readEmailField(formData, "businessContactEmail");
@@ -732,13 +748,28 @@ export async function vendorSignUpAction(
     if (legalFullName.length < 3) {
       return { error: "Enter your full legal name." };
     }
-    if (dateOfBirth && (!/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth) ||
-        Number.isNaN(Date.parse(`${dateOfBirth}T00:00:00Z`)) ||
-        new Date(`${dateOfBirth}T00:00:00Z`).toISOString().slice(0, 10) !== dateOfBirth ||
-        new Date(`${dateOfBirth}T00:00:00Z`) > new Date())) {
+    if (dateOfBirth && !isValidPastDate(dateOfBirth)) {
       return { error: "Enter a valid date of birth that is not in the future." };
     }
   } else {
+    if (
+      (ownerFullName || ownerEmail || ownerDateOfBirth || ownerGender || ownerPhone) &&
+      (ownerFullName.length < 3 || ownerFullName.length > 200 ||
+        ownerEmail.length > 254 || !isValidEmail(ownerEmail) ||
+        !isValidPastDate(ownerDateOfBirth) ||
+        !["female", "male", "other", "prefer_not_to_say"].includes(ownerGender) ||
+        !/^\+?\d{7,15}$/.test(ownerPhone))
+    ) {
+      return { error: "Complete the owner's personal information with a valid date of birth and phone number." };
+    }
+    if (
+      (businessCategory || businessDescription || yearsInBusiness) &&
+      (!["Groceries", "Fashion", "Electronics", "Home", "Beauty", "Other"].includes(businessCategory) ||
+        !businessDescription || businessDescription.length > 500 ||
+        !["less_than_1", "1_to_2", "3_to_5", "6_to_10", "more_than_10"].includes(yearsInBusiness))
+    ) {
+      return { error: "Complete your business information, including a description of no more than 500 characters." };
+    }
     if (
       !businessName ||
       !registrationNumber ||
@@ -896,6 +927,18 @@ export async function vendorSignUpAction(
     business_name: sellerType === "business" ? businessName : null,
     registration_number: sellerType === "business" ? registrationNumber : null,
     business_type: sellerType === "business" ? businessType : null,
+    ...(sellerType === "business" && businessCategory ? {
+      business_category: businessCategory,
+      business_description: businessDescription,
+      years_in_business: yearsInBusiness,
+    } : {}),
+    ...(sellerType === "business" && ownerFullName ? {
+      owner_full_name: ownerFullName,
+      owner_email: ownerEmail,
+      owner_date_of_birth: ownerDateOfBirth,
+      owner_gender: ownerGender,
+      owner_phone: ownerPhone,
+    } : {}),
     business_address: sellerType === "business" ? businessAddress : null,
     business_contact_name: sellerType === "business" ? businessContactName : null,
     business_contact_email: sellerType === "business" ? businessContactEmail : null,

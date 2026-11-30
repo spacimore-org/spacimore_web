@@ -30,7 +30,7 @@ A Next.js App Router starter with Supabase email/password authentication, server
 
 3. In Supabase **Authentication → URL Configuration**, set the Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/callback` to the allowed redirect URLs. When deployed, set `NEXT_PUBLIC_SITE_URL` to the deployed origin and add its `/auth/callback` URL as well.
 
-4. Apply [`supabase/migrations/20261120140000_vendor_onboarding.sql`](./supabase/migrations/20261120140000_vendor_onboarding.sql) to your Supabase project using the SQL Editor or Supabase CLI. It creates a private vendor verification bucket, the vendor profile table, and owner-only read policies. Set the server-only `SUPABASE_SERVICE_ROLE_KEY` environment variable in local and deployed environments before enabling vendor signup. Verification documents are limited to 4 MB to fit the deployed server's request-size limit.
+4. Apply [`supabase/migrations/20261120140000_vendor_onboarding.sql`](./supabase/migrations/20261120140000_vendor_onboarding.sql), [`supabase/migrations/20261130000000_vendor_business_information.sql`](./supabase/migrations/20261130000000_vendor_business_information.sql), and [`supabase/migrations/20261130010000_vendor_owner_information.sql`](./supabase/migrations/20261130010000_vendor_owner_information.sql), in order, to your Supabase project using the SQL Editor or Supabase CLI. These set up the private vendor verification bucket, vendor profiles, business and owner information, and owner-only read policies. Set the server-only `SUPABASE_SERVICE_ROLE_KEY` environment variable in local and deployed environments before enabling vendor signup. Verification documents are limited to 4 MB to fit the deployed server's request-size limit.
 
 5. Start the application:
 
