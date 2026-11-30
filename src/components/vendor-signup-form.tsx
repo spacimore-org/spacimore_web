@@ -44,7 +44,7 @@ export function VendorSignupForm({
         </h1>
 
         <p className="vendor-signup-subtitle">
-          Join MarketPlace and grow your business with thousands of customers.
+          Join MarketPlace and grow your business <br /> with thousands of customers.
         </p>
 
         <div className="vendor-signup-benefits">
