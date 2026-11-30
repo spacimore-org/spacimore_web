@@ -117,6 +117,22 @@ test("verified business vendor goes to registration success", async () => {
   assert.equal(values.has("pending_email_verification"), false);
 });
 
+test("verified individual vendor goes to account success", async () => {
+  const { actions, calls, values } = setup({ role: "seller", sellerType: "individual" });
+  await assert.rejects(actions.verifyEmailSignupOtpAction({}, code()), /redirect:\/signup\/individual-success/);
+  assert.equal(calls[1][1].data.account_verified, true);
+  assert.equal(values.has("pending_email_verification"), false);
+});
+
+test("individual vendor verification errors do not reach success", async () => {
+  for (const options of [{ invalid: true }, { updateError: true }]) {
+    const { actions, values } = setup({ role: "seller", sellerType: "individual", ...options });
+    const result = await actions.verifyEmailSignupOtpAction({}, code());
+    assert.ok(result.error);
+    assert.equal(values.has("pending_email_verification"), true);
+  }
+});
+
 test("customers waiting on an old SMS step can request an email code", async () => {
   const { actions, calls, values } = setup({ pending: false });
   assert.match((await actions.resendEmailSignupOtpAction({})).message, /sent to your email/);

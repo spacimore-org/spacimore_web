@@ -1,0 +1,28 @@
+.vendor-products { margin: 0 auto; max-width: 860px; padding: 24px 16px 64px; }
+.vendor-products > a { color: #5b3fd0; font-weight: 600; text-decoration: none; }
+.vendor-products h1 { margin: 12px 0 4px; }
+.vendor-products section { margin-top: 28px; }
+.vendor-products-note { color: #6b6785; }
+.vendor-product-form { background: #fff; border: 1px solid #e4def7; border-radius: 12px; display: grid; gap: 14px; padding: 18px; }
+.vendor-product-form label { display: grid; font-weight: 600; gap: 6px; }
+.vendor-product-form input, .vendor-product-form textarea, .vendor-product-form select { border: 1px solid #d5cdef; border-radius: 8px; font: inherit; min-width: 0; padding: 10px; width: 100%; }
+.vendor-product-row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.vendor-product-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.vendor-product-actions button, .vendor-product-row-actions button { background: #fff; border: 1px solid #5b3fd0; border-radius: 8px; color: #5b3fd0; cursor: pointer; font: inherit; font-weight: 600; padding: 10px 16px; }
+.vendor-product-actions button.primary { background: #5b3fd0; color: #fff; }
+.vendor-product-actions button:disabled, .vendor-product-row-actions button:disabled { opacity: 0.6; }
+.vendor-product-error { color: #a12727; }
+.vendor-product-done { color: #17653a; }
+.vendor-product-list { display: grid; gap: 10px; list-style: none; padding: 0; }
+.vendor-product-list li { align-items: center; background: #fff; border: 1px solid #e4def7; border-radius: 12px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; padding: 14px; }
+.vendor-product-list li > div { display: grid; flex: 1 1 220px; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.vendor-product-list span { color: #6b6785; font-size: 0.9rem; }
+.vendor-product-list small { color: #a12727; }
+.vendor-product-status { border-radius: 999px; font-weight: 600; padding: 4px 10px; text-transform: capitalize; }
+.vendor-product-list .status-draft, .vendor-product-list .status-archived { background: #ece9f7; color: #4b3b8f; }
+.vendor-product-list .status-pending { background: #fff4d6; color: #8a5a00; }
+.vendor-product-list .status-live { background: #dcf7e6; color: #17653a; }
+.vendor-product-list .status-rejected { background: #fde2e2; color: #a12727; }
+.vendor-product-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.vendor-product-row-actions button { padding: 6px 12px; }
+.vendor-product-thumb { background: #ece9f7; border-radius: 8px; flex: none; height: 56px; object-fit: cover; width: 56px; }

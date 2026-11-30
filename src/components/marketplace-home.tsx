@@ -5,6 +5,7 @@ import Image from "next/image";
 import { BrandLink } from "@/components/brand-link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { signOutAction } from "@/app/actions";
+import { addToCart, cartCount as getCartCount } from "@/lib/cart";
 import {
   BadgeCheck,
   BriefcaseBusiness,
@@ -96,7 +97,7 @@ function NearbyProductCard({
           className="nearby-product-image"
           role="img"
           style={{
-            backgroundImage: product.image.startsWith("/")
+            backgroundImage: product.image.startsWith("/") || product.image.startsWith("http")
               ? `url(${product.image})`
               : `url(https://images.unsplash.com/${product.image}?auto=format&fit=crop&w=440&q=80)`,
           }}
@@ -114,10 +115,12 @@ function NearbyProductCard({
       </div>
       <div className="nearby-product-info">
         <div className="nearby-product-location">
-          <span><MapPin aria-hidden="true" size={12} /> Benin City, Edo</span>
+          {product.live ? <span /> : <span><MapPin aria-hidden="true" size={12} /> Benin City, Edo</span>}
           <span className="nearby-verified">Verified</span>
         </div>
-        <p className="nearby-product-name">{product.name}</p>
+        <p className="nearby-product-name">
+          {product.live ? <Link href={`/products/${product.id}`}>{product.name}</Link> : product.name}
+        </p>
         <div className="nearby-product-bottom">
           <div>
             <strong>{formatPrice(product.price)}</strong>
@@ -137,22 +140,24 @@ function MarketplaceSearchOverlay({
   onQueryChange,
   onClose,
   onSelectResult,
+  products,
 }: {
   query: string;
   onQueryChange: (value: string) => void;
   onClose: () => void;
   onSelectResult: (destination: "products" | "services" | "storage", query?: string) => void;
+  products: MarketplaceProduct[];
 }) {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchTerm = query.trim().toLowerCase();
   const matchingProducts = useMemo(
     () =>
       searchTerm
-        ? searchableProducts.filter((product) =>
+        ? products.filter((product) =>
             matchesSearchTerms(`${product.name} ${product.category}`, searchTerm),
           )
         : [],
-    [searchTerm],
+    [products, searchTerm],
   );
   const matchingServices = useMemo(
     () =>
@@ -362,8 +367,10 @@ function MobileMarketplaceMenu({
 
 export function MarketplaceHome({
   signedInUser,
+  liveProducts,
 }: {
   signedInUser?: { displayName: string; dashboardHref?: string };
+  liveProducts?: MarketplaceProduct[];
 }) {
   const [query, setQuery] = useState("");
   const [cartCount, setCartCount] = useState(0);
@@ -373,16 +380,37 @@ export function MarketplaceHome({
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("All");
 
+  useEffect(() => {
+    const initialRefresh = window.setTimeout(() => setCartCount(getCartCount()), 0);
+    const refreshCart = () => setCartCount(getCartCount());
+    window.addEventListener("spacimore-cart-change", refreshCart);
+    return () => {
+      window.clearTimeout(initialRefresh);
+      window.removeEventListener("spacimore-cart-change", refreshCart);
+    };
+  }, []);
+
+  // Real catalog products replace the sample listings as soon as any are live.
+  const hasLiveProducts = Boolean(liveProducts?.length);
+  const browseProducts = hasLiveProducts ? liveProducts! : nearbyProducts;
+  const searchProducts = hasLiveProducts ? liveProducts! : searchableProducts;
+  const categoryFilters = useMemo(
+    () => hasLiveProducts
+      ? ["All", ...Array.from(new Set(liveProducts!.map((product) => product.category))).sort()]
+      : productCategories,
+    [hasLiveProducts, liveProducts],
+  );
+
   const filteredProducts = useMemo(() => {
     const searchTerm = query.trim().toLowerCase();
-    const products = searchTerm ? searchableProducts : nearbyProducts;
+    const products = searchTerm ? searchProducts : browseProducts;
     return products.filter(
       (product) =>
         (selectedCategory === "All" || product.category === selectedCategory) &&
         (!searchTerm ||
           `${product.name} ${product.category}`.toLowerCase().includes(searchTerm)),
     );
-  }, [query, selectedCategory]);
+  }, [query, selectedCategory, browseProducts, searchProducts]);
 
   const toggleSaved = (productId: string) => {
     setSavedItems((current) => {
@@ -443,10 +471,10 @@ export function MarketplaceHome({
           </nav>
           <nav className="market-account-actions" aria-label="Account">
             {signedInUser && (
-              <button aria-label={`Cart, ${cartCount} items`} className="market-cart-button" type="button">
+              <Link aria-label={`Cart, ${cartCount} items`} className="market-cart-button" href="/cart">
                 <ShoppingCart aria-hidden="true" size={20} />
                 <span className="market-cart-count">{cartCount}</span>
-              </button>
+              </Link>
             )}
             {signedInUser ? (
               <>
@@ -483,6 +511,7 @@ export function MarketplaceHome({
           onClose={closeSearch}
           onQueryChange={setSearchQuery}
           onSelectResult={selectSearchResult}
+          products={searchProducts}
           query={searchQuery}
         />
       )}
@@ -555,7 +584,7 @@ export function MarketplaceHome({
             <h2 id="curated-title">Popular Near you</h2>
           </div>
           <div className="product-category-filters" aria-label="Filter products by category" role="group">
-            {productCategories.map((category) => (
+            {categoryFilters.map((category) => (
               <button
                 aria-pressed={selectedCategory === category}
                 className={selectedCategory === category ? "is-selected" : ""}
@@ -578,7 +607,7 @@ export function MarketplaceHome({
                 <NearbyProductCard
                   isSaved={savedItems.has(product.id)}
                   key={product.id}
-                  onAdd={() => setCartCount((count) => count + 1)}
+                  onAdd={() => addToCart(product.id)}
                   onToggleSaved={() => toggleSaved(product.id)}
                   product={product}
                 />

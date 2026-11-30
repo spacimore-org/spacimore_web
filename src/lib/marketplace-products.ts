@@ -7,6 +7,7 @@ export type MarketplaceProduct = {
   rating: string;
   image: string;
   badge?: string;
+  live?: boolean;
 };
 
 export const marketplaceProducts: MarketplaceProduct[] = [

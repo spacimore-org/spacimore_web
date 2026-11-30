@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { MarketplaceHome } from "@/components/marketplace-home";
 import { createClient } from "@/lib/supabase/server";
+import { getLiveProducts } from "@/lib/live-products-server";
 import "../marketplace.css";
 
 export const instant = false;
@@ -36,7 +37,8 @@ export default async function DashboardPage() {
       data.user.email?.split("@")[0] ||
       (metadata.account_role === "seller" ? "Vendor" : "Shopper");
 
-    return <MarketplaceHome signedInUser={{ displayName }} />;
+    const liveProducts = await getLiveProducts();
+    return <MarketplaceHome liveProducts={liveProducts} signedInUser={{ displayName }} />;
   }
 
   return redirect("/login");

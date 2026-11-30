@@ -26,6 +26,7 @@ function load(path, options = {}) {
     "@supabase/supabase-js": { isAuthSessionMissingError: (error) => error?.message === "session missing" },
     "@/components/business-vendor-dashboard": { BusinessVendorDashboard: "BusinessVendorDashboard" },
     "@/components/marketplace-home": { MarketplaceHome: "MarketplaceHome" },
+    "@/lib/live-products-server": { getLiveProducts: async () => options.liveProducts ?? [] },
     "@/lib/supabase/server": { createClient: async () => ({
       auth: { getUser: async () => ({ data: { user: currentUser }, error: options.authError ?? null }) },
       from: () => ({ select: () => ({ eq: (_field, id) => {
@@ -86,9 +87,10 @@ test("marketplace home retains signed-in vendor identity and dashboard destinati
     assert.equal(rendered.props.signedInUser.displayName, expectedName);
     assert.equal(rendered.props.signedInUser.dashboardHref, href);
   }
-  const anonymous = load("../src/app/page.tsx", { user: null });
+  const anonymous = load("../src/app/page.tsx", { user: null, liveProducts: [{ id: "live-1" }] });
   const rendered = await anonymous.page().props.children.type();
   assert.equal(rendered.props.signedInUser, undefined);
+  assert.deepEqual(rendered.props.liveProducts, [{ id: "live-1" }]);
   const missingSession = load("../src/app/page.tsx", { user: null, authError: new Error("session missing") });
   assert.equal((await missingSession.page().props.children.type()).props.signedInUser, undefined);
   const authFailed = load("../src/app/page.tsx", { user: null, authError: new Error("auth unavailable") });

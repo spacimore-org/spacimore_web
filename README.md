@@ -32,6 +32,8 @@ A Next.js App Router starter with Supabase email/password authentication, server
 
 4. Apply [`supabase/migrations/20261120140000_vendor_onboarding.sql`](./supabase/migrations/20261120140000_vendor_onboarding.sql), [`supabase/migrations/20261130000000_vendor_business_information.sql`](./supabase/migrations/20261130000000_vendor_business_information.sql), [`supabase/migrations/20261130010000_vendor_owner_information.sql`](./supabase/migrations/20261130010000_vendor_owner_information.sql), [`supabase/migrations/20261130020000_vendor_business_contact.sql`](./supabase/migrations/20261130020000_vendor_business_contact.sql), [`supabase/migrations/20261130030000_vendor_business_address.sql`](./supabase/migrations/20261130030000_vendor_business_address.sql), [`supabase/migrations/20261130040000_vendor_product_type.sql`](./supabase/migrations/20261130040000_vendor_product_type.sql), and [`supabase/migrations/20261130050000_vendor_additional_documents.sql`](./supabase/migrations/20261130050000_vendor_additional_documents.sql), in order, to your Supabase project using the SQL Editor or Supabase CLI. These set up the private vendor verification bucket, vendor profiles, business, owner, contact, address and product information, and owner-only read policies. Set the server-only `SUPABASE_SERVICE_ROLE_KEY` environment variable in local and deployed environments before enabling vendor signup. Uploads are limited to 4 MB combined to fit the deployed server's request-size limit; business logos are limited to 2 MB.
 
+   Apply [`supabase/migrations/20261130060000_vendor_store_information.sql`](./supabase/migrations/20261130060000_vendor_store_information.sql), [`supabase/migrations/20261130070000_vendor_store_media.sql`](./supabase/migrations/20261130070000_vendor_store_media.sql), and [`supabase/migrations/20261130080000_vendor_store_category.sql`](./supabase/migrations/20261130080000_vendor_store_category.sql) afterward to save individual vendor store information, media, and category details. Store images are kept in the existing private vendor bucket. Bank details cannot be entered until payout setup is connected.
+
 5. Start the application:
 
    ```bash
@@ -49,6 +51,7 @@ A Next.js App Router starter with Supabase email/password authentication, server
 - The [support page](./src/app/support/page.tsx) provides account and marketplace help and links to the support email.
 - Marketplace buyer and vendor signup; vendors choose individual or registered-business category before entering account and profile details.
 - Business vendors see a registration success page after their account and email verification are complete; business document review remains separate.
+- Individual vendors see an account success page after email verification. Storefront activation and payout setup are not yet available.
 - Private vendor verification uploads (PDF, PNG, or JPEG; max 4 MB combined; logos: PNG or JPEG, max 2 MB)
 - Cookie-based Supabase sessions, refreshed in the Next.js proxy
 - Login sessions use browser-session cookies unless “Remember me” is selected; browsers that restore sessions may also restore session cookies.

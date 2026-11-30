@@ -27,6 +27,10 @@ import {
 } from "lucide-react";
 import { BrandLink } from "@/components/brand-link";
 import { VendorWelcome } from "@/components/vendor-welcome";
+import { VendorStoreInformationForm, type VendorStoreInformation } from "@/components/vendor-store-information";
+import { VendorStoreMediaForm, type VendorStoreMedia } from "@/components/vendor-store-media";
+import { VendorStoreCategoryForm, type VendorStoreCategory } from "@/components/vendor-store-category";
+import { VendorStoreBankForm } from "@/components/vendor-store-bank";
 import { VendorBusinessInformationForm, type VendorBusinessInformation } from "@/components/vendor-business-information";
 import { VendorOwnerInformationForm, type VendorOwnerInformation } from "@/components/vendor-owner-information";
 import { VendorBusinessContactForm, type VendorBusinessContact } from "@/components/vendor-business-contact";
@@ -199,7 +203,7 @@ function PasswordField({
   );
 }
 
-export function SignInForm() {
+export function SignInForm({ callbackError = false }: { callbackError?: boolean }) {
   const [loginRole, setLoginRole] = useState<"buyer" | "seller">("buyer");
   const [remember, setRemember] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -210,6 +214,15 @@ export function SignInForm() {
   );
 
   return (
+    <>
+    <p className="login-description">
+      {loginRole === "seller" ? <>Sign in to access your account<br /> and manage your store</> : "Sign in to shop varieties of products"}
+    </p>
+    {callbackError && (
+      <p className="form-message form-message-error" role="alert">
+        That confirmation link is invalid or has expired. Please try again.
+      </p>
+    )}
     <div className="signin-form-wrap">
       <div aria-label="Choose account type" className="signin-method-toggle" role="group">
         <button
@@ -302,6 +315,7 @@ export function SignInForm() {
         <Link href={`/signup?role=${loginRole}`}>Register as a {loginRole === "buyer" ? "customer" : "vendor"}</Link>
       </p>
     </div>
+    </>
   );
 }
 
@@ -337,7 +351,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
   const [selectedAccount, setSelectedAccount] = useState<AccountType>("customer");
   const [selectedOption, setSelectedOption] = useState<AccountOption | "">(initialRole ?? "");
   const [step, setStep] = useState<
-    "account" | "option" | "credentials" | "vendorWelcome" | "vendorBusiness" | "vendorOwner" | "vendorContact" | "vendorAddress" | "vendorProduct" | "vendorDocuments" | "vendorPassword" | "sellerType" | "sellerDetails"
+    "account" | "option" | "credentials" | "vendorWelcome" | "vendorStore" | "vendorStoreMedia" | "vendorStoreCategory" | "vendorStoreBank" | "vendorBusiness" | "vendorOwner" | "vendorContact" | "vendorAddress" | "vendorProduct" | "vendorDocuments" | "vendorPassword" | "sellerType" | "sellerDetails"
   >(initialRole === "seller" ? "sellerType" : initialRole ? "credentials" : "account");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [phoneCountryCode, setPhoneCountryCode] = useState("+234");
@@ -350,6 +364,12 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
   const securityInfoRef = useRef<HTMLFieldSetElement>(null);
   const [sellerType, setSellerType] = useState<SellerType | "">("");
   const [vendorCredentials, setVendorCredentials] = useState<VendorCredentials | null>(null);
+  const [vendorStore, setVendorStore] = useState<VendorStoreInformation>({ name: "", description: "", socialMedia: "" });
+  const [storeSkipped, setStoreSkipped] = useState(true);
+  const [vendorStoreMedia, setVendorStoreMedia] = useState<VendorStoreMedia>({ storeLogo: null, storeBanner: null });
+  const [storeMediaSkipped, setStoreMediaSkipped] = useState(true);
+  const [vendorStoreCategory, setVendorStoreCategory] = useState<VendorStoreCategory>({ category: "", address: "", opening: "", closing: "" });
+  const [storeCategorySkipped, setStoreCategorySkipped] = useState(true);
   const [vendorBusinessInformation, setVendorBusinessInformation] = useState<VendorBusinessInformation>({
     businessName: "",
     businessCategory: "",
@@ -482,7 +502,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
 
   return (
     <div
-      className={`signup-flow${step === "account" ? " signup-account-stage" : ""}${step === "option" && selectedAccount === "customer" ? " signup-marketplace-option-stage" : ""}${step === "vendorWelcome" ? " signup-vendor-welcome-stage" : ""}${step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" || step === "vendorAddress" || step === "vendorProduct" || step === "vendorDocuments" || step === "vendorPassword" ? " signup-vendor-business-stage" : ""}${step === "sellerType" ? " signup-vendor-category-stage" : ""}`}
+      className={`signup-flow${step === "account" ? " signup-account-stage" : ""}${step === "option" && selectedAccount === "customer" ? " signup-marketplace-option-stage" : ""}${step === "vendorWelcome" ? " signup-vendor-welcome-stage" : ""}${step === "vendorStore" || step === "vendorStoreMedia" || step === "vendorStoreCategory" || step === "vendorStoreBank" || step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" || step === "vendorAddress" || step === "vendorProduct" || step === "vendorDocuments" || step === "vendorPassword" ? " signup-vendor-business-stage" : ""}${step === "sellerType" ? " signup-vendor-category-stage" : ""}`}
     >
       {step === "account" && (
         <header className="signup-account-header">
@@ -552,7 +572,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
               ? "signup-option-heading"
               : undefined
         }
-        id={step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" || step === "vendorAddress" || step === "vendorProduct" || step === "vendorDocuments" || step === "vendorPassword" ? undefined : "signup-title"}
+        id={step === "vendorWelcome" || step === "vendorStore" || step === "vendorStoreMedia" || step === "vendorStoreCategory" || step === "vendorStoreBank" || step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" || step === "vendorAddress" || step === "vendorProduct" || step === "vendorDocuments" || step === "vendorPassword" ? undefined : "signup-title"}
       >
         {step === "option" && selectedAccount === "customer" ? (
           <>How would you<br /><span>like to join?</span></>
@@ -837,11 +857,11 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
             <input type="hidden" name="accountOption" value={selectedOption} />
             <button
               className="signup-back"
-              onClick={() => setStep(isVendorSignup && sellerType === "business" ? "vendorPassword" : options ? "option" : "account")}
+              onClick={() => setStep(isVendorSignup && sellerType === "business" ? "vendorPassword" : isVendorSignup && sellerType === "individual" ? "vendorStoreBank" : options ? "option" : "account")}
               type="button"
             >
               <ChevronLeft aria-hidden="true" size={16} />
-              {isVendorSignup && sellerType === "business" ? "Back to password creation" : options ? "Change Selection" : "Go Back"}
+              {isVendorSignup && sellerType === "business" ? "Back to password creation" : isVendorSignup && sellerType === "individual" ? "Back to payout information" : options ? "Change Selection" : "Go Back"}
             </button>
             {isMarketplaceRoleSignup && (
               <div className="signup-name-fields">
@@ -959,8 +979,38 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
         )
       ) : step === "vendorWelcome" ? (
         <VendorWelcome
-          onContinue={() => setStep("vendorBusiness")}
+          sellerType={sellerType === "individual" ? "individual" : "business"}
+          onContinue={() => setStep(sellerType === "individual" ? "vendorStore" : "vendorBusiness")}
           onCancel={() => setStep("sellerType")}
+        />
+      ) : step === "vendorStore" ? (
+        <VendorStoreInformationForm
+          value={vendorStore}
+          onChange={setVendorStore}
+          onContinue={() => { setStoreSkipped(false); setStep("vendorStoreMedia"); }}
+          onSkip={() => { setStoreSkipped(true); setStep("vendorStoreMedia"); }}
+          onBack={() => setStep("vendorWelcome")}
+        />
+      ) : step === "vendorStoreMedia" ? (
+        <VendorStoreMediaForm
+          value={vendorStoreMedia}
+          onChange={setVendorStoreMedia}
+          onContinue={() => { setStoreMediaSkipped(false); setStep("vendorStoreCategory"); }}
+          onSkip={() => { setStoreMediaSkipped(true); setStep("vendorStoreCategory"); }}
+          onBack={() => setStep("vendorStore")}
+        />
+      ) : step === "vendorStoreCategory" ? (
+        <VendorStoreCategoryForm
+          value={vendorStoreCategory}
+          onChange={setVendorStoreCategory}
+          onContinue={() => { setStoreCategorySkipped(false); setStep("vendorStoreBank"); }}
+          onSkip={() => { setStoreCategorySkipped(true); setStep("vendorStoreBank"); }}
+          onBack={() => setStep("vendorStoreMedia")}
+        />
+      ) : step === "vendorStoreBank" ? (
+        <VendorStoreBankForm
+          onBack={() => setStep("vendorStoreCategory")}
+          onSkip={() => setStep("credentials")}
         />
       ) : step === "vendorBusiness" ? (
         <VendorBusinessInformationForm
@@ -1029,7 +1079,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
               key={value}
               onClick={() => {
                 setSellerType(value);
-                setStep(value === "business" ? "vendorWelcome" : "credentials");
+                setStep("vendorWelcome");
               }}
               type="button"
             >
@@ -1046,6 +1096,11 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
               if (file) formData.set(name, file);
             }
           }
+          if (sellerType === "individual" && !storeMediaSkipped) {
+            for (const [name, file] of Object.entries(vendorStoreMedia)) {
+              if (file) formData.set(name, file);
+            }
+          }
           vendorAction(formData);
         }} className="auth-form vendor-details-form">
           <input name="firstName" type="hidden" value={vendorCredentials.firstName} />
@@ -1056,6 +1111,21 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           <input name="password" type="hidden" value={vendorCredentials.password} />
           <input name="confirmPassword" type="hidden" value={vendorCredentials.confirmPassword} />
           <input name="sellerType" type="hidden" value={sellerType} />
+          {sellerType === "individual" && !storeSkipped && (
+            <>
+              <input name="storeName" type="hidden" value={vendorStore.name} />
+              <input name="storeDescription" type="hidden" value={vendorStore.description} />
+              <input name="storeSocialMedia" type="hidden" value={vendorStore.socialMedia} />
+            </>
+          )}
+          {sellerType === "individual" && !storeCategorySkipped && (
+            <>
+              <input name="storeCategory" type="hidden" value={vendorStoreCategory.category} />
+              <input name="storeAddress" type="hidden" value={vendorStoreCategory.address} />
+              <input name="storeOpeningTime" type="hidden" value={vendorStoreCategory.opening} />
+              <input name="storeClosingTime" type="hidden" value={vendorStoreCategory.closing} />
+            </>
+          )}
           {sellerType === "business" && (
             <>
               <input name="businessCategory" type="hidden" value={vendorBusinessInformation.businessCategory} />

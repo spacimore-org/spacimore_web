@@ -5,13 +5,19 @@ import Image from "next/image";
 import "./vendor-welcome.css";
 
 interface VendorWelcomeProps {
+  sellerType: "individual" | "business";
   onContinue: () => void;
   onCancel: () => void;
 }
 
-export function VendorWelcome({ onContinue, onCancel }: VendorWelcomeProps) {
+export function VendorWelcome({ sellerType, onContinue, onCancel }: VendorWelcomeProps) {
+  const isIndividual = sellerType === "individual";
+  const requirements = isIndividual
+    ? ["Store Information", "Store Logo & Banner", "Store Category", "Bank Details"]
+    : ["Business Information", "Valid ID (BVN or NIN)", "Business Address", "Bank Details"];
+
   return (
-    <div className="vendor-welcome-container">
+    <div className={`vendor-welcome-container${isIndividual ? " vendor-welcome-individual" : ""}`}>
       <button
         className="vendor-welcome-back"
         onClick={onCancel}
@@ -39,13 +45,16 @@ export function VendorWelcome({ onContinue, onCancel }: VendorWelcomeProps) {
           priority
         />
 
-        <h1 className="vendor-welcome-title">
-          Welcome<span className="vendor-welcome-highlight">Vendor!</span>
+        <h1 className="vendor-welcome-title" id="signup-title">
+          Welcome{" "}<span className="vendor-welcome-highlight">{isIndividual ? "Vendor" : "Vendor!"}</span>
         </h1>
 
         <p className="vendor-welcome-subtitle">
-          Join MarketPlace and grow your business<br />
-           with thousands of customers
+          {isIndividual ? (
+            <>Join MarketPlace and grow your store<br />with thousands of customers</>
+          ) : (
+            <>Join MarketPlace and grow your business<br /> with thousands of customers</>
+          )}
         </p>
 
         <Image
@@ -60,22 +69,12 @@ export function VendorWelcome({ onContinue, onCancel }: VendorWelcomeProps) {
         <div className="vendor-welcome-requirements">
           <h2>What You&apos;ll Need</h2>
           <ul className="requirements-list">
-            <li>
-              <Image src="/chk.svg" alt="" width={24} height={24} />
-              <span>Business Information</span>
-            </li>
-            <li>
-              <Image src="/chk.svg" alt="" width={24} height={24} />
-              <span>Valid ID (BVN or NIN)</span>
-            </li>
-            <li>
-              <Image src="/chk.svg" alt="" width={24} height={24} />
-              <span>Business Address</span>
-            </li>
-            <li>
-              <Image src="/chk.svg" alt="" width={24} height={24} />
-              <span>Bank Details</span>
-            </li>
+            {requirements.map((requirement) => (
+              <li key={requirement}>
+                <Image src="/chk.svg" alt="" width={24} height={24} />
+                <span>{requirement}</span>
+              </li>
+            ))}
           </ul>
         </div>
 

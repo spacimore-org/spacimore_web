@@ -34,15 +34,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             width={480}
           />
           <h1 id="login-title"><span>Welcome</span> Back</h1>
-          <p className="login-description">
-            Sign in to access your account<br /> and manage your store
-          </p>
-          {error === "callback" && (
-            <p className="form-message form-message-error" role="alert">
-              That confirmation link is invalid or has expired. Please try again.
-            </p>
-          )}
-          <SignInForm />
+          <SignInForm callbackError={error === "callback"} />
         </div>
 
         <p className="login-copyright">© SPACIMORE</p>

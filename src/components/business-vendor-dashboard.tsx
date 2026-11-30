@@ -19,8 +19,8 @@ const metrics = [
   { label: "Store Rating", icon: Star },
 ];
 
-const actions = [
-  { label: "Add Products", icon: Package },
+const actions: { label: string; icon: typeof Package; href?: string }[] = [
+  { label: "Add Products", icon: Package, href: "/vendor/products" },
   { label: "Manage Orders", icon: ClipboardList },
   { label: "Manage Promotions", icon: Tag },
   { label: "View Analytics", icon: BarChart3 },
@@ -41,6 +41,7 @@ export function BusinessVendorDashboard({ businessName, verificationStatus }: Bu
         <aside aria-label="Vendor dashboard navigation" className="vendor-dashboard-sidebar">
           <span className="vendor-dashboard-side-label">YOUR BUSINESS</span>
           <span aria-current="page" className="vendor-dashboard-side-active"><House aria-hidden="true" size={19} /> Dashboard</span>
+          <Link href="/vendor/products"><Package aria-hidden="true" size={19} /> Products</Link>
           <Link href="/"><ShoppingBag aria-hidden="true" size={19} /> Marketplace</Link>
           <Link href="/support"><Headphones aria-hidden="true" size={19} /> Support</Link>
         </aside>
@@ -77,7 +78,11 @@ export function BusinessVendorDashboard({ businessName, verificationStatus }: Bu
           <section aria-labelledby="vendor-quick-actions">
             <div className="vendor-dashboard-section-title"><h2 id="vendor-quick-actions">Quick Actions</h2><span>Coming soon</span></div>
             <div className="vendor-dashboard-actions">
-              {actions.map(({ label, icon: Icon }) => (
+              {actions.map(({ label, icon: Icon, href }) => href ? (
+                <Link className="vendor-dashboard-action" href={href} key={label}>
+                  <Icon aria-hidden="true" size={28} /><span>{label}</span><small>Open</small>
+                </Link>
+              ) : (
                 <div className="vendor-dashboard-action" key={label}>
                   <Icon aria-hidden="true" size={28} /><span>{label}</span><small>Coming soon</small>
                 </div>

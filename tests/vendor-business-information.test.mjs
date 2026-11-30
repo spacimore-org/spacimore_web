@@ -100,6 +100,102 @@ function businessForm() {
   return form;
 }
 
+function individualForm() {
+  const form = new FormData();
+  for (const [key, value] of Object.entries({
+    firstName: "Ada", lastName: "Example", email: "ada@example.test",
+    phone: "1234567890", phoneCountryCode: "+234", password: "Password123!",
+    confirmPassword: "Password123!", sellerType: "individual", legalFullName: "Ada Example",
+  })) form.set(key, value);
+  return form;
+}
+
+test("individual store information is saved or can be skipped", async () => {
+  const form = individualForm();
+  form.set("storeName", " Ada's Store ");
+  form.set("storeDescription", " Handcrafted goods ");
+  form.set("storeSocialMedia", "https://example.test/store");
+  const saved = setup();
+  await assert.rejects(saved.action({}, form), /redirect:\/verify-account/);
+  assert.equal(saved.getProfile().store_name, "Ada's Store");
+  assert.equal(saved.getProfile().store_description, "Handcrafted goods");
+  assert.equal(saved.getProfile().store_social_media, "https://example.test/store");
+  const skipped = setup();
+  await assert.rejects(skipped.action({}, individualForm()), /redirect:\/verify-account/);
+  assert.equal(skipped.getProfile().store_name, undefined);
+});
+
+test("individual store information rejects incomplete and invalid inputs", async () => {
+  for (const [name, description, social] of [
+    [" ", " ", ""],
+    ["", "Description", ""], ["Store", "", ""], ["x".repeat(201), "Description", ""],
+    ["Store", "x".repeat(501), ""], ["Store", "Description", "javascript:alert(1)"],
+    ["Store", "Description", "https://user:password@example.test"],
+  ]) {
+    const form = individualForm();
+    form.set("storeName", name);
+    form.set("storeDescription", description);
+    form.set("storeSocialMedia", social);
+    const { action, getProfile } = setup();
+    assert.match((await action({}, form)).error, /Enter a store name/);
+    assert.equal(getProfile(), undefined);
+  }
+});
+
+test("individual store media uploads are saved privately", async () => {
+  const form = individualForm();
+  form.set("storeLogo", new File([new Uint8Array([0xff, 0xd8, 0xff])], "logo.jpg", { type: "image/jpeg" }));
+  form.set("storeBanner", new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], "banner.png", { type: "image/png" }));
+  const { action, getProfile, uploads } = setup();
+  await assert.rejects(action({}, form), /redirect:\/verify-account/);
+  assert.equal(uploads.length, 2);
+  assert.match(getProfile().store_logo_path, /^vendor\/uuid-/);
+  assert.match(getProfile().store_banner_path, /^vendor\/uuid-/);
+});
+
+test("individual store media rejects missing, fake, and oversized uploads", async () => {
+  const form = individualForm();
+  form.set("storeLogo", new File([new Uint8Array([0xff, 0xd8, 0xff])], "logo.jpg", { type: "image/jpeg" }));
+  assert.match((await setup().action({}, form)).error, /both a store logo and banner/);
+  form.set("storeBanner", new File(["fake"], "banner.png", { type: "image/png" }));
+  assert.match((await setup().action({}, form)).error, /must be PNG or JPG/);
+  form.set("storeBanner", new File([new Uint8Array(4 * 1024 * 1024)], "large.png", { type: "image/png" }));
+  assert.match((await setup().action({}, form)).error, /combined size/);
+});
+
+test("individual store category and hours are saved or skipped", async () => {
+  const form = individualForm();
+  for (const [key, value] of Object.entries({
+    storeCategory: "Fashion", storeAddress: " 123 Market Street ",
+    storeOpeningTime: "21:30", storeClosingTime: "02:00",
+  })) form.set(key, value);
+  const saved = setup();
+  await assert.rejects(saved.action({}, form), /redirect:\/verify-account/);
+  assert.equal(saved.getProfile().store_category, "Fashion");
+  assert.equal(saved.getProfile().store_address, "123 Market Street");
+  assert.equal(saved.getProfile().store_opening_time, "21:30");
+  assert.equal(saved.getProfile().store_closing_time, "02:00");
+  const skipped = setup();
+  await assert.rejects(skipped.action({}, individualForm()), /redirect:\/verify-account/);
+  assert.equal(skipped.getProfile().store_category, undefined);
+});
+
+test("individual store category rejects invalid or incomplete details", async () => {
+  for (const [field, value] of [
+    ["storeCategory", "invalid"], ["storeAddress", " "], ["storeAddress", "x".repeat(301)],
+    ["storeOpeningTime", "24:00"], ["storeClosingTime", "15:99"], ["storeClosingTime", ""],
+  ]) {
+    const form = individualForm();
+    for (const [key, text] of Object.entries({
+      storeCategory: "Fashion", storeAddress: "Market Street", storeOpeningTime: "09:00", storeClosingTime: "15:00",
+    })) form.set(key, text);
+    form.set(field, value);
+    const { action, getProfile } = setup();
+    assert.match((await action({}, form)).error, /valid store category/);
+    assert.equal(getProfile(), undefined);
+  }
+});
+
 test("business information is saved with the vendor profile", async () => {
   const { action, getProfile } = setup();
   await assert.rejects(action({}, businessForm()), /redirect:\/verify-account/);

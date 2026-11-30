@@ -701,6 +701,13 @@ export async function vendorSignUpAction(
   const phone = readText(formData, "phone");
   const phoneCountryCode = readText(formData, "phoneCountryCode");
   const sellerType = readText(formData, "sellerType");
+  const storeName = readText(formData, "storeName");
+  const storeDescription = readText(formData, "storeDescription");
+  const storeSocialMedia = readText(formData, "storeSocialMedia");
+  const storeCategory = readText(formData, "storeCategory");
+  const storeAddress = readText(formData, "storeAddress");
+  const storeOpeningTime = readText(formData, "storeOpeningTime");
+  const storeClosingTime = readText(formData, "storeClosingTime");
 
   if (!isValidEmail(email)) {
     return { error: "Enter a valid email address." };
@@ -752,6 +759,8 @@ export async function vendorSignUpAction(
   const businessDocumentValue = formData.get("businessDocument");
   const businessLogoValue = formData.get("businessLogo");
   const additionalDocumentValue = formData.get("additionalDocument");
+  const storeLogoValue = formData.get("storeLogo");
+  const storeBannerValue = formData.get("storeBanner");
   const identityDocument =
     identityDocumentValue instanceof File && identityDocumentValue.size > 0
       ? identityDocumentValue
@@ -764,8 +773,25 @@ export async function vendorSignUpAction(
     ? businessLogoValue : null;
   const additionalDocument = sellerType === "business" && additionalDocumentValue instanceof File && additionalDocumentValue.size > 0
     ? additionalDocumentValue : null;
+  const storeLogo = sellerType === "individual" && storeLogoValue instanceof File && storeLogoValue.size > 0 ? storeLogoValue : null;
+  const storeBanner = sellerType === "individual" && storeBannerValue instanceof File && storeBannerValue.size > 0 ? storeBannerValue : null;
 
   if (sellerType === "individual") {
+    if (["storeCategory", "storeAddress", "storeOpeningTime", "storeClosingTime"].some((field) => formData.has(field)) &&
+        (!vendorProductCategories.some(({ category }) => category === storeCategory) ||
+          !storeAddress || storeAddress.length > 300 ||
+          !/^([01]\d|2[0-3]):[0-5]\d$/.test(storeOpeningTime) ||
+          !/^([01]\d|2[0-3]):[0-5]\d$/.test(storeClosingTime))) {
+      return { error: "Enter a valid store category, address, and opening and closing times." };
+    }
+    if ((formData.has("storeLogo") || formData.has("storeBanner")) && (!storeLogo || !storeBanner)) {
+      return { error: "Upload both a store logo and banner, or skip this step." };
+    }
+    if ((formData.has("storeName") || formData.has("storeDescription") || formData.has("storeSocialMedia")) &&
+        (!storeName || storeName.length > 200 || !storeDescription || storeDescription.length > 500 ||
+          (storeSocialMedia && !isValidBusinessWebsite(storeSocialMedia)))) {
+      return { error: "Enter a store name, a description of no more than 500 characters, and a valid social media URL if provided." };
+    }
     if (legalFullName.length < 3) {
       return { error: "Enter your full legal name." };
     }
@@ -838,7 +864,7 @@ export async function vendorSignUpAction(
     }
   }
 
-  const uploadedFiles = [identityDocument, businessDocument, businessLogo, additionalDocument].filter((file): file is File => file !== null);
+  const uploadedFiles = [identityDocument, businessDocument, businessLogo, additionalDocument, storeLogo, storeBanner].filter((file): file is File => file !== null);
   if (uploadedFiles.reduce((total, file) => total + file.size, 0) > vendorDocumentMaxBytes) {
     return { error: "The combined size of all uploads must be no more than 4 MB." };
   }
@@ -850,6 +876,8 @@ export async function vendorSignUpAction(
     : null;
   const businessLogoExtension = businessLogo ? await getVendorDocumentExtension(businessLogo) : null;
   const additionalDocumentExtension = additionalDocument ? await getVendorDocumentExtension(additionalDocument) : null;
+  const storeLogoExtension = storeLogo ? await getVendorDocumentExtension(storeLogo) : null;
+  const storeBannerExtension = storeBanner ? await getVendorDocumentExtension(storeBanner) : null;
   if (identityDocument && !identityDocumentExtension) {
     return { error: "Identity documents must be a PDF, PNG, or JPEG no larger than 4 MB." };
   }
@@ -862,6 +890,10 @@ export async function vendorSignUpAction(
   if (additionalDocument && !additionalDocumentExtension) {
     return { error: "Additional documents must be a PDF, PNG, or JPEG." };
   }
+  if ((storeLogo && (!storeLogoExtension || storeLogoExtension === "pdf")) ||
+      (storeBanner && (!storeBannerExtension || storeBannerExtension === "pdf"))) {
+    return { error: "Store logo and banner must be PNG or JPG images." };
+  }
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return { error: "Vendor registration storage is not configured. Please contact support." };
   }
@@ -871,12 +903,12 @@ export async function vendorSignUpAction(
     pendingPath: string;
     finalPath: string;
     extension: string;
-    profileColumn: "identity_document_path" | "business_registration_document_path" | "business_logo_path" | "additional_document_path";
+    profileColumn: "identity_document_path" | "business_registration_document_path" | "business_logo_path" | "additional_document_path" | "store_logo_path" | "store_banner_path";
   }> = [];
   const documentsToUpload: Array<{
     file: File;
     extension: string;
-    profileColumn: "identity_document_path" | "business_registration_document_path" | "business_logo_path" | "additional_document_path";
+    profileColumn: "identity_document_path" | "business_registration_document_path" | "business_logo_path" | "additional_document_path" | "store_logo_path" | "store_banner_path";
   }> = [];
   if (identityDocument && identityDocumentExtension) {
     documentsToUpload.push({
@@ -897,6 +929,12 @@ export async function vendorSignUpAction(
   }
   if (additionalDocument && additionalDocumentExtension) {
     documentsToUpload.push({ file: additionalDocument, extension: additionalDocumentExtension, profileColumn: "additional_document_path" });
+  }
+  if (storeLogo && storeLogoExtension) {
+    documentsToUpload.push({ file: storeLogo, extension: storeLogoExtension, profileColumn: "store_logo_path" });
+  }
+  if (storeBanner && storeBannerExtension) {
+    documentsToUpload.push({ file: storeBanner, extension: storeBannerExtension, profileColumn: "store_banner_path" });
   }
 
   for (const document of documentsToUpload) {
@@ -994,6 +1032,17 @@ export async function vendorSignUpAction(
     date_of_birth: sellerType === "individual" ? dateOfBirth : null,
     contact_email: email,
     contact_phone: `${phoneCountryCode}${phone}`,
+    ...(sellerType === "individual" && storeName ? {
+      store_name: storeName,
+      store_description: storeDescription,
+      store_social_media: storeSocialMedia || null,
+    } : {}),
+    ...(sellerType === "individual" && storeCategory ? {
+      store_category: storeCategory,
+      store_address: storeAddress,
+      store_opening_time: storeOpeningTime,
+      store_closing_time: storeClosingTime,
+    } : {}),
     business_name: sellerType === "business" ? businessName : null,
     registration_number: sellerType === "business" ? registrationNumber : null,
     business_type: sellerType === "business" ? businessType : null,
@@ -1117,6 +1166,9 @@ export async function verifyEmailSignupOtpAction(
   }
   if (data.user.user_metadata.account_role === "seller" && data.user.user_metadata.seller_type === "business") {
     redirect("/signup/vendor-success");
+  }
+  if (data.user.user_metadata.account_role === "seller" && data.user.user_metadata.seller_type === "individual") {
+    redirect("/signup/individual-success");
   }
   redirect("/dashboard");
 }

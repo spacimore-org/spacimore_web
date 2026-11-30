@@ -1,0 +1,183 @@
+.vendor-store-progress {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  list-style: none;
+  margin: 22px 0 24px;
+  padding: 0;
+}
+
+.vendor-store-progress li {
+  align-items: center;
+  color: #777;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+}
+
+.vendor-store-progress li:not(:last-child)::after {
+  background: #888;
+  content: "";
+  height: 2px;
+  left: 50%;
+  position: absolute;
+  top: 13px;
+  width: 100%;
+}
+
+.vendor-store-progress li:first-child::after {
+  background: #8e60ff;
+}
+
+.vendor-store-progress li > span {
+  align-items: center;
+  background: #808080;
+  border-radius: 50%;
+  color: #fff;
+  display: flex;
+  font-size: 15px;
+  font-weight: 700;
+  height: 28px;
+  justify-content: center;
+  position: relative;
+  width: 28px;
+  z-index: 1;
+}
+
+.vendor-store-progress li[aria-current="step"] {
+  color: #8e60ff;
+}
+
+.vendor-store-progress li[aria-current="step"] > span {
+  background: #8e60ff;
+}
+
+.vendor-store-progress li:has(~ [aria-current="step"]) > span {
+  background: #444;
+}
+
+.vendor-store-progress small {
+  font-size: 10px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.vendor-store-form {
+  gap: 20px;
+}
+
+.vendor-store-form .vendor-business-input {
+  border-color: #999;
+}
+
+.vendor-store-form .vendor-business-textarea textarea {
+  min-height: 68px;
+}
+
+.vendor-store-form .vendor-business-next {
+  margin-top: 20px;
+}
+
+.vendor-store-skip {
+  text-decoration: underline;
+}
+
+.vendor-store-bank-disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.vendor-store-media-card,
+.vendor-store-media-guidelines {
+  align-items: center;
+  background: #f1e8fb;
+  border-radius: 14px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1.2fr 1fr;
+  padding: 14px;
+}
+
+.vendor-store-media-card small,
+.vendor-store-media-guidelines small {
+  color: #84739a;
+  display: block;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.vendor-store-media-upload {
+  align-items: center;
+  background: #fbf7fd;
+  border: 1px dashed #aa9cb4;
+  border-radius: 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: center;
+  min-height: 100px;
+  padding: 8px;
+  text-align: center;
+}
+
+.vendor-store-media-upload svg,
+.vendor-store-media-guidelines svg {
+  color: #8e60ff;
+}
+
+.vendor-store-media-card:focus-within .vendor-store-media-upload {
+  outline: 2px solid #8739f8;
+  outline-offset: 2px;
+}
+
+.vendor-store-media-guidelines {
+  grid-template-columns: auto 1fr;
+}
+
+.vendor-store-hours {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.vendor-store-hours legend {
+  color: #111127;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.vendor-store-hours > div {
+  align-items: center;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.vendor-store-hours label {
+  color: #8e60ff;
+  font-size: 14px;
+}
+
+.vendor-store-hours input {
+  border: 1px solid #999;
+  border-radius: 12px;
+  color: #393365;
+  font: inherit;
+  min-width: 0;
+  padding: 10px 5px;
+  width: 100%;
+}
+
+@media (max-width: 380px) {
+  .vendor-store-progress small {
+    font-size: 9px;
+    white-space: normal;
+  }
+
+  .vendor-store-hours > div {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
