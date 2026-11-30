@@ -59,7 +59,7 @@ export function VendorWelcome({ onContinue, onCancel }: VendorWelcomeProps) {
         />
 
         <div className="vendor-welcome-requirements">
-          <h2>What You'll Need</h2>
+          <h2>What You&apos;ll Need</h2>
           <ul className="requirements-list">
             <li>
               <Image src="/check.png" alt="" width={24} height={24} />
