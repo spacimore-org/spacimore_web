@@ -447,7 +447,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
 
   return (
     <div
-      className={`signup-flow${step === "account" ? " signup-account-stage" : ""}${step === "option" && selectedAccount === "customer" ? " signup-marketplace-option-stage" : ""}${step === "sellerType" ? " signup-vendor-category-stage" : ""}`}
+      className={`signup-flow${step === "account" ? " signup-account-stage" : ""}${step === "option" && selectedAccount === "customer" ? " signup-marketplace-option-stage" : ""}${step === "vendorWelcome" ? " signup-vendor-welcome-stage" : ""}${step === "sellerType" ? " signup-vendor-category-stage" : ""}`}
     >
       {step === "account" && (
         <header className="signup-account-header">
@@ -1136,7 +1136,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
                       onClick={() => {
                         if (step === "option" && selectedAccount === "customer") {
                           setSelectedOption(value);
-                          setStep(value === "seller" ? "sellerType" : "credentials");
+                          setStep(value === "seller" ? "vendorWelcome" : "credentials");
                         }
                       }}
                     >
@@ -1146,7 +1146,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
                         onChange={() => {
                           setSelectedOption(value);
                           if (step === "option" && selectedAccount === "customer") {
-                            setStep(value === "seller" ? "sellerType" : "credentials");
+                            setStep(value === "seller" ? "vendorWelcome" : "credentials");
                           }
                         }}
                         type="radio"
@@ -1166,8 +1166,10 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
                       </span>
                       <span className="account-option-copy">
                         <span className="account-option-title">
-                          {step === "option" && selectedAccount === "customer" && value === "buyer"
-                            ? "Customer"
+                          {step === "option" && selectedAccount === "customer"
+                            ? value === "buyer"
+                              ? "Register as Customer"
+                              : "Register as Vendor"
                             : label}
                         </span>
                         <span className="account-option-description">

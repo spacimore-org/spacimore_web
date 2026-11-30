@@ -1,293 +1,282 @@
+.signup-page:has(.signup-vendor-welcome-stage) .login-brand,
+.signup-page:has(.signup-vendor-welcome-stage) .login-copyright,
+.signup-page:has(.signup-vendor-welcome-stage) .auth-switch,
+.signup-page:has(.signup-vendor-welcome-stage) .login-content > h1,
+.signup-page:has(.signup-vendor-welcome-stage) .login-content > .login-description,
+.signup-page:has(.signup-vendor-welcome-stage) .signup-vendor-welcome-stage > h1,
+.signup-page:has(.signup-vendor-welcome-stage) .signup-vendor-welcome-stage > .login-description {
+  display: none;
+}
+
+.signup-page:has(.signup-vendor-welcome-stage) .login-panel {
+  padding: 0;
+}
+
+.signup-page:has(.signup-vendor-welcome-stage) .login-content {
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
 .vendor-welcome-container {
+  align-items: center;
+  background: #fff;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 100vh;
-  padding: 24px;
-  background: linear-gradient(135deg, #f3e5f5 0%, #ede7f6 100%);
+  min-height: calc(100svh - 28px);
+  padding: 18px clamp(22px, 3.4vw, 48px) 24px;
   position: relative;
+  width: 100%;
 }
 
 .vendor-welcome-back {
-  position: absolute;
-  top: 20px;
-  left: 20px;
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background: rgba(124, 58, 237, 0.2);
-  border: none;
-  display: flex;
   align-items: center;
-  justify-content: center;
+  background: #eeeaff;
+  border: 0;
+  border-radius: 50%;
+  color: #7b63d8;
   cursor: pointer;
-  color: #7c3aed;
-  transition: all 0.2s ease;
+  display: flex;
+  height: 48px;
+  justify-content: center;
+  left: 24px;
+  position: absolute;
+  top: 24px;
+  width: 48px;
   z-index: 10;
 }
 
-.vendor-welcome-back:hover {
-  background: rgba(124, 58, 237, 0.3);
-  transform: scale(1.05);
-}
-
-.vendor-welcome-header {
-  margin-bottom: 32px;
+.vendor-welcome-content {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  margin: auto;
+  max-width: 430px;
   text-align: center;
+  width: 100%;
 }
 
 .vendor-welcome-logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-bottom: 24px;
+  height: 54px;
+  margin-bottom: 2px;
+  object-fit: contain;
+  width: 180px;
 }
 
-.vendor-welcome-logo img {
-  width: auto;
-  height: auto;
-  max-width: 300px;
+.vendor-welcome-hero {
   display: block;
-}
-
-.vendor-welcome-content {
-  background: white;
-  border-radius: 20px;
-  padding: 40px 32px;
-  max-width: 500px;
+  height: clamp(150px, 21vh, 210px);
+  object-fit: contain;
+  object-position: center;
   width: 100%;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
-  text-align: center;
 }
 
 .vendor-welcome-title {
-  font-size: 32px;
-  font-weight: 700;
-  color: #1f2937;
-  margin: 0 0 16px 0;
-  line-height: 1.2;
+  color: #202124;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: clamp(34px, 3.2vw, 43px);
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  line-height: 1;
+  margin: 6px 0 10px;
 }
 
 .vendor-welcome-highlight {
-  color: #7c3aed;
+  color: #895af4;
 }
 
 .vendor-welcome-subtitle {
-  font-size: 16px;
-  color: #6366f1;
-  margin: 0 0 32px 0;
-  line-height: 1.6;
-  font-weight: 500;
+  color: #5969bd;
+  font-size: clamp(16px, 1.35vw, 20px);
+  line-height: 1.45;
+  margin: 0 0 14px;
 }
 
 .vendor-welcome-benefits {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-  margin-bottom: 32px;
-}
-
-.benefit-card {
-  background: #f8f4ff;
-  border-radius: 12px;
-  padding: 20px 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  border: 1px solid #ede7f6;
-  transition: all 0.2s ease;
-}
-
-.benefit-card:hover {
-  background: #ede7f6;
-  border-color: #d8d0f0;
-}
-
-.benefit-icon {
-  font-size: 32px;
-}
-
-.benefit-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: #6366f1;
-  line-height: 1.4;
+  height: auto;
+  margin: 0 0 18px;
+  max-width: 430px;
+  object-fit: contain;
+  width: 100%;
 }
 
 .vendor-welcome-requirements {
-  background: #f8f4ff;
-  border-radius: 12px;
-  padding: 24px;
-  margin-bottom: 24px;
+  align-self: stretch;
   text-align: left;
-  border: 1px solid #ede7f6;
+  margin-bottom: 18px;
 }
 
 .vendor-welcome-requirements h2 {
-  font-size: 18px;
-  font-weight: 700;
-  color: #1f2937;
-  margin: 0 0 16px 0;
+  color: #202124;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 21px;
+  font-weight: 800;
+  margin: 0 0 10px;
 }
 
 .requirements-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .requirements-list li {
-  display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 15px;
-  color: #6366f1;
-  font-weight: 500;
+  color: #3157a1;
+  display: flex;
+  font-size: 16px;
+  font-weight: 700;
+  gap: 11px;
 }
 
-.requirements-list svg {
-  color: #7c3aed;
-  flex-shrink: 0;
+.requirements-list img {
+  height: 22px;
+  object-fit: contain;
+  width: 22px;
+}
+
+.vendor-welcome-continue-btn,
+.vendor-welcome-cancel-btn {
+  width: 100%;
 }
 
 .vendor-welcome-continue-btn {
-  width: 100%;
-  padding: 16px 24px;
-  background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%);
-  color: white;
-  border: none;
-  border-radius: 12px;
-  font-size: 16px;
-  font-weight: 600;
+  background: #895af4;
+  border: 0;
+  border-radius: 14px;
+  color: #fff;
   cursor: pointer;
-  margin-bottom: 16px;
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3);
-}
-
-.vendor-welcome-continue-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(124, 58, 237, 0.4);
-}
-
-.vendor-welcome-continue-btn:active {
-  transform: translateY(0);
+  font-size: 18px;
+  font-weight: 800;
+  height: 54px;
+  margin-bottom: 12px;
 }
 
 .vendor-welcome-cancel-btn {
   background: transparent;
-  color: #7c3aed;
-  border: none;
-  font-size: 15px;
-  font-weight: 600;
+  border: 0;
+  color: #895af4;
   cursor: pointer;
-  transition: all 0.2s ease;
-  text-decoration: underline;
+  font-size: 17px;
+  font-weight: 800;
+  padding: 4px;
+  text-decoration: none;
 }
 
-.vendor-welcome-cancel-btn:hover {
-  color: #6366f1;
-  text-decoration-thickness: 2px;
-}
-
-/* Mobile responsive */
 @media (max-width: 768px) {
+  .login-page:has(.signup-vendor-welcome-stage) {
+    display: block;
+    padding: 0;
+  }
+
+  .signup-page:has(.signup-vendor-welcome-stage) .login-panel {
+    min-height: 100svh;
+  }
+
   .vendor-welcome-container {
-    padding: 16px;
+    min-height: 100svh;
+    padding: 14px 28px 18px;
+  }
+
+  .vendor-welcome-back {
+    height: 44px;
+    left: 20px;
+    top: 18px;
+    width: 44px;
   }
 
   .vendor-welcome-content {
-    padding: 24px 20px;
+    max-width: 430px;
+  }
+
+  .vendor-welcome-hero {
+    height: clamp(220px, 34vh, 300px);
   }
 
   .vendor-welcome-title {
-    font-size: 28px;
+    font-size: 34px;
   }
 
-  .vendor-welcome-benefits {
-    grid-template-columns: 1fr;
-    gap: 12px;
+  .vendor-welcome-subtitle {
+    font-size: 16px;
   }
 
-  .benefit-card {
-    padding: 16px 12px;
+  .vendor-welcome-requirements h2 {
+    font-size: 19px;
+  }
+
+  .requirements-list li {
+    font-size: 15px;
+  }
+}
+
+@media (max-height: 760px) {
+  .vendor-welcome-container {
+    padding-bottom: 12px;
+    padding-top: 10px;
+  }
+
+  .vendor-welcome-back {
+    height: 42px;
+    top: 14px;
+    width: 42px;
   }
 
   .vendor-welcome-logo {
-    margin-bottom: 20px;
+    height: 42px;
   }
 
-  .vendor-welcome-logo img {
-    max-width: 250px;
-  }
-}
-
-@media (max-width: 480px) {
-  .vendor-welcome-back {
-    width: 44px;
-    height: 44px;
-    top: 16px;
-    left: 16px;
-  }
-
-  .vendor-welcome-content {
-    padding: 20px 16px;
-    border-radius: 16px;
+  .vendor-welcome-hero {
+    height: 110px;
   }
 
   .vendor-welcome-title {
-    font-size: 24px;
-    margin-bottom: 12px;
+    font-size: 30px;
+    margin-bottom: 6px;
   }
 
   .vendor-welcome-subtitle {
     font-size: 14px;
-    margin-bottom: 24px;
+    margin-bottom: 8px;
   }
 
   .vendor-welcome-benefits {
-    gap: 10px;
-    margin-bottom: 24px;
-  }
-
-  .benefit-card {
-    padding: 14px 10px;
-  }
-
-  .benefit-title {
-    font-size: 11px;
+    max-height: 78px;
+    margin-bottom: 10px;
   }
 
   .vendor-welcome-requirements {
-    padding: 16px;
-    margin-bottom: 20px;
+    margin-bottom: 10px;
   }
 
   .vendor-welcome-requirements h2 {
-    font-size: 16px;
-    margin-bottom: 12px;
+    font-size: 17px;
+    margin-bottom: 6px;
+  }
+
+  .requirements-list {
+    gap: 5px;
   }
 
   .requirements-list li {
-    gap: 10px;
     font-size: 14px;
+  }
+
+  .requirements-list img {
+    height: 20px;
+    width: 20px;
   }
 
   .vendor-welcome-continue-btn {
-    padding: 14px 20px;
-    font-size: 15px;
-    margin-bottom: 12px;
+    height: 46px;
+    margin-bottom: 6px;
   }
 
   .vendor-welcome-cancel-btn {
-    font-size: 14px;
+    font-size: 15px;
   }
 }
-

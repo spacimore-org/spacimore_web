@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import Image from "next/image";
+import "./vendor-welcome.css";
 
 interface VendorWelcomeProps {
   onContinue: () => void;
@@ -20,61 +21,61 @@ export function VendorWelcome({ onContinue, onCancel }: VendorWelcomeProps) {
         <ChevronLeft size={24} />
       </button>
 
-      <div className="vendor-welcome-header">
-        <div className="vendor-welcome-logo">
-          <Image
-            src="/business vendor.png"
-            alt="MarketPlace Logo"
-            width={300}
-            height={300}
-            priority
-            style={{ width: 'auto', height: 'auto' }}
-          />
-        </div>
-      </div>
-
       <div className="vendor-welcome-content">
+        <Image
+          className="vendor-welcome-logo"
+          src="/header.png"
+          alt="MarketPlace"
+          width={344}
+          height={110}
+          priority
+        />
+        <Image
+          className="vendor-welcome-hero"
+          src="/vendor-category-illustration.png"
+          alt=""
+          width={414}
+          height={320}
+          priority
+        />
+
         <h1 className="vendor-welcome-title">
-          Welcome <span className="vendor-welcome-highlight">Vendor!</span>
+          Business <span className="vendor-welcome-highlight">Vendor</span>
         </h1>
 
         <p className="vendor-welcome-subtitle">
-          Join MarketPlace and grow your business with thousands of customers.
+          Join MarketPlace and grow your
+          <br />
+          business with thousands of customers
         </p>
 
-        <div className="vendor-welcome-benefits">
-          <div className="benefit-card">
-            <div className="benefit-icon">📈</div>
-            <div className="benefit-title">Grow Your Business</div>
-          </div>
-          <div className="benefit-card">
-            <div className="benefit-icon">👥</div>
-            <div className="benefit-title">Reach More Customers</div>
-          </div>
-          <div className="benefit-card">
-            <div className="benefit-icon">👜</div>
-            <div className="benefit-title">Manage Your Store Easily</div>
-          </div>
-        </div>
+        <Image
+          className="vendor-welcome-benefits"
+          src="/stack.png"
+          alt="Grow Your Business, Reach More Customers, and Manage Your Store Easily"
+          width={690}
+          height={174}
+          priority
+        />
 
         <div className="vendor-welcome-requirements">
           <h2>What You'll Need</h2>
           <ul className="requirements-list">
             <li>
-              <Check size={20} />
+              <Image src="/check.png" alt="" width={24} height={24} />
               <span>Business Information</span>
             </li>
             <li>
-              <Check size={20} />
+              <Image src="/check.png" alt="" width={24} height={24} />
               <span>Valid ID (BVN or NIN)</span>
             </li>
             <li>
-              <Check size={20} />
+              <Image src="/check.png" alt="" width={24} height={24} />
               <span>Business Address</span>
             </li>
             <li>
-              <Check size={20} />
-              <span>Bank Account Details</span>
+              <Image src="/check.png" alt="" width={24} height={24} />
+              <span>Bank Details</span>
             </li>
           </ul>
         </div>
