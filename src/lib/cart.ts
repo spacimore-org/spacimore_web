@@ -45,3 +45,8 @@ export function setCartQuantity(productId: string, quantity: number) {
 export function removeFromCart(productId: string) {
   setCartQuantity(productId, 0);
 }
+
+export function clearCart() {
+  window.localStorage.removeItem(cartKey);
+  window.dispatchEvent(new Event("spacimore-cart-change"));
+}

@@ -2,9 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { readCart, removeFromCart, setCartQuantity, type CartItem } from "@/lib/cart";
+import { startCheckoutAction, type CheckoutState } from "./actions";
+import "../marketplace.css";
 
 type CartProduct = {
   id: string;
@@ -17,11 +19,17 @@ type CartProduct = {
 export default function CartPage() {
   const [items, setItems] = useState<(CartItem & { product?: CartProduct })[]>([]);
   const [loading, setLoading] = useState(true);
+  const [cartError, setCartError] = useState("");
+  const [checkoutState, checkoutAction, checkoutPending] = useActionState<CheckoutState, FormData>(
+    startCheckoutAction,
+    {},
+  );
 
   useEffect(() => {
     let active = true;
 
     async function loadCart() {
+      if (active) setCartError("");
       const cart = readCart();
       if (!cart.length) {
         if (active) { setItems([]); setLoading(false); }
@@ -36,12 +44,16 @@ export default function CartPage() {
         .in("id", cart.map((item) => item.productId));
 
       if (!active) return;
-      if (error) { setItems([]); setLoading(false); return; }
+      if (error) {
+        setCartError("Your cart could not be refreshed. Checkout is disabled until products can be checked.");
+        setLoading(false);
+        return;
+      }
 
       setItems(cart.map((item) => ({
         ...item,
         product: (data ?? []).find((product) => product.id === item.productId),
-      })).filter((item) => item.product));
+      })));
       setLoading(false);
     }
 
@@ -51,7 +63,14 @@ export default function CartPage() {
     return () => { active = false; window.removeEventListener("spacimore-cart-change", refresh); };
   }, []);
 
+  useEffect(() => {
+    if (checkoutState.authorizationUrl) {
+      window.location.assign(checkoutState.authorizationUrl);
+    }
+  }, [checkoutState.authorizationUrl]);
+
   const total = items.reduce((sum, item) => sum + (item.product ? Number(item.product.price_kobo) / 100 * item.quantity : 0), 0);
+  const hasUnavailableItems = items.some((item) => !item.product);
 
   return (
     <main className="cart-page">
@@ -61,7 +80,7 @@ export default function CartPage() {
         <>
           <div className="cart-layout">
             <section className="cart-items" aria-label="Cart items">
-              {items.map(({ product, quantity }) => product && (
+              {items.map(({ product, productId, quantity }) => product ? (
                 <article className="cart-item" key={product.id}>
                   {product.product_images?.length ? (
                     <Image alt={product.name} height={120} src={createClient().storage.from("product-images").getPublicUrl([...product.product_images].sort((a, b) => a.position - b.position)[0].storage_path).data.publicUrl} unoptimized width={120} />
@@ -75,18 +94,49 @@ export default function CartPage() {
                     <button onClick={() => removeFromCart(product.id)} type="button">Remove</button>
                   </div>
                 </article>
+              ) : (
+                <article className="cart-item cart-item-unavailable" key={productId}>
+                  <div className="cart-item-placeholder">Unavailable</div>
+                  <div className="cart-item-info">
+                    <strong>This product is no longer available</strong>
+                    <button onClick={() => removeFromCart(productId)} type="button">Remove from cart</button>
+                  </div>
+                </article>
               ))}
             </section>
             <aside className="cart-summary">
               <h2>Order summary</h2>
               <div><span>Subtotal</span><strong>₦{total.toLocaleString("en-NG")}</strong></div>
-              <p>Checkout and delivery are not connected yet.</p>
-              <button disabled type="button">Continue to checkout</button>
+              <form action={checkoutAction} className="checkout-form">
+                <h3>Delivery address</h3>
+                <input name="items" type="hidden" value={JSON.stringify(items.map(({ productId, quantity }) => ({ productId, quantity })))} />
+                <label>Recipient name<input autoComplete="name" maxLength={120} name="full_name" required /></label>
+                <label>Phone<input autoComplete="tel" maxLength={24} name="phone" required type="tel" /></label>
+                <label>Address line 1<input autoComplete="address-line1" maxLength={160} name="address_line_1" required /></label>
+                <label>Address line 2 (optional)<input autoComplete="address-line2" maxLength={160} name="address_line_2" /></label>
+                <label>City<input autoComplete="address-level2" maxLength={100} name="city" required /></label>
+                <label>State<input autoComplete="address-level1" maxLength={100} name="state" required /></label>
+                <p className="checkout-country">Delivery country: Nigeria</p>
+                {cartError ? <p className="checkout-error" role="alert">{cartError}</p> : null}
+                {checkoutState.error ? (
+                  <p className="checkout-error" role="alert">
+                    {checkoutState.error}
+                    {checkoutState.reference ? <> <Link href={`/checkout/complete?reference=${encodeURIComponent(checkoutState.reference)}`}>Check payment status</Link>.</> : null}
+                  </p>
+                ) : null}
+                <p className="checkout-payment-note">You’ll be redirected to Paystack to pay securely. Prices and stock are rechecked on the server.</p>
+                <button disabled={checkoutPending || loading || Boolean(cartError) || hasUnavailableItems || !items.length} type="submit">
+                  {checkoutPending ? "Preparing secure checkout..." : "Continue to secure payment"}
+                </button>
+              </form>
             </aside>
           </div>
         </>
       ) : (
-        <div className="cart-empty"><h2>Your cart is empty</h2><Link href="/">Browse products</Link></div>
+        <div className="cart-empty">
+          {cartError ? <p className="checkout-error" role="alert">{cartError}</p> : null}
+          <h2>Your cart is empty</h2><Link href="/">Browse products</Link>
+        </div>
       )}
     </main>
   );
