@@ -53,6 +53,7 @@ function setup({ user = { id: "buyer" }, updateError = null, emailError = null }
     "@/lib/reset-password": policy,
     "@/lib/signup-phone-otp": {},
     "@/lib/vendor-product-categories": vendorProductCategories,
+    "@/lib/vendor-payout": {},
     "@/lib/signup-password": signupPassword,
   });
   return { actions, updates, resetRequests };

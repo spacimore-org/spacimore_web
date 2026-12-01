@@ -1,47 +1,37 @@
-"use client";
+import Link from "next/link";
+import { getCustomerAccount } from "@/lib/customer-account";
 
-import "./settings.css";
+export default async function SettingsPage() {
+  const { user, fullName } = await getCustomerAccount();
+  const phone =
+    typeof user.user_metadata.phone === "string" && user.user_metadata.phone.trim()
+      ? user.user_metadata.phone.trim()
+      : "Not added";
 
-export default function SettingsPage() {
   return (
-    <div className="settings-page">
-      <div className="page-header">
-        <h1>Settings</h1>
-        <p>Manage your account preferences</p>
-      </div>
-
-      <div className="settings-sections">
-        <section className="settings-section">
-          <h2>Account Information</h2>
-          <div className="setting-item">
-            <label>Email</label>
-            <div className="setting-value">user@example.com</div>
-          </div>
-          <div className="setting-item">
-            <label>Phone</label>
-            <div className="setting-value">Not added</div>
-            <button className="btn btn-secondary">Update</button>
-          </div>
-        </section>
-
-        <section className="settings-section">
-          <h2>Security</h2>
-          <div className="setting-item">
-            <label>Password</label>
-            <div className="setting-value">••••••••</div>
-            <button className="btn btn-secondary">Change Password</button>
-          </div>
-        </section>
-
-        <section className="settings-section danger-zone">
-          <h2>Danger Zone</h2>
-          <div className="setting-item">
-            <label>Delete Account</label>
-            <p className="setting-description">Permanently delete your account and all associated data</p>
-            <button className="btn btn-danger">Delete Account</button>
-          </div>
-        </section>
-      </div>
+    <div>
+      <header className="account-page-heading">
+        <div>
+          <span className="account-page-eyebrow">PROFILE & SECURITY</span>
+          <h1>Account Management</h1>
+          <p>Your current account information and security options.</p>
+        </div>
+      </header>
+      <section className="account-panel account-settings-panel">
+        <div className="account-panel-heading"><h2>Personal information</h2></div>
+        <dl className="account-details-list">
+          <div><dt>Full name</dt><dd>{fullName}</dd></div>
+          <div><dt>Email address</dt><dd>{user.email ?? "Not available"}</dd></div>
+          <div><dt>Phone number</dt><dd>{phone}</dd></div>
+        </dl>
+      </section>
+      <section className="account-panel account-security-panel">
+        <div>
+          <h2>Password & security</h2>
+          <p>Use the password reset flow to change your password securely.</p>
+        </div>
+        <Link className="account-text-link" href="/forgot-password">Reset password</Link>
+      </section>
     </div>
   );
 }

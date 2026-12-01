@@ -1,96 +1,105 @@
-"use client";
-
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ArrowRight, MapPin, Package, Settings, ShoppingBag } from "lucide-react";
+import { getCustomerAccount, getCustomerOrders } from "@/lib/customer-account";
 import "./overview.css";
 
-export default function OverviewPage() {
+const currencyFormatter = new Intl.NumberFormat("en-NG", {
+  style: "currency",
+  currency: "NGN",
+  maximumFractionDigits: 2,
+});
+
+function formatOrderId(id: string) {
+  return id.slice(0, 8).toUpperCase();
+}
+
+function formatStatus(status: string) {
+  return status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+export default async function OverviewPage() {
+  const { supabase, user, displayName } = await getCustomerAccount();
+  const { orders, totalCount } = await getCustomerOrders(supabase, user.id, 5);
+
   return (
     <div className="overview-page">
-      <div className="overview-header">
-        <h1>Welcome back, Dudu! 👋</h1>
-        <p>Here's what's happening with your orders today.</p>
-      </div>
-
-      <div className="overview-cta">
-        <button className="btn btn-primary">+ New Order</button>
-      </div>
-
-      <section className="refer-earn-section">
-        <div className="refer-earn-content">
-          <h2>🎁 Refer & Earn ₦1,000.00</h2>
-          <p>
-            Invite friends to SpaciMore. When someone you refer completes their first order, you earn ₦1,000.00 — credited to your wallet.
-          </p>
-          <div className="refer-actions">
-            <span className="refer-code">1266FA30</span>
-            <button className="btn btn-secondary">📋 Copy link</button>
-            <button className="btn btn-secondary">🔗 Share</button>
-          </div>
-          <div className="refer-stats">
-            <div className="stat">
-              <div className="stat-label">Pending</div>
-              <div className="stat-value">0</div>
-            </div>
-            <div className="stat">
-              <div className="stat-label">Earned</div>
-              <div className="stat-value">₦0.00</div>
-            </div>
-            <div className="stat">
-              <div className="stat-label">Paid out</div>
-              <div className="stat-value">₦0.00</div>
-            </div>
-          </div>
+      <section className="overview-welcome">
+        <div>
+          <span className="overview-eyebrow">YOUR SPACIMORE ACCOUNT</span>
+          <h1>Account Overview</h1>
+          <p>Welcome back, {displayName}. Manage your shopping and account details.</p>
         </div>
+        <Link className="overview-shop-button" href="/dashboard">
+          <ShoppingBag aria-hidden="true" size={18} />
+          Continue shopping
+        </Link>
       </section>
 
-      <section className="stats-grid">
-        <div className="stat-card">
-          <div className="stat-icon">📦</div>
-          <div className="stat-info">
-            <div className="stat-label">Total Orders</div>
-            <div className="stat-value">0</div>
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-icon">⏱️</div>
-          <div className="stat-info">
-            <div className="stat-label">In Progress</div>
-            <div className="stat-value">0</div>
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-icon">✅</div>
-          <div className="stat-info">
-            <div className="stat-label">Completed</div>
-            <div className="stat-value">0</div>
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-icon">💳</div>
-          <div className="stat-info">
-            <div className="stat-label">Wallet Balance</div>
-            <div className="stat-value">₦0.00</div>
-          </div>
-        </div>
+      <section aria-label="Account summary" className="overview-summary-grid">
+        <Link className="overview-summary-card" href="/dashboard/account/orders">
+          <span className="overview-summary-icon"><Package aria-hidden="true" size={21} /></span>
+          <span className="overview-summary-copy">
+            <span>Orders placed</span>
+            <strong>{totalCount}</strong>
+          </span>
+          <ArrowRight aria-hidden="true" className="overview-summary-arrow" size={18} />
+        </Link>
+        <Link className="overview-summary-card" href="/dashboard/account/addresses">
+          <span className="overview-summary-icon"><MapPin aria-hidden="true" size={21} /></span>
+          <span className="overview-summary-copy">
+            <span>Address Book</span>
+            <strong>Manage addresses</strong>
+          </span>
+          <ArrowRight aria-hidden="true" className="overview-summary-arrow" size={18} />
+        </Link>
+        <Link className="overview-summary-card" href="/dashboard/account/settings">
+          <span className="overview-summary-icon"><Settings aria-hidden="true" size={21} /></span>
+          <span className="overview-summary-copy">
+            <span>Account details</span>
+            <strong>Manage your profile</strong>
+          </span>
+          <ArrowRight aria-hidden="true" className="overview-summary-arrow" size={18} />
+        </Link>
       </section>
 
-      <section className="recent-orders-section">
-        <div className="section-header">
-          <h2>Recent Orders</h2>
-          <Link href="/dashboard/account/orders" className="view-all">
-            View all <ChevronRight size={16} />
-          </Link>
+      <section className="overview-orders-panel">
+        <div className="overview-section-heading">
+          <div>
+            <h2>Recent orders</h2>
+            <p>Your latest order activity</p>
+          </div>
+          {totalCount > 0 && (
+            <Link href="/dashboard/account/orders">
+              View all <ArrowRight aria-hidden="true" size={16} />
+            </Link>
+          )}
         </div>
-
-        <div className="empty-state">
-          <div className="empty-icon">📦</div>
-          <p>No orders yet</p>
-          <button className="btn btn-primary">Create your first order</button>
-        </div>
+        {orders.length === 0 ? (
+          <div className="overview-empty-state">
+            <span className="overview-empty-icon"><Package aria-hidden="true" size={24} /></span>
+            <h3>No orders yet</h3>
+            <p>Your orders will appear here after you shop on SpaciMore.</p>
+            <Link className="overview-shop-button" href="/dashboard">Explore the marketplace</Link>
+          </div>
+        ) : (
+          <div className="overview-order-list">
+            {orders.map((order) => (
+              <article className="overview-order-row" key={order.id}>
+                <span className="overview-order-icon"><Package aria-hidden="true" size={19} /></span>
+                <span className="overview-order-main">
+                  <strong>Order #{formatOrderId(order.id)}</strong>
+                  <small>
+                    {new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" }).format(new Date(order.created_at))}
+                  </small>
+                </span>
+                <span className={`overview-order-status status-${order.status}`}>{formatStatus(order.status)}</span>
+                <strong className="overview-order-total">
+                  {currencyFormatter.format(Number(order.total_kobo) / 100)}
+                </strong>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

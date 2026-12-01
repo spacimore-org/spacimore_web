@@ -28,7 +28,7 @@ test("individual welcome matches the business reference while retaining its cont
   const html = renderToStaticMarkup(React.createElement(exports.VendorWelcome, {
     sellerType: "individual", onContinue() {}, onCancel() {},
   }));
-  for (const text of ["Welcome <span", ">Vendor</span>", "Join MarketPlace and grow your store<br/>with thousands of customers", "Store Information", "Store Logo &amp; Banner", "Store Category", "Bank Details", "/stash.svg", "Continue", "Cancel Registration"]) {
+  for (const text of ["Welcome <span", ">Vendor</span>", "Join MarketPlace and grow your store<br/>with thousands of customers", "Store Information", "Owner&#x27;s Personal Information", "Store Logo &amp; Banner", "Store Category", "Bank Details (test only)", "Email Verification &amp; Password", "/stash.svg", "Continue", "Cancel Registration"]) {
     assert.ok(html.includes(text), text);
   }
   assert.ok(!html.includes("Business Information"));
@@ -38,7 +38,7 @@ test("business welcome keeps its existing content", () => {
   const html = renderToStaticMarkup(React.createElement(exports.VendorWelcome, {
     sellerType: "business", onContinue() {}, onCancel() {},
   }));
-  for (const text of ["grow your business", "Business Information", "Valid ID (BVN or NIN)", "Business Address", "Bank Details", "/stash.svg"]) {
+  for (const text of ["grow your business", "Business Information", "Valid ID (BVN or NIN)", "Business Address", "Owner &amp; Contact Details", "Bank Details (test only)", "Email Verification", "/stash.svg"]) {
     assert.ok(html.includes(text), text);
   }
   assert.ok(!html.includes("Store Logo &amp; Banner"));

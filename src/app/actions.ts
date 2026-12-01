@@ -10,6 +10,7 @@ import { getSiteUrl } from "@/lib/supabase/env";
 import { sessionOnlyCookie } from "@/lib/supabase/session-cookies";
 import { isValidResetPassword } from "@/lib/reset-password";
 import { isVendorProductType, vendorProductCategories } from "@/lib/vendor-product-categories";
+import { parseVendorTestPayoutDetails } from "@/lib/vendor-payout";
 import { meetsSignupPasswordRequirements } from "@/lib/signup-password";
 import {
   checkSignupPhoneOtp,
@@ -21,6 +22,7 @@ import {
 const pendingEmailCookie = "pending_email_verification";
 const pendingEmailOtpTypeCookie = "pending_email_otp_type";
 const pendingBuyerSignupCookie = "pending_buyer_signup";
+const pendingVendorSignupCookie = "pending_vendor_signup";
 const pendingBuyerPhoneVerificationCookie = "pending_buyer_phone_verification";
 const pendingPhoneCookie = "pending_phone_sign_in";
 const emailOtpLifetime = 60 * 60;
@@ -107,6 +109,7 @@ async function setPendingEmailVerification(
   email: string,
   otpType: "signup" | "email",
   isBuyerSignup = false,
+  vendorType?: "individual" | "business",
 ) {
   const cookieStore = await cookies();
   const options = {
@@ -123,6 +126,11 @@ async function setPendingEmailVerification(
   } else {
     cookieStore.delete(pendingBuyerSignupCookie);
   }
+  if (vendorType) {
+    cookieStore.set(pendingVendorSignupCookie, vendorType, options);
+  } else {
+    cookieStore.delete(pendingVendorSignupCookie);
+  }
 }
 
 async function clearPendingEmailVerification() {
@@ -130,6 +138,7 @@ async function clearPendingEmailVerification() {
   cookieStore.delete(pendingEmailCookie);
   cookieStore.delete(pendingEmailOtpTypeCookie);
   cookieStore.delete(pendingBuyerSignupCookie);
+  cookieStore.delete(pendingVendorSignupCookie);
 }
 
 async function readPendingEmailVerification() {
@@ -693,14 +702,22 @@ export async function vendorSignUpAction(
   _previousState: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
-  const firstName = readText(formData, "firstName");
-  const lastName = readText(formData, "lastName");
-  const email = readEmail(formData);
-  const password = readPassword(formData);
-  const confirmation = formData.get("confirmPassword");
-  const phone = readText(formData, "phone");
-  const phoneCountryCode = readText(formData, "phoneCountryCode");
   const sellerType = readText(formData, "sellerType");
+  const personalFirstName = readText(formData, "personalFirstName");
+  const personalEmail = readEmailField(formData, "personalEmail");
+  const personalPhone = readText(formData, "personalPhone");
+  const individualNameParts = personalFirstName.trim().split(/\s+/);
+  const firstName = sellerType === "individual"
+    ? individualNameParts[0] ?? ""
+    : readText(formData, "firstName");
+  const lastName = sellerType === "individual"
+    ? individualNameParts.slice(1).join(" ") || readText(formData, "lastName")
+    : readText(formData, "lastName");
+  const email = sellerType === "individual" ? personalEmail : readEmail(formData);
+  const password = sellerType === "individual" ? `${randomUUID()}Aa1!` : readPassword(formData);
+  const confirmation = formData.get("confirmPassword");
+  const phone = sellerType === "individual" ? personalPhone : readText(formData, "phone");
+  const phoneCountryCode = sellerType === "individual" ? "+234" : readText(formData, "phoneCountryCode");
   const storeName = readText(formData, "storeName");
   const storeDescription = readText(formData, "storeDescription");
   const storeSocialMedia = readText(formData, "storeSocialMedia");
@@ -709,28 +726,33 @@ export async function vendorSignUpAction(
   const storeOpeningTime = readText(formData, "storeOpeningTime");
   const storeClosingTime = readText(formData, "storeClosingTime");
 
-  if (!isValidEmail(email)) {
+  if (sellerType !== "individual" && !isValidEmail(email)) {
     return { error: "Enter a valid email address." };
-  }
-  if (!firstName || !lastName || !/^\d{7,10}$/.test(phone) ||
-      !shopperCountryCodes.some((code) => code === phoneCountryCode)) {
-    return { error: "Enter your first name, last name, and a valid phone number." };
-  }
-  if (!meetsSignupPasswordRequirements(password)) {
-    return { error: passwordRequirementsMessage };
-  }
-  if (typeof confirmation !== "string" || password !== confirmation) {
-    return { error: "Those passwords do not match." };
   }
   if (sellerType !== "individual" && sellerType !== "business") {
     return { error: "Choose an individual or registered business seller type." };
   }
+  if (
+    sellerType === "business" &&
+    (!firstName || !lastName || !/^\d{7,10}$/.test(phone) ||
+      !shopperCountryCodes.some((code) => code === phoneCountryCode))
+  ) {
+    return { error: "Enter your first name, last name, and a valid phone number." };
+  }
+  if (sellerType === "business") {
+    if (!meetsSignupPasswordRequirements(password)) {
+      return { error: passwordRequirementsMessage };
+    }
+    if (typeof confirmation !== "string" || password !== confirmation) {
+      return { error: "Those passwords do not match." };
+    }
+  }
+  const payoutDetailsResult = parseVendorTestPayoutDetails(formData);
+  if ("error" in payoutDetailsResult) return { error: payoutDetailsResult.error };
+  const payoutDetails = payoutDetailsResult.details;
 
-  const personalFirstName = readText(formData, "personalFirstName");
-  const personalEmail = readEmailField(formData, "personalEmail");
   const dateOfBirth = readText(formData, "personalDateOfBirth") || null;
   const personalGender = readText(formData, "personalGender");
-  const personalPhone = readText(formData, "personalPhone");
   const businessName = readText(formData, "businessName");
   const registrationNumber = readText(formData, "registrationNumber");
   const businessType = readText(formData, "businessType");
@@ -796,11 +818,12 @@ export async function vendorSignUpAction(
       return { error: "Enter a store name, a description of no more than 500 characters, and a valid social media URL if provided." };
     }
     if (
-      !personalFirstName.trim() || personalFirstName.length > 100 ||
+      !personalFirstName.trim() || personalFirstName.length > 100 || !firstName || !lastName ||
       personalEmail.length > 254 || !isValidEmail(personalEmail) ||
+      personalEmail !== email ||
       !dateOfBirth || !isValidPastDate(dateOfBirth) ||
       !["female", "male", "other", "prefer_not_to_say"].includes(personalGender) ||
-      !/^\+?\d{7,15}$/.test(personalPhone)
+      !/^\d{11}$/.test(personalPhone)
     ) {
       return { error: "Complete your personal information with a valid email, date of birth, gender, and phone number." };
     }
@@ -1032,9 +1055,9 @@ export async function vendorSignUpAction(
   const { error: profileError } = await admin.from("vendor_profiles").insert({
     user_id: data.user.id,
     seller_type: sellerType,
-    first_name: sellerType === "individual" ? personalFirstName.trim() : firstName,
+    first_name: firstName,
     last_name: lastName,
-    legal_full_name: sellerType === "individual" ? `${personalFirstName.trim()} ${lastName}` : `${firstName} ${lastName}`,
+    legal_full_name: sellerType === "individual" ? personalFirstName.trim() : `${firstName} ${lastName}`,
     date_of_birth: sellerType === "individual" ? dateOfBirth : null,
     contact_email: sellerType === "individual" ? personalEmail : email,
     contact_phone: sellerType === "individual" ? personalPhone : `${phoneCountryCode}${phone}`,
@@ -1107,6 +1130,26 @@ export async function vendorSignUpAction(
     };
   }
 
+  const { error: payoutDetailsError } = await admin.from("vendor_test_payout_details").insert({
+    vendor_id: data.user.id,
+    bank_name: payoutDetails.bankName,
+    account_number: payoutDetails.accountNumber,
+    account_name: payoutDetails.accountName,
+  });
+  if (payoutDetailsError) {
+    const cleanupError = await removeVendorDocuments(
+      admin,
+      documents.map(({ finalPath }) => finalPath),
+    );
+    const deleteError = await deleteVendorAuthUser(admin, data.user.id);
+    const cleanupMessages = [cleanupError?.message, deleteError?.message].filter(Boolean);
+    return {
+      error: cleanupMessages.length
+        ? `Could not save your test payout details or clean up: ${cleanupMessages.join("; ")}`
+        : "Could not save your test payout details. Confirm the test payout migration is applied and try again.",
+    };
+  }
+
   if (data.session) {
     const { error: otpError } = await supabase.auth.signInWithOtp({
       email,
@@ -1115,9 +1158,9 @@ export async function vendorSignUpAction(
     if (otpError) {
       return { error: `Your account was created, but we couldn't send its verification code: ${otpError.message}` };
     }
-    await setPendingEmailVerification(email, "email");
+    await setPendingEmailVerification(email, "email", false, sellerType);
   } else {
-    await setPendingEmailVerification(email, "signup");
+    await setPendingEmailVerification(email, "signup", false, sellerType);
   }
 
   redirect("/verify-account");
@@ -1175,9 +1218,46 @@ export async function verifyEmailSignupOtpAction(
     redirect("/signup/vendor-success");
   }
   if (data.user.user_metadata.account_role === "seller" && data.user.user_metadata.seller_type === "individual") {
-    redirect("/signup/individual-success");
+    redirect("/signup/individual-password");
   }
   redirect("/dashboard");
+}
+
+export async function completeIndividualVendorPasswordAction(
+  _previousState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
+  const password = readPassword(formData);
+  const confirmation = formData.get("confirmPassword");
+
+  if (!meetsSignupPasswordRequirements(password)) {
+    return { error: passwordRequirementsMessage };
+  }
+  if (typeof confirmation !== "string" || password !== confirmation) {
+    return { error: "Those passwords do not match." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error) {
+    return { error: "We couldn't access your account. Please try again." };
+  }
+  if (
+    !data.user ||
+    data.user.user_metadata.account_role !== "seller" ||
+    data.user.user_metadata.seller_type !== "individual" ||
+    data.user.user_metadata.account_verified !== true ||
+    !data.user.email_confirmed_at
+  ) {
+    return { error: "Verify your email before setting your password." };
+  }
+
+  const { error: passwordError } = await supabase.auth.updateUser({ password });
+  if (passwordError) {
+    return { error: passwordError.message };
+  }
+
+  redirect("/signup/individual-success");
 }
 
 export async function resendBuyerPhoneSignupOtpAction(

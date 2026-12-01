@@ -1,27 +1,22 @@
-"use client";
-
-import "./addresses.css";
+import { MapPin } from "lucide-react";
 
 export default function AddressesPage() {
   return (
-    <div className="addresses-page">
-      <div className="page-header">
-        <h1>Addresses</h1>
-        <p>Manage your delivery addresses</p>
-      </div>
-
-      <div className="addresses-actions">
-        <button className="btn btn-primary">+ Add New Address</button>
-      </div>
-
-      <div className="addresses-container">
-        <div className="empty-state">
-          <div className="empty-icon">📍</div>
-          <p>No addresses yet</p>
-          <p className="empty-description">Add delivery addresses to make ordering faster</p>
-          <button className="btn btn-primary">Add your first address</button>
+    <div>
+      <header className="account-page-heading">
+        <div>
+          <span className="account-page-eyebrow">DELIVERY PREFERENCES</span>
+          <h1>Address Book</h1>
+          <p>Manage the places where you receive your orders.</p>
         </div>
-      </div>
+      </header>
+      <section className="account-panel">
+        <div className="account-empty-state">
+          <span className="overview-empty-icon"><MapPin aria-hidden="true" size={24} /></span>
+          <h3>Saved addresses aren’t available yet</h3>
+          <p>Address-book management is not set up for customer accounts yet.</p>
+        </div>
+      </section>
     </div>
   );
 }

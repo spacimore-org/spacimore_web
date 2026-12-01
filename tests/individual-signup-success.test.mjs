@@ -81,10 +81,9 @@ test("individual success uses optional real store name and does not invent an ac
     assert.equal(queries[0].value, "vendor");
     const all = nodes(result);
     assert.ok(all.some((node) => node.type === "strong" && node.props.children === expected));
-    assert.ok(all.some((node) => node.type === "button" && node.props.disabled && node.props.children === "Go to Store"));
+    assert.ok(all.some((node) => node.type === "Link" && node.props.href === "/vendor/dashboard" && node.props.children === "Go to Vendor Dashboard"));
     assert.ok(all.some((node) => node.type === "Link" && node.props.href === "/" && node.props.children === "Continue Shopping"));
     const text = JSON.stringify(result);
-    assert.doesNotMatch(text, /Store Created|Active|Store ID/);
-    assert.match(text, /Storefronts are not available yet/);
+    assert.doesNotMatch(text, /Store Created|Active|Store ID|Storefronts are not available yet/);
   }
 });

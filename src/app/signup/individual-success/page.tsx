@@ -43,8 +43,7 @@ export default async function IndividualSignupSuccessPage() {
             <span className="individual-success-avatar"><UserRound aria-hidden="true" size={30} /></span>
             <span><strong>{storeName || "Your Store"}</strong><small>{storeName ? "Store profile information saved" : "Store information not provided"}</small></span>
           </div>
-          <button aria-describedby="individual-store-unavailable" className="vendor-success-dashboard individual-store-disabled" disabled type="button">Go to Store</button>
-          <p className="individual-store-note" id="individual-store-unavailable">Storefronts are not available yet.</p>
+          <Link className="vendor-success-dashboard" href="/vendor/dashboard">Go to Vendor Dashboard</Link>
           <Link className="individual-success-shopping" href="/">Continue Shopping</Link>
         </div>
       </section>

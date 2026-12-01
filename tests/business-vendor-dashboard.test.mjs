@@ -25,6 +25,7 @@ function load(path, options = {}) {
     "next/navigation": { redirect: (url) => { throw new Error(`redirect:${url}`); } },
     "@supabase/supabase-js": { isAuthSessionMissingError: (error) => error?.message === "session missing" },
     "@/components/business-vendor-dashboard": { BusinessVendorDashboard: "BusinessVendorDashboard" },
+    "@/components/individual-vendor-dashboard": { IndividualVendorDashboard: "IndividualVendorDashboard" },
     "@/components/marketplace-home": { MarketplaceHome: "MarketplaceHome" },
     "@/lib/live-products-server": { getLiveProducts: async () => options.liveProducts ?? [] },
     "@/lib/supabase/server": { createClient: async () => ({
@@ -48,10 +49,9 @@ function load(path, options = {}) {
   return { page: exports.default, queriedId: () => queriedId };
 }
 
-test("business dashboard requires a verified business vendor and their own profile", async () => {
+test("vendor dashboard requires a verified vendor and their own profile", async () => {
   for (const [candidate, expected] of [
     [null, "/login"],
-    [{ ...user, user_metadata: { ...user.user_metadata, seller_type: "individual" } }, "/dashboard"],
     [{ ...user, user_metadata: { ...user.user_metadata, account_role: "buyer" } }, "/dashboard"],
     [{ ...user, user_metadata: { ...user.user_metadata, account_verified: false } }, "/verify-account"],
     [{ ...user, email_confirmed_at: null }, "/verify-account"],
@@ -76,9 +76,25 @@ test("business dashboard requires a verified business vendor and their own profi
   await assert.rejects(authFailed.page(), /auth unavailable/);
 });
 
+test("individual vendors can enter their store dashboard after verification", async () => {
+  const individualUser = {
+    ...user,
+    user_metadata: { ...user.user_metadata, seller_type: "individual" },
+  };
+  const individual = load("../src/app/vendor/dashboard/page.tsx", {
+    user: individualUser,
+    profile: { seller_type: "individual", store_name: "My Store", verification_status: "pending" },
+  });
+  const rendered = await individual.page();
+  assert.equal(rendered.type, "IndividualVendorDashboard");
+  assert.equal(rendered.props.storeName, "My Store");
+  assert.equal(rendered.props.verificationStatus, "pending");
+});
+
 test("marketplace home retains signed-in vendor identity and dashboard destination", async () => {
   for (const [candidate, expectedName, href] of [
     [user, "vendor", "/vendor/dashboard"],
+    [{ ...user, user_metadata: { ...user.user_metadata, seller_type: "individual" } }, "vendor", "/vendor/dashboard"],
     [{ ...user, user_metadata: { account_role: "buyer", first_name: "Ada" } }, "Ada", undefined],
   ]) {
     const { page } = load("../src/app/page.tsx", { user: candidate });

@@ -17,6 +17,10 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/account/")) {
+    return children;
+  }
+
   const navItems = [
     { href: "/dashboard/overview", label: "Overview", icon: "grid" },
     { href: "/dashboard/orders", label: "Orders", icon: "shopping" },

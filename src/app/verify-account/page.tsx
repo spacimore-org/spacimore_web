@@ -18,6 +18,14 @@ export default async function VerifyAccountPage() {
   const cookieStore = await cookies();
   const email = cookieStore.get("pending_email_verification")?.value;
   const isPendingBuyerSignup = cookieStore.get("pending_buyer_signup")?.value === "true";
+  const pendingVendorSignup = cookieStore.get("pending_vendor_signup")?.value;
+  if (email && pendingVendorSignup === "individual") {
+    return (
+      <main className="signup-verification-page">
+        <VerifyAccountForm individualVendorVerification maskedEmail={maskEmail(email)} />
+      </main>
+    );
+  }
   if (email && isPendingBuyerSignup) {
     return (
       <main className="signup-verification-page">

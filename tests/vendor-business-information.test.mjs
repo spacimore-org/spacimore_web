@@ -10,9 +10,17 @@ const source = readFileSync(new URL("../src/app/actions.ts", import.meta.url), "
 const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
+const payoutSource = readFileSync(new URL("../src/lib/vendor-payout.ts", import.meta.url), "utf8");
+const compiledPayout = ts.transpileModule(payoutSource, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const payoutExports = {};
+vm.runInNewContext(compiledPayout, { exports: payoutExports });
 
 function setup() {
   let profile;
+  let payoutDetails;
+  let signupParameters;
   let uuid = 0;
   const uploads = [];
   const admin = {
@@ -20,7 +28,11 @@ function setup() {
       upload: async (path, file) => { uploads.push({ path, name: file.name }); return { error: null }; },
       move: async () => ({ error: null }),
     }) },
-    from: () => ({ insert: async (value) => { profile = value; return { error: null }; } }),
+    from: (table) => ({ insert: async (value) => {
+      if (table === "vendor_profiles") profile = value;
+      if (table === "vendor_test_payout_details") payoutDetails = value;
+      return { error: null };
+    } }),
   };
   const modules = {
     "node:crypto": { randomUUID: () => `uuid-${++uuid}` },
@@ -29,13 +41,17 @@ function setup() {
     "next/navigation": { redirect: (url) => { throw new Error(`redirect:${url}`); } },
     "@/lib/supabase/admin": { createAdminClient: () => admin },
     "@/lib/supabase/server": { createClient: async () => ({ auth: {
-      signUp: async () => ({ data: { user: { id: "vendor" }, session: null }, error: null }),
+      signUp: async (parameters) => {
+        signupParameters = parameters;
+        return { data: { user: { id: "vendor" }, session: null }, error: null };
+      },
     } }) },
     "@/lib/supabase/env": { getSiteUrl: () => "https://example.test" },
     "@/lib/supabase/session-cookies": {},
     "@/lib/reset-password": {},
     "@/lib/signup-phone-otp": {},
     "@/lib/vendor-product-categories": vendorProductCategories,
+    "@/lib/vendor-payout": payoutExports,
     "@/lib/signup-password": signupPassword,
   };
   const exports = {};
@@ -48,8 +64,32 @@ function setup() {
     process: { env: { SUPABASE_SERVICE_ROLE_KEY: "test" } },
     FormData, File, URL, Date, Uint8Array,
   });
-  return { action: exports.vendorSignUpAction, getProfile: () => profile, uploads };
+
+  return {
+    action: exports.vendorSignUpAction,
+    getProfile: () => profile,
+    getPayoutDetails: () => payoutDetails,
+    getSignupParameters: () => signupParameters,
+    uploads,
+  };
 }
+
+test("vendor registration requires valid test payout details for both seller types", async () => {
+  for (const form of [businessForm(), individualForm()]) {
+    for (const [field, value] of [
+      ["bankName", ""],
+      ["bankName", "X".repeat(101)],
+      ["bankAccountNumber", "123456789"],
+      ["bankAccountNumber", "12345678901"],
+      ["bankAccountName", " "],
+      ["bankAccountName", "X".repeat(121)],
+    ]) {
+      form.set(field, value);
+      assert.match((await setup().action({}, form)).error, /bank name|account number/i, `${field}=${value}`);
+      form.set(field, field === "bankName" ? "Test Bank" : field === "bankAccountNumber" ? "1234567890" : "Ada Example");
+    }
+  }
+});
 
 test("business documents are stored privately and associated with the profile", async () => {
   const form = businessForm();
@@ -57,7 +97,7 @@ test("business documents are stored privately and associated with the profile", 
   form.set("identityDocument", new File(["%PDF-id"], "id.pdf", { type: "application/pdf" }));
   form.set("businessLogo", new File([new Uint8Array([0xff, 0xd8, 0xff])], "logo.jpg", { type: "image/jpeg" }));
   form.set("additionalDocument", new File(["%PDF-license"], "license.pdf", { type: "application/pdf" }));
-  const { action, getProfile, uploads } = setup();
+  const { action, getProfile, getPayoutDetails, uploads } = setup();
   await assert.rejects(action({}, form), /redirect:\/verify-account/);
   assert.equal(uploads.length, 4);
   const profile = getProfile();
@@ -65,6 +105,13 @@ test("business documents are stored privately and associated with the profile", 
     assert.match(profile[column], /^vendor\/uuid-/);
   }
   assert.equal(new Set([profile.identity_document_path, profile.business_registration_document_path, profile.business_logo_path, profile.additional_document_path]).size, 4);
+  assert.deepEqual({ ...getPayoutDetails() }, {
+    vendor_id: "vendor",
+    bank_name: "Test Bank",
+    account_number: "1234567890",
+    account_name: "Ada Example",
+  });
+  assert.equal("accountNumber" in profile, false);
 });
 
 test("new business document step requires ID and validates optional uploads and total size", async () => {
@@ -95,6 +142,7 @@ function businessForm() {
     businessContactName: "Ada Example", businessContactEmail: "ada@example.test",
     businessContactPhone: "+2341234567890", businessCategory: "Fashion",
     businessDescription: "Locally made fashion.", yearsInBusiness: "3_to_5",
+    bankName: "Test Bank", bankAccountNumber: "1234567890", bankAccountName: "Ada Example",
   })) form.set(key, value);
   form.set("businessDocument", new File(["%PDF-test"], "business.pdf", { type: "application/pdf" }));
   return form;
@@ -104,17 +152,17 @@ function individualForm() {
   const form = new FormData();
   for (const [key, value] of Object.entries({
     firstName: "Ada", lastName: "Example", email: "ada@example.test",
-    phone: "1234567890", phoneCountryCode: "+234", password: "Password123!",
-    confirmPassword: "Password123!", sellerType: "individual",
-    personalFirstName: "Ada", personalEmail: "ada@example.test",
+    phone: "08152022000", phoneCountryCode: "+234", sellerType: "individual",
+    personalFirstName: "Ada Example", personalEmail: "ada@example.test",
     personalDateOfBirth: "1990-04-15", personalGender: "female",
-    personalPhone: "+2341234567890",
+    personalPhone: "08152022000",
+    bankName: "Test Bank", bankAccountNumber: "1234567890", bankAccountName: "Ada Example",
   })) form.set(key, value);
   return form;
 }
 
 test("individual personal information is required and saved with the profile", async () => {
-  const { action, getProfile } = setup();
+  const { action, getProfile, getPayoutDetails, getSignupParameters } = setup();
   await assert.rejects(action({}, individualForm()), /redirect:\/verify-account/);
   const profile = getProfile();
   assert.equal(profile.first_name, "Ada");
@@ -122,7 +170,11 @@ test("individual personal information is required and saved with the profile", a
   assert.equal(profile.date_of_birth, "1990-04-15");
   assert.equal(profile.gender, "female");
   assert.equal(profile.contact_email, "ada@example.test");
-  assert.equal(profile.contact_phone, "+2341234567890");
+  assert.equal(profile.contact_phone, "08152022000");
+  assert.equal(getPayoutDetails().vendor_id, "vendor");
+  assert.equal(getPayoutDetails().account_number, "1234567890");
+  assert.equal(getSignupParameters().email, "ada@example.test");
+  assert.match(getSignupParameters().password, /Aa1!$/);
 });
 
 test("individual personal information rejects missing or invalid fields", async () => {
@@ -134,6 +186,9 @@ test("individual personal information rejects missing or invalid fields", async 
     ["personalDateOfBirth", "2024-02-30"],
     ["personalGender", "invalid"],
     ["personalPhone", "123"],
+    ["personalPhone", "0815202200"],
+    ["personalPhone", "081520220001"],
+    ["personalPhone", "08152abc000"],
   ]) {
     const form = individualForm();
     form.set(field, value);
@@ -141,6 +196,14 @@ test("individual personal information rejects missing or invalid fields", async 
     assert.match((await action({}, form)).error, /Complete your personal information/);
     assert.equal(getProfile(), undefined);
   }
+});
+
+test("individual registration uses the email from personal information", async () => {
+  const form = individualForm();
+  form.set("email", "legacy-credentials@example.test");
+  const { action, getSignupParameters } = setup();
+  await assert.rejects(action({}, form), /redirect:\/verify-account/);
+  assert.equal(getSignupParameters().email, "ada@example.test");
 });
 
 test("individual store information is saved or can be skipped", async () => {

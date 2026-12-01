@@ -1,32 +1,22 @@
-"use client";
-
-import "./wallet.css";
+import { Wallet } from "lucide-react";
 
 export default function WalletPage() {
   return (
-    <div className="wallet-page">
-      <div className="page-header">
-        <h1>Wallet</h1>
-        <p>View your balance and transaction history</p>
-      </div>
-
-      <div className="wallet-balance-card">
-        <h2>Wallet Balance</h2>
-        <div className="balance-amount">₦0.00</div>
-        <div className="wallet-actions">
-          <button className="btn btn-secondary">Withdraw</button>
-          <button className="btn btn-secondary">Add Funds</button>
+    <div>
+      <header className="account-page-heading">
+        <div>
+          <span className="account-page-eyebrow">PAYMENTS</span>
+          <h1>Wallet</h1>
+          <p>Wallet tools and transaction history.</p>
         </div>
-      </div>
-
-      <div className="transaction-section">
-        <h2>Transaction History</h2>
-        <div className="empty-state">
-          <div className="empty-icon">📊</div>
-          <p>No transactions yet</p>
-          <p className="empty-description">Your wallet transactions will appear here</p>
+      </header>
+      <section className="account-panel">
+        <div className="account-empty-state">
+          <span className="overview-empty-icon"><Wallet aria-hidden="true" size={24} /></span>
+          <h3>Customer wallet isn’t available yet</h3>
+          <p>There is no customer wallet balance or transaction history to show right now.</p>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

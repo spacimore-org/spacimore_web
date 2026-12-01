@@ -97,7 +97,7 @@ export function VendorIndividualPersonalInformationForm({
             <label htmlFor="vendor-personal-phone">Phone Number *</label>
             <div className="vendor-business-input">
               <Phone aria-hidden="true" />
-              <input autoComplete="tel" id="vendor-personal-phone" inputMode="tel" maxLength={16} name="personalPhone" onChange={(event) => update("phone", event.currentTarget.value)} pattern="\+?[0-9]{7,15}" placeholder="Enter your phone number" required title="Enter 7 to 15 digits, optionally starting with +." type="tel" value={value.phone} />
+              <input autoComplete="tel" id="vendor-personal-phone" inputMode="numeric" maxLength={11} name="personalPhone" onChange={(event) => update("phone", event.currentTarget.value.replace(/\D/g, "").slice(0, 11))} pattern="[0-9]{11}" placeholder="08152022000" required title="Enter exactly 11 digits." type="tel" value={value.phone} />
             </div>
           </div>
           <button className="vendor-business-next" type="submit">Continue</button>

@@ -1,52 +1,76 @@
-"use client";
-
-import { Search, Filter } from "lucide-react";
+import Link from "next/link";
+import { Package, ShoppingBag } from "lucide-react";
+import { getCustomerAccount, getCustomerOrders } from "@/lib/customer-account";
 import "./orders.css";
 
-export default function OrdersPage() {
+const currencyFormatter = new Intl.NumberFormat("en-NG", {
+  style: "currency",
+  currency: "NGN",
+  maximumFractionDigits: 2,
+});
+
+function formatOrderId(id: string) {
+  return id.slice(0, 8).toUpperCase();
+}
+
+function formatStatus(status: string) {
+  return status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+export default async function OrdersPage() {
+  const { supabase, user } = await getCustomerAccount();
+  const { orders, totalCount } = await getCustomerOrders(supabase, user.id, 50);
+
   return (
     <div className="orders-page">
-      <div className="page-header">
-        <h1>My Orders</h1>
-        <p>View and manage all your shopping orders</p>
-      </div>
-
-      <div className="orders-controls">
-        <div className="search-bar">
-          <Search size={18} />
-          <input
-            type="search"
-            placeholder="Search by location..."
-            aria-label="Search orders"
-          />
+      <header className="account-page-heading">
+        <div>
+          <span className="account-page-eyebrow">YOUR SHOPPING</span>
+          <h1>My orders</h1>
+          <p>Review the status and details of your orders.</p>
         </div>
-
-        <div className="filter-dropdown">
-          <Filter size={18} />
-          <select aria-label="Filter orders by status">
-            <option>All Statuses</option>
-            <option>Pending</option>
-            <option>In Progress</option>
-            <option>Delivered</option>
-            <option>Cancelled</option>
-          </select>
+        <Link className="overview-shop-button" href="/dashboard">
+          <ShoppingBag aria-hidden="true" size={18} />
+          Shop now
+        </Link>
+      </header>
+      <section aria-label="Order history" className="account-panel">
+        <div className="account-panel-heading">
+          <h2>Order history</h2>
+          <span>{totalCount} {totalCount === 1 ? "order" : "orders"}</span>
         </div>
-
-        <button className="btn btn-primary">+ New Order</button>
-      </div>
-
-      <div className="orders-container">
-        <div className="orders-count">
-          <h2>0 Orders</h2>
-        </div>
-
-        <div className="empty-state">
-          <div className="empty-icon">📦</div>
-          <p>No orders yet</p>
-          <p className="empty-description">Create an order to start shopping with our marketplace</p>
-          <button className="btn btn-primary">Create your first order</button>
-        </div>
-      </div>
+        {orders.length === 0 ? (
+          <div className="account-empty-state">
+            <span className="overview-empty-icon"><Package aria-hidden="true" size={24} /></span>
+            <h3>You haven’t placed an order yet</h3>
+            <p>When you shop on SpaciMore, your order history and updates will show here.</p>
+            <Link className="overview-shop-button" href="/dashboard">Browse the marketplace</Link>
+          </div>
+        ) : (
+          <>
+            <div className="account-order-list">
+              {orders.map((order) => (
+                <article className="account-order-row" key={order.id}>
+                  <span className="overview-order-icon"><Package aria-hidden="true" size={19} /></span>
+                  <span className="account-order-main">
+                    <strong>Order #{formatOrderId(order.id)}</strong>
+                    <small>
+                      {new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" }).format(new Date(order.created_at))}
+                    </small>
+                  </span>
+                  <span className={`overview-order-status status-${order.status}`}>{formatStatus(order.status)}</span>
+                  <strong className="overview-order-total">
+                    {currencyFormatter.format(Number(order.total_kobo) / 100)}
+                  </strong>
+                </article>
+              ))}
+            </div>
+            {totalCount > orders.length && (
+              <p className="account-list-note">Showing the latest {orders.length} of {totalCount} orders.</p>
+            )}
+          </>
+        )}
+      </section>
     </div>
   );
 }

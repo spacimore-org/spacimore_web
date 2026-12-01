@@ -19,7 +19,8 @@ async function SignedInMarketplace() {
   const firstName = typeof user.user_metadata.first_name === "string" ? user.user_metadata.first_name.trim() : "";
   const fullName = typeof user.user_metadata.full_name === "string" ? user.user_metadata.full_name.trim() : "";
   const displayName = firstName || fullName.split(/\s+/)[0] || user.email?.split("@")[0] || "User";
-  const dashboardHref = user.user_metadata.account_role === "seller" && user.user_metadata.seller_type === "business"
-    ? "/vendor/dashboard" : undefined;
+  const dashboardHref = user.user_metadata.account_role === "seller"
+    ? "/vendor/dashboard"
+    : undefined;
   return <MarketplaceHome liveProducts={liveProducts} signedInUser={{ displayName, dashboardHref }} />;
 }

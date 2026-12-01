@@ -60,6 +60,7 @@ function setup() {
     "@/lib/reset-password": {},
     "@/lib/signup-phone-otp": {},
     "@/lib/vendor-product-categories": vendorProductCategories,
+    "@/lib/vendor-payout": {},
     "@/lib/signup-password": signupPassword,
   });
   return { actions, values, calls };

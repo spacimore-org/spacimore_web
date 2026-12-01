@@ -27,11 +27,11 @@ import {
 } from "lucide-react";
 import { BrandLink } from "@/components/brand-link";
 import { VendorWelcome } from "@/components/vendor-welcome";
-import { VendorStoreInformationForm, type VendorStoreInformation } from "@/components/vendor-store-information";
+import { VendorStoreInformationForm, VendorStoreProgress, type VendorStoreInformation } from "@/components/vendor-store-information";
 import { VendorIndividualPersonalInformationForm, type VendorIndividualPersonalInformation } from "@/components/vendor-individual-personal-information";
 import { VendorStoreMediaForm, type VendorStoreMedia } from "@/components/vendor-store-media";
 import { VendorStoreCategoryForm, type VendorStoreCategory } from "@/components/vendor-store-category";
-import { VendorStoreBankForm } from "@/components/vendor-store-bank";
+import { VendorStoreBankForm, type VendorPayoutDetails } from "@/components/vendor-store-bank";
 import { VendorBusinessInformationForm, type VendorBusinessInformation } from "@/components/vendor-business-information";
 import { VendorOwnerInformationForm, type VendorOwnerInformation } from "@/components/vendor-owner-information";
 import { VendorBusinessContactForm, type VendorBusinessContact } from "@/components/vendor-business-contact";
@@ -47,6 +47,7 @@ import {
   startSocialSignInAction,
   signUpAction,
   startSocialSignUpAction,
+  completeIndividualVendorPasswordAction,
   updatePasswordAction,
   type AuthActionState,
   verifyEmailSignupOtpAction,
@@ -407,6 +408,11 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
     businessDocument: null, identityDocument: null, businessLogo: null, additionalDocument: null,
   });
   const [vendorPassword, setVendorPassword] = useState<VendorPassword>({ password: "", confirmPassword: "" });
+  const [vendorPayoutDetails, setVendorPayoutDetails] = useState<VendorPayoutDetails>({
+    bankName: "",
+    accountNumber: "",
+    accountName: "",
+  });
   const selectedAccountType = accountTypes.find(({ value }) => value === selectedAccount)!;
   const options = roleOptions[selectedAccount];
   const selectedRole = options?.find(({ value }) => value === selectedOption);
@@ -463,6 +469,47 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       phone: current.phone || `${phoneCountryCode}${phone}`,
     }));
     setStep("sellerDetails");
+  }
+
+  function submitIndividualVendorRegistration(payoutDetails: VendorPayoutDetails) {
+    const fullName = vendorPersonalInformation.firstName.trim();
+    const [firstName = "", ...lastNameParts] = fullName.split(/\s+/);
+    const formData = new FormData();
+    const fields: Record<string, string> = {
+      firstName,
+      lastName: lastNameParts.join(" "),
+      email: vendorPersonalInformation.email.trim(),
+      phone: vendorPersonalInformation.phone,
+      phoneCountryCode: "+234",
+      sellerType: "individual",
+      personalFirstName: fullName,
+      personalEmail: vendorPersonalInformation.email.trim(),
+      personalDateOfBirth: vendorPersonalInformation.dateOfBirth,
+      personalGender: vendorPersonalInformation.gender,
+      personalPhone: vendorPersonalInformation.phone,
+      bankName: payoutDetails.bankName,
+      bankAccountNumber: payoutDetails.accountNumber,
+      bankAccountName: payoutDetails.accountName,
+    };
+    for (const [name, value] of Object.entries(fields)) formData.set(name, value);
+
+    if (!storeSkipped) {
+      formData.set("storeName", vendorStore.name);
+      formData.set("storeDescription", vendorStore.description);
+      formData.set("storeSocialMedia", vendorStore.socialMedia);
+    }
+    if (!storeCategorySkipped) {
+      formData.set("storeCategory", vendorStoreCategory.category);
+      formData.set("storeAddress", vendorStoreCategory.address);
+      formData.set("storeOpeningTime", vendorStoreCategory.opening);
+      formData.set("storeClosingTime", vendorStoreCategory.closing);
+    }
+    if (!storeMediaSkipped) {
+      if (vendorStoreMedia.storeLogo) formData.set("storeLogo", vendorStoreMedia.storeLogo);
+      if (vendorStoreMedia.storeBanner) formData.set("storeBanner", vendorStoreMedia.storeBanner);
+    }
+
+    vendorAction(formData);
   }
 
   function continueBuyerSignup() {
@@ -1012,7 +1059,10 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       ) : step === "vendorPersonal" ? (
         <VendorIndividualPersonalInformationForm
           value={vendorPersonalInformation}
-          onChange={setVendorPersonalInformation}
+          onChange={(value) => {
+            setVendorPersonalInformation(value);
+            setVendorCredentials((current) => current ? { ...current, email: value.email } : current);
+          }}
           onContinue={() => setStep("vendorStoreMedia")}
           onBack={() => setStep("vendorStore")}
         />
@@ -1034,8 +1084,19 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
         />
       ) : step === "vendorStoreBank" ? (
         <VendorStoreBankForm
-          onBack={() => setStep("vendorStoreCategory")}
-          onSkip={() => setStep("credentials")}
+          value={vendorPayoutDetails}
+          onChange={setVendorPayoutDetails}
+          sellerType={sellerType === "business" ? "business" : "individual"}
+          error={sellerType === "individual" ? vendorState.error : undefined}
+          pending={sellerType === "individual" && vendorPending}
+          onBack={() => setStep(sellerType === "individual" ? "vendorStoreCategory" : "vendorDocuments")}
+          onContinue={(details) => {
+            if (sellerType === "business") {
+              setStep("vendorPassword");
+              return;
+            }
+            submitIndividualVendorRegistration(details);
+          }}
         />
       ) : step === "vendorBusiness" ? (
         <VendorBusinessInformationForm
@@ -1083,12 +1144,12 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
         <VendorBusinessDocumentsForm
           onBack={() => setStep("vendorProduct")}
           onChange={setVendorBusinessDocuments}
-          onContinue={() => setStep("vendorPassword")}
+          onContinue={() => setStep("vendorStoreBank")}
           value={vendorBusinessDocuments}
         />
       ) : step === "vendorPassword" ? (
         <VendorPasswordForm
-          onBack={() => setStep("vendorDocuments")}
+          onBack={() => setStep("vendorStoreBank")}
           onChange={setVendorPassword}
           onContinue={() => setStep("credentials")}
           value={vendorPassword}
@@ -1136,6 +1197,9 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           <input name="password" type="hidden" value={vendorCredentials.password} />
           <input name="confirmPassword" type="hidden" value={vendorCredentials.confirmPassword} />
           <input name="sellerType" type="hidden" value={sellerType} />
+          <input name="bankName" type="hidden" value={vendorPayoutDetails.bankName} />
+          <input name="bankAccountNumber" type="hidden" value={vendorPayoutDetails.accountNumber} />
+          <input name="bankAccountName" type="hidden" value={vendorPayoutDetails.accountName} />
           {sellerType === "individual" && !storeSkipped && (
             <>
               <input name="storeName" type="hidden" value={vendorStore.name} />
@@ -1394,12 +1458,14 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
 type VerifyAccountFormProps = {
   maskedEmail: string;
   buyerVerification?: boolean;
+  individualVendorVerification?: boolean;
   needsEmailCode?: boolean;
 };
 
 export function VerifyAccountForm({
   maskedEmail,
   buyerVerification = false,
+  individualVendorVerification = false,
   needsEmailCode = false,
 }: VerifyAccountFormProps) {
   const [verifyState, verifyAction, verifyPending] = useActionState(
@@ -1457,7 +1523,7 @@ export function VerifyAccountForm({
   function renderOtpInputs(label: string) {
     return (
       <div
-        className={buyerVerification ? "signup-verify-otp-inputs" : "verify-otp-inputs"}
+        className={buyerVerification ? "signup-verify-otp-inputs" : individualVendorVerification ? "vendor-email-otp-inputs" : "verify-otp-inputs"}
         onPaste={handlePaste}
         role="group"
         aria-label={label}
@@ -1466,7 +1532,7 @@ export function VerifyAccountForm({
           <input
             aria-label={`Verification code digit ${index + 1}`}
             autoComplete={index === 0 ? "one-time-code" : "off"}
-            className={buyerVerification ? "signup-verify-otp-digit" : "verify-otp-digit"}
+            className={buyerVerification ? "signup-verify-otp-digit" : individualVendorVerification ? "vendor-email-otp-digit" : "verify-otp-digit"}
             inputMode="numeric"
             key={index}
             maxLength={1}
@@ -1483,6 +1549,41 @@ export function VerifyAccountForm({
             value={digit}
           />
         ))}
+      </div>
+    );
+  }
+
+  if (individualVendorVerification) {
+    return (
+      <div className="vendor-business-container vendor-store-container">
+        <div className="vendor-business-content">
+          <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
+          <VendorStoreProgress current={6} />
+          <Image alt="" className="vendor-business-hero" height={410} src="/indemail.svg" width={800} priority />
+          <h1 className="vendor-business-title" id="signup-title">Verify Your <span>Email</span></h1>
+          <p className="vendor-business-subtitle">Enter the 6-digit code sent to<br /><strong>{maskedEmail}</strong></p>
+          <form action={verifyAction} className="vendor-business-form vendor-store-form">
+            {renderOtpInputs("6-digit verification code")}
+            <input name="token" type="hidden" value={code} />
+            <FormFeedback state={verifyState} />
+            <button className="vendor-business-next" type="submit" disabled={verifyPending || code.length !== 6}>
+              {verifyPending ? "Verifying..." : "Verify Email"}
+            </button>
+          </form>
+          <div className="verify-resend">
+            <span>Didn&apos;t receive the code?</span>
+            {secondsRemaining > 0 ? (
+              <span className="verify-resend-countdown">Resend in 0:{String(secondsRemaining).padStart(2, "0")}</span>
+            ) : (
+              <form action={resendAction}>
+                <button className="verify-resend-button" type="submit" disabled={resendPending}>
+                  {resendPending ? "Sending..." : "Resend code"}
+                </button>
+              </form>
+            )}
+          </div>
+          <FormFeedback state={resendState} />
+        </div>
       </div>
     );
   }
@@ -1605,6 +1706,50 @@ export function VerifyAccountForm({
       </div>
       <FormFeedback state={resendState} />
       <p className="verify-email-hint">Code sent to <strong>{maskedEmail}</strong></p>
+    </div>
+  );
+}
+
+export function IndividualVendorPasswordForm() {
+  const [state, action, pending] = useActionState(completeIndividualVendorPasswordAction, initialState);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
+
+  return (
+    <div className="vendor-business-container vendor-store-container">
+      <div className="vendor-business-content">
+        <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
+        <VendorStoreProgress current={7} />
+        <Image alt="" className="vendor-business-hero" height={410} src="/indpass.svg" width={800} priority />
+        <h1 className="vendor-business-title vendor-owner-title" id="signup-title">Password <span>Creation</span></h1>
+        <p className="vendor-business-subtitle">Create a secure password for your account.</p>
+        <form action={action} className="vendor-business-form vendor-store-form">
+          <div className="vendor-business-field">
+            <label htmlFor="individual-vendor-password">Password *</label>
+            <div className="vendor-business-input">
+              <LockKeyhole aria-hidden="true" />
+              <input autoComplete="new-password" id="individual-vendor-password" minLength={12} name="password" placeholder="Enter your password" required type={showPassword ? "text" : "password"} />
+              <button aria-label={showPassword ? "Hide password" : "Show password"} className="vendor-password-toggle" onClick={() => setShowPassword((visible) => !visible)} type="button">
+                {showPassword ? <EyeOff aria-hidden="true" size={20} /> : <Eye aria-hidden="true" size={20} />}
+              </button>
+            </div>
+          </div>
+          <div className="vendor-business-field">
+            <label htmlFor="individual-vendor-confirm-password">Confirm Password *</label>
+            <div className="vendor-business-input">
+              <LockKeyhole aria-hidden="true" />
+              <input autoComplete="new-password" id="individual-vendor-confirm-password" minLength={12} name="confirmPassword" placeholder="Confirm your password" required type={showConfirmation ? "text" : "password"} />
+              <button aria-label={showConfirmation ? "Hide confirmation password" : "Show confirmation password"} className="vendor-password-toggle" onClick={() => setShowConfirmation((visible) => !visible)} type="button">
+                {showConfirmation ? <EyeOff aria-hidden="true" size={20} /> : <Eye aria-hidden="true" size={20} />}
+              </button>
+            </div>
+          </div>
+          <FormFeedback state={state} />
+          <button className="vendor-business-next" disabled={pending} type="submit">
+            {pending ? "Saving password..." : "Continue"}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

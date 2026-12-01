@@ -11,7 +11,7 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 
-function setup({ role = "buyer", sellerType, invalid = false, updateError = false, pending = true } = {}) {
+function setup({ role = "buyer", sellerType, invalid = false, updateError = false, pending = true, accountVerified = false } = {}) {
   const values = new Map(pending ? [
     ["pending_email_verification", "buyer@example.test"],
     ["pending_email_otp_type", "signup"],
@@ -22,7 +22,7 @@ function setup({ role = "buyer", sellerType, invalid = false, updateError = fals
     id: "buyer-id",
     email: "buyer@example.test",
     email_confirmed_at: "2026-01-01",
-    user_metadata: { account_role: role, account_verified: false, seller_type: sellerType },
+    user_metadata: { account_role: role, account_verified: accountVerified, seller_type: sellerType },
   };
   const calls = [];
   const client = {
@@ -60,6 +60,7 @@ function setup({ role = "buyer", sellerType, invalid = false, updateError = fals
     "@/lib/reset-password": {},
     "@/lib/signup-phone-otp": {},
     "@/lib/vendor-product-categories": vendorProductCategories,
+    "@/lib/vendor-payout": {},
     "@/lib/signup-password": signupPassword,
   };
   const exports = {};
@@ -117,11 +118,44 @@ test("verified business vendor goes to registration success", async () => {
   assert.equal(values.has("pending_email_verification"), false);
 });
 
-test("verified individual vendor goes to account success", async () => {
+test("verified individual vendor goes to the password step before account success", async () => {
   const { actions, calls, values } = setup({ role: "seller", sellerType: "individual" });
-  await assert.rejects(actions.verifyEmailSignupOtpAction({}, code()), /redirect:\/signup\/individual-success/);
+  await assert.rejects(actions.verifyEmailSignupOtpAction({}, code()), /redirect:\/signup\/individual-password/);
   assert.equal(calls[1][1].data.account_verified, true);
   assert.equal(values.has("pending_email_verification"), false);
+});
+
+test("individual vendor password step validates and saves the password before success", async () => {
+  const { actions, calls } = setup({ role: "seller", sellerType: "individual", accountVerified: true });
+  const form = new FormData();
+  form.set("password", "StrongPassword123!");
+  form.set("confirmPassword", "StrongPassword123!");
+  await assert.rejects(actions.completeIndividualVendorPasswordAction({}, form), /redirect:\/signup\/individual-success/);
+  assert.equal(calls.at(-1)[0], "update");
+  assert.equal(calls.at(-1)[1].password, "StrongPassword123!");
+});
+
+test("individual vendor password step rejects invalid, mismatched, or unverified submissions", async () => {
+  const invalidPassword = setup({ role: "seller", sellerType: "individual", accountVerified: true });
+  const shortForm = new FormData();
+  shortForm.set("password", "short");
+  shortForm.set("confirmPassword", "short");
+  assert.match((await invalidPassword.actions.completeIndividualVendorPasswordAction({}, shortForm)).error, /12 characters/);
+  assert.equal(invalidPassword.calls.length, 0);
+
+  const mismatch = setup({ role: "seller", sellerType: "individual", accountVerified: true });
+  const mismatchForm = new FormData();
+  mismatchForm.set("password", "StrongPassword123!");
+  mismatchForm.set("confirmPassword", "DifferentPassword123!");
+  assert.match((await mismatch.actions.completeIndividualVendorPasswordAction({}, mismatchForm)).error, /do not match/);
+  assert.equal(mismatch.calls.length, 0);
+
+  const unverified = setup({ role: "seller", sellerType: "individual" });
+  const validForm = new FormData();
+  validForm.set("password", "StrongPassword123!");
+  validForm.set("confirmPassword", "StrongPassword123!");
+  assert.match((await unverified.actions.completeIndividualVendorPasswordAction({}, validForm)).error, /Verify your email/);
+  assert.equal(unverified.calls.length, 0);
 });
 
 test("individual vendor verification errors do not reach success", async () => {

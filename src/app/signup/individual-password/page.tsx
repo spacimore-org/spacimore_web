@@ -1,0 +1,29 @@
+import { redirect } from "next/navigation";
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
+import { IndividualVendorPasswordForm } from "@/components/auth-forms";
+import { createClient } from "@/lib/supabase/server";
+import "../../login/login.css";
+
+export const instant = false;
+
+export default async function IndividualVendorPasswordPage() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error && !isAuthSessionMissingError(error)) throw error;
+  if (!data.user) redirect("/login");
+  if (
+    data.user.user_metadata.account_role !== "seller" ||
+    data.user.user_metadata.seller_type !== "individual"
+  ) {
+    redirect("/dashboard");
+  }
+  if (data.user.user_metadata.account_verified !== true || !data.user.email_confirmed_at) {
+    redirect("/verify-account");
+  }
+
+  return (
+    <main className="signup-verification-page">
+      <IndividualVendorPasswordForm />
+    </main>
+  );
+}
