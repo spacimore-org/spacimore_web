@@ -52,10 +52,10 @@ export function VendorStoreMediaForm({ value, onChange, onContinue, onSkip, onBa
 
   return (
     <div className="vendor-business-container vendor-store-container">
-      <button aria-label="Back to store information" className="vendor-business-back" onClick={onBack} type="button"><ChevronLeft aria-hidden="true" size={24} /></button>
+      <button aria-label="Back to personal information" className="vendor-business-back" onClick={onBack} type="button"><ChevronLeft aria-hidden="true" size={24} /></button>
       <div className="vendor-business-content">
         <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
-        <VendorStoreProgress current={2} />
+        <VendorStoreProgress current={3} />
         <Image alt="" className="vendor-business-hero" height={410} src="/ind3icon.svg" width={800} priority />
         <h1 className="vendor-business-title" id="signup-title">Store <span>Media</span></h1>
         <p className="vendor-business-subtitle">Upload your store logo and banner so<br />customers can connect easily</p>

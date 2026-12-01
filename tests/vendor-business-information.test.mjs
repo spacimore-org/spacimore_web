@@ -105,10 +105,43 @@ function individualForm() {
   for (const [key, value] of Object.entries({
     firstName: "Ada", lastName: "Example", email: "ada@example.test",
     phone: "1234567890", phoneCountryCode: "+234", password: "Password123!",
-    confirmPassword: "Password123!", sellerType: "individual", legalFullName: "Ada Example",
+    confirmPassword: "Password123!", sellerType: "individual",
+    personalFirstName: "Ada", personalEmail: "ada@example.test",
+    personalDateOfBirth: "1990-04-15", personalGender: "female",
+    personalPhone: "+2341234567890",
   })) form.set(key, value);
   return form;
 }
+
+test("individual personal information is required and saved with the profile", async () => {
+  const { action, getProfile } = setup();
+  await assert.rejects(action({}, individualForm()), /redirect:\/verify-account/);
+  const profile = getProfile();
+  assert.equal(profile.first_name, "Ada");
+  assert.equal(profile.legal_full_name, "Ada Example");
+  assert.equal(profile.date_of_birth, "1990-04-15");
+  assert.equal(profile.gender, "female");
+  assert.equal(profile.contact_email, "ada@example.test");
+  assert.equal(profile.contact_phone, "+2341234567890");
+});
+
+test("individual personal information rejects missing or invalid fields", async () => {
+  for (const [field, value] of [
+    ["personalFirstName", " "],
+    ["personalEmail", "invalid"],
+    ["personalDateOfBirth", ""],
+    ["personalDateOfBirth", "2100-01-01"],
+    ["personalDateOfBirth", "2024-02-30"],
+    ["personalGender", "invalid"],
+    ["personalPhone", "123"],
+  ]) {
+    const form = individualForm();
+    form.set(field, value);
+    const { action, getProfile } = setup();
+    assert.match((await action({}, form)).error, /Complete your personal information/);
+    assert.equal(getProfile(), undefined);
+  }
+});
 
 test("individual store information is saved or can be skipped", async () => {
   const form = individualForm();

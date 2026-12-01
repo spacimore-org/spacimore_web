@@ -19,9 +19,9 @@ interface VendorStoreInformationProps {
   onBack: () => void;
 }
 
-const steps = ["Store Info", "Store Logo", "Store Category", "Bank Info", "Review"];
+const steps = ["Store Info", "Personal Info", "Store Logo", "Category", "Bank Info", "Review"];
 
-export function VendorStoreProgress({ current }: { current: 1 | 2 | 3 | 4 }) {
+export function VendorStoreProgress({ current }: { current: 1 | 2 | 3 | 4 | 5 | 6 }) {
   return (
     <ol aria-label="Store setup progress" className="vendor-store-progress">
       {steps.map((step, index) => (

@@ -726,8 +726,11 @@ export async function vendorSignUpAction(
     return { error: "Choose an individual or registered business seller type." };
   }
 
-  const legalFullName = readText(formData, "legalFullName");
-  const dateOfBirth = readText(formData, "dateOfBirth") || null;
+  const personalFirstName = readText(formData, "personalFirstName");
+  const personalEmail = readEmailField(formData, "personalEmail");
+  const dateOfBirth = readText(formData, "personalDateOfBirth") || null;
+  const personalGender = readText(formData, "personalGender");
+  const personalPhone = readText(formData, "personalPhone");
   const businessName = readText(formData, "businessName");
   const registrationNumber = readText(formData, "registrationNumber");
   const businessType = readText(formData, "businessType");
@@ -792,11 +795,14 @@ export async function vendorSignUpAction(
           (storeSocialMedia && !isValidBusinessWebsite(storeSocialMedia)))) {
       return { error: "Enter a store name, a description of no more than 500 characters, and a valid social media URL if provided." };
     }
-    if (legalFullName.length < 3) {
-      return { error: "Enter your full legal name." };
-    }
-    if (dateOfBirth && !isValidPastDate(dateOfBirth)) {
-      return { error: "Enter a valid date of birth that is not in the future." };
+    if (
+      !personalFirstName.trim() || personalFirstName.length > 100 ||
+      personalEmail.length > 254 || !isValidEmail(personalEmail) ||
+      !dateOfBirth || !isValidPastDate(dateOfBirth) ||
+      !["female", "male", "other", "prefer_not_to_say"].includes(personalGender) ||
+      !/^\+?\d{7,15}$/.test(personalPhone)
+    ) {
+      return { error: "Complete your personal information with a valid email, date of birth, gender, and phone number." };
     }
   } else {
     if (formData.has("businessProductType") && !isVendorProductType(businessCategory, businessProductType)) {
@@ -1026,12 +1032,13 @@ export async function vendorSignUpAction(
   const { error: profileError } = await admin.from("vendor_profiles").insert({
     user_id: data.user.id,
     seller_type: sellerType,
-    first_name: firstName,
+    first_name: sellerType === "individual" ? personalFirstName.trim() : firstName,
     last_name: lastName,
-    legal_full_name: sellerType === "individual" ? legalFullName : `${firstName} ${lastName}`,
+    legal_full_name: sellerType === "individual" ? `${personalFirstName.trim()} ${lastName}` : `${firstName} ${lastName}`,
     date_of_birth: sellerType === "individual" ? dateOfBirth : null,
-    contact_email: email,
-    contact_phone: `${phoneCountryCode}${phone}`,
+    contact_email: sellerType === "individual" ? personalEmail : email,
+    contact_phone: sellerType === "individual" ? personalPhone : `${phoneCountryCode}${phone}`,
+    ...(sellerType === "individual" ? { gender: personalGender } : {}),
     ...(sellerType === "individual" && storeName ? {
       store_name: storeName,
       store_description: storeDescription,

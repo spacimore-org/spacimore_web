@@ -11,7 +11,7 @@ export function VendorStoreBankForm({ onBack, onSkip }: { onBack: () => void; on
       <button aria-label="Back to store category" className="vendor-business-back" onClick={onBack} type="button"><ChevronLeft aria-hidden="true" size={24} /></button>
       <div className="vendor-business-content">
         <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
-        <VendorStoreProgress current={4} />
+        <VendorStoreProgress current={5} />
         <Image alt="" className="vendor-business-hero" height={410} src="/ind5icon.svg" width={800} priority />
         <h1 className="vendor-business-title vendor-owner-title" id="signup-title">Bank &amp; Payout <span>Information</span></h1>
         <p className="vendor-business-subtitle">Provide your bank details to receive<br />payments from MarketPlace</p>

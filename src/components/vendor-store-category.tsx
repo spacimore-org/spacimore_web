@@ -29,7 +29,7 @@ export function VendorStoreCategoryForm({ value, onChange, onContinue, onSkip, o
       <button aria-label="Back to store media" className="vendor-business-back" onClick={onBack} type="button"><ChevronLeft aria-hidden="true" size={24} /></button>
       <div className="vendor-business-content">
         <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
-        <VendorStoreProgress current={3} />
+        <VendorStoreProgress current={4} />
         <Image alt="" className="vendor-business-hero" height={410} src="/ind4icon.svg" width={800} priority />
         <h1 className="vendor-business-title" id="signup-title">Store <span>Category</span></h1>
         <p className="vendor-business-subtitle">Let&apos;s complete your profile to make<br />your store more trustworthy and visible</p>
