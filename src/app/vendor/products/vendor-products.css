@@ -24,5 +24,13 @@
 .vendor-product-list .status-live { background: #dcf7e6; color: #17653a; }
 .vendor-product-list .status-rejected { background: #fde2e2; color: #a12727; }
 .vendor-product-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.vendor-product-row-actions > a { align-items: center; border: 1px solid #5b3fd0; border-radius: 8px; color: #5b3fd0; display: inline-flex; font-weight: 600; padding: 6px 12px; text-decoration: none; }
+.vendor-product-row-actions > form { display: flex; flex-wrap: wrap; gap: 8px; }
 .vendor-product-row-actions button { padding: 6px 12px; }
 .vendor-product-thumb { background: #ece9f7; border-radius: 8px; flex: none; height: 56px; object-fit: cover; width: 56px; }
+.vendor-product-existing-images { border: 1px solid #e4def7; border-radius: 8px; display: grid; gap: 10px; padding: 12px; }
+.vendor-product-existing-images legend { font-weight: 600; padding: 0 5px; }
+.vendor-product-existing-images > div { display: flex; flex-wrap: wrap; gap: 12px; }
+.vendor-product-existing-images label { display: grid; font-size: 0.85rem; gap: 6px; }
+.vendor-product-existing-images img { border-radius: 8px; object-fit: cover; }
+.vendor-product-existing-images label span { align-items: center; display: flex; gap: 5px; }

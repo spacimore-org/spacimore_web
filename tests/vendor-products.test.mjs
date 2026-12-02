@@ -72,3 +72,17 @@ test("vendor product actions never write a live status", () => {
   assert.doesNotMatch(actions, /["']live["']/);
   assert.match(actions, /verification_status !== "approved"/);
 });
+
+test("product editing is vendor-scoped and restricted to drafts or rejected items", () => {
+  const actions = readFileSync(new URL("../src/app/vendor/products/actions.ts", import.meta.url), "utf8");
+  const forms = readFileSync(new URL("../src/components/vendor-product-forms.tsx", import.meta.url), "utf8");
+  const editPage = readFileSync(new URL("../src/app/vendor/products/[id]/edit/page.tsx", import.meta.url), "utf8");
+  assert.match(actions, /export async function updateProductAction/);
+  assert.match(actions, /\.eq\("vendor_id", vendor\.userId\)/);
+  assert.match(actions, /\.in\("status", \["draft", "rejected"\]\)/);
+  assert.match(actions, /reviewed_by: null/);
+  assert.match(actions, /uniqueRemoveImageIds/);
+  assert.match(forms, /href=\{`\/vendor\/products\/\$\{productId\}\/edit`\}/);
+  assert.match(editPage, /product\.status === "draft" \|\| product\.status === "rejected"/);
+  assert.match(editPage, /product\.status === "rejected" && product\.review_note/);
+});

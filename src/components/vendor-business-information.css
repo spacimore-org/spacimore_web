@@ -62,6 +62,112 @@
   width: 180px;
 }
 
+.vendor-business-progress {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 18px;
+  text-align: left;
+}
+
+.vendor-business-progress > div {
+  align-items: center;
+  color: #77718d;
+  display: flex;
+  font-size: 11px;
+  font-weight: 700;
+  justify-content: space-between;
+  letter-spacing: 0.5px;
+}
+
+.vendor-business-progress strong {
+  color: #6d35d7;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.vendor-business-progress-track {
+  background: #e9e2f5;
+  border-radius: 999px;
+  height: 6px;
+  overflow: hidden;
+}
+
+.vendor-business-progress-track > span {
+  background: #8739f8;
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+  transition: width 180ms ease;
+}
+
+.business-verification-page .login-panel {
+  padding: 0;
+}
+
+.business-verification-page .login-content {
+  height: 100%;
+  margin: 0;
+  max-width: none;
+  padding: 0;
+}
+
+.business-verification-page .login-story {
+  align-self: start;
+  height: calc(100svh - 28px);
+  position: sticky;
+  top: 14px;
+}
+
+.vendor-business-verification .vendor-business-content {
+  width: 100%;
+}
+
+.vendor-business-verification-hero {
+  aspect-ratio: 868 / 435;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+
+.vendor-business-verification-hero img {
+  height: auto;
+  left: 0;
+  position: absolute;
+  top: 0;
+  transform: translateY(-13.8%);
+  width: 100%;
+}
+
+.vendor-business-verification-email {
+  align-items: center;
+  background: #f0e5ff;
+  border-radius: 14px;
+  color: #211744;
+  display: flex;
+  gap: 16px;
+  margin: 22px 0;
+  overflow-wrap: anywhere;
+  padding: 16px;
+  text-align: left;
+}
+
+.vendor-business-verification-email svg {
+  color: #8739f8;
+  flex: none;
+}
+
+.vendor-business-verification .vendor-email-otp-digit {
+  border-color: #b48ae9;
+}
+
+.vendor-business-verification .verify-resend {
+  margin: 20px 0;
+}
+
+.vendor-business-verification .vendor-business-next {
+  width: 100%;
+}
+
 .vendor-business-hero {
   display: block;
   height: clamp(150px, 21vh, 210px);

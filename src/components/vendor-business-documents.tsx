@@ -3,6 +3,7 @@
 import { ChevronLeft, CloudUpload, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
+import { VendorBusinessProgress } from "./vendor-business-information";
 import "./vendor-business-information.css";
 
 export type VendorBusinessDocuments = {
@@ -56,6 +57,7 @@ export function VendorBusinessDocumentsForm({ value, onChange, onContinue, onBac
       </button>
       <div className="vendor-business-content">
         <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
+        <VendorBusinessProgress current={6} />
         <Image alt="" className="vendor-business-hero" height={500} src="/docicon.svg" width={1000} priority />
         <h1 className="vendor-business-title vendor-owner-title" id="signup-title">Business Documents &amp; <span>Verification</span></h1>
         <p className="vendor-business-subtitle">Upload the required documents to verify your business.</p>

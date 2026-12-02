@@ -4,15 +4,19 @@ import { Check, ChevronLeft, Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucid
 import Image from "next/image";
 import { useState } from "react";
 import { getSignupPasswordRequirements, meetsSignupPasswordRequirements } from "@/lib/signup-password";
+import { VendorBusinessProgress } from "./vendor-business-information";
 import "./vendor-business-information.css";
 
 export type VendorPassword = { password: string; confirmPassword: string };
 
-export function VendorPasswordForm({ value, onChange, onContinue, onBack }: {
+export function VendorPasswordForm({ value, onChange, onContinue, onBack, email, error: serverError, pending = false }: {
   value: VendorPassword;
   onChange: (value: VendorPassword) => void;
   onContinue: () => void;
   onBack: () => void;
+  email: string;
+  error?: string;
+  pending?: boolean;
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
@@ -31,14 +35,16 @@ export function VendorPasswordForm({ value, onChange, onContinue, onBack }: {
 
   return (
     <div className="vendor-business-container">
-      <button aria-label="Back to business documents" className="vendor-business-back" onClick={onBack} type="button">
+      <button aria-label="Back to bank and payout information" className="vendor-business-back" disabled={pending} onClick={onBack} type="button">
         <ChevronLeft aria-hidden="true" size={24} />
       </button>
       <div className="vendor-business-content">
         <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
+        <VendorBusinessProgress current={8} />
         <Image alt="" className="vendor-business-hero" height={500} src="/passicon.svg" width={1000} priority />
         <h1 className="vendor-business-title vendor-owner-title" id="signup-title">Password Creation &amp; <span>Account Security</span></h1>
         <p className="vendor-business-subtitle">Create a strong password to keep your account safe and secure.</p>
+        <p className="vendor-business-subtitle">A verification code will be sent to your owner email: <strong>{email}</strong>.</p>
         <form className="vendor-business-form" onSubmit={(event) => { event.preventDefault(); submit(); }}>
           <div className="vendor-business-field">
             <label htmlFor="vendor-new-password">Password *</label>
@@ -66,8 +72,9 @@ export function VendorPasswordForm({ value, onChange, onContinue, onBack }: {
             <span><strong>Your information is protected</strong><small>Choose a unique password to help keep your account secure.</small></span>
           </div>
           {error && <p className="vendor-document-error" role="alert">{error}</p>}
-          <button className="vendor-business-next" type="submit">Continue</button>
-          <button className="vendor-business-back-link" onClick={onBack} type="button">Back</button>
+          {serverError && <p className="vendor-document-error" role="alert">{serverError}</p>}
+          <button className="vendor-business-next" disabled={pending} type="submit">{pending ? "Creating vendor account..." : "Continue"}</button>
+          <button className="vendor-business-back-link" disabled={pending} onClick={onBack} type="button">Back</button>
         </form>
       </div>
     </div>

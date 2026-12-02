@@ -706,17 +706,24 @@ export async function vendorSignUpAction(
   const personalFirstName = readText(formData, "personalFirstName");
   const personalEmail = readEmailField(formData, "personalEmail");
   const personalPhone = readText(formData, "personalPhone");
+  const ownerFullName = readText(formData, "ownerFullName");
+  const ownerEmail = readEmailField(formData, "ownerEmail");
+  const ownerPhone = readText(formData, "ownerPhone");
+  const accountFromOwner = sellerType === "business" && readText(formData, "accountFromOwner") === "1";
   const individualNameParts = personalFirstName.trim().split(/\s+/);
+  const ownerNameParts = ownerFullName.trim().split(/\s+/);
   const firstName = sellerType === "individual"
     ? individualNameParts[0] ?? ""
+    : accountFromOwner ? ownerNameParts[0] ?? ""
     : readText(formData, "firstName");
   const lastName = sellerType === "individual"
     ? individualNameParts.slice(1).join(" ") || readText(formData, "lastName")
+    : accountFromOwner ? ownerNameParts.slice(1).join(" ")
     : readText(formData, "lastName");
-  const email = sellerType === "individual" ? personalEmail : readEmail(formData);
+  const email = sellerType === "individual" ? personalEmail : accountFromOwner ? ownerEmail : readEmail(formData);
   const password = sellerType === "individual" ? `${randomUUID()}Aa1!` : readPassword(formData);
   const confirmation = formData.get("confirmPassword");
-  const phone = sellerType === "individual" ? personalPhone : readText(formData, "phone");
+  const phone = sellerType === "individual" ? personalPhone : accountFromOwner ? ownerPhone : readText(formData, "phone");
   const phoneCountryCode = sellerType === "individual" ? "+234" : readText(formData, "phoneCountryCode");
   const storeName = readText(formData, "storeName");
   const storeDescription = readText(formData, "storeDescription");
@@ -733,7 +740,7 @@ export async function vendorSignUpAction(
     return { error: "Choose an individual or registered business seller type." };
   }
   if (
-    sellerType === "business" &&
+    sellerType === "business" && !accountFromOwner &&
     (!firstName || !lastName || !/^\d{7,10}$/.test(phone) ||
       !shopperCountryCodes.some((code) => code === phoneCountryCode))
   ) {
@@ -760,11 +767,8 @@ export async function vendorSignUpAction(
   const businessProductType = readText(formData, "businessProductType");
   const businessDescription = readText(formData, "businessDescription");
   const yearsInBusiness = readText(formData, "yearsInBusiness");
-  const ownerFullName = readText(formData, "ownerFullName");
-  const ownerEmail = readEmailField(formData, "ownerEmail");
   const ownerDateOfBirth = readText(formData, "ownerDateOfBirth");
   const ownerGender = readText(formData, "ownerGender");
-  const ownerPhone = readText(formData, "ownerPhone");
   const businessPhone = readText(formData, "businessPhone");
   const businessAlternativePhone = readText(formData, "businessAlternativePhone");
   const businessEmail = readEmailField(formData, "businessEmail");
@@ -777,9 +781,9 @@ export async function vendorSignUpAction(
   const businessPostalCode = readText(formData, "businessPostalCode");
   const businessLatitude = readText(formData, "businessLatitude");
   const businessLongitude = readText(formData, "businessLongitude");
-  const businessContactName = readText(formData, "businessContactName");
-  const businessContactEmail = readEmailField(formData, "businessContactEmail");
-  const businessContactPhone = readText(formData, "businessContactPhone");
+  const businessContactName = readText(formData, "businessContactName") || ownerFullName;
+  const businessContactEmail = readEmailField(formData, "businessContactEmail") || ownerEmail || email;
+  const businessContactPhone = readText(formData, "businessContactPhone") || ownerPhone;
   const identityDocumentValue = formData.get("identityDocument");
   const businessDocumentValue = formData.get("businessDocument");
   const businessLogoValue = formData.get("businessLogo");
@@ -848,8 +852,8 @@ export async function vendorSignUpAction(
     }
     if (
       (businessPhone || businessAlternativePhone || businessEmail || businessWebsite || preferredContactMethod) &&
-      (!/^\+?\d{7,15}$/.test(businessPhone) ||
-        (businessAlternativePhone && !/^\+?\d{7,15}$/.test(businessAlternativePhone)) ||
+      (!/^\d{11}$/.test(businessPhone) ||
+        (businessAlternativePhone && !/^\d{11}$/.test(businessAlternativePhone)) ||
         businessEmail.length > 254 || !isValidEmail(businessEmail) ||
         (businessWebsite && !isValidBusinessWebsite(businessWebsite)) ||
         !["phone", "email", "whatsapp"].includes(preferredContactMethod))
@@ -857,12 +861,12 @@ export async function vendorSignUpAction(
       return { error: "Enter valid business contact information and select a preferred contact method." };
     }
     if (
-      (ownerFullName || ownerEmail || ownerDateOfBirth || ownerGender || ownerPhone) &&
+      (accountFromOwner || ownerFullName || ownerEmail || ownerDateOfBirth || ownerGender || ownerPhone) &&
       (ownerFullName.length < 3 || ownerFullName.length > 200 ||
         ownerEmail.length > 254 || !isValidEmail(ownerEmail) ||
         !isValidPastDate(ownerDateOfBirth) ||
         !["female", "male", "other", "prefer_not_to_say"].includes(ownerGender) ||
-        !/^\+?\d{7,15}$/.test(ownerPhone))
+        !/^\d{11}$/.test(ownerPhone))
     ) {
       return { error: "Complete the owner's personal information with a valid date of birth and phone number." };
     }
@@ -876,12 +880,14 @@ export async function vendorSignUpAction(
     }
     if (
       !businessName ||
+      businessName.length > 200 ||
       !registrationNumber ||
+      registrationNumber.length > 100 ||
       !vendorBusinessTypes.some((type) => type === businessType) ||
       !businessAddress ||
       !businessContactName ||
       !isValidEmail(businessContactEmail) ||
-      !/^\+?\d{7,15}$/.test(businessContactPhone)
+      !/^\d{11}$/.test(businessContactPhone)
     ) {
       return { error: "Complete all registered business and contact details." };
     }
@@ -1057,10 +1063,10 @@ export async function vendorSignUpAction(
     seller_type: sellerType,
     first_name: firstName,
     last_name: lastName,
-    legal_full_name: sellerType === "individual" ? personalFirstName.trim() : `${firstName} ${lastName}`,
+    legal_full_name: sellerType === "individual" ? personalFirstName.trim() : accountFromOwner ? ownerFullName : `${firstName} ${lastName}`,
     date_of_birth: sellerType === "individual" ? dateOfBirth : null,
     contact_email: sellerType === "individual" ? personalEmail : email,
-    contact_phone: sellerType === "individual" ? personalPhone : `${phoneCountryCode}${phone}`,
+    contact_phone: sellerType === "individual" || accountFromOwner ? phone : `${phoneCountryCode}${phone}`,
     ...(sellerType === "individual" ? { gender: personalGender } : {}),
     ...(sellerType === "individual" && storeName ? {
       store_name: storeName,

@@ -7,11 +7,46 @@ import "./vendor-business-information.css";
 
 export type VendorBusinessInformation = {
   businessName: string;
+  registrationNumber: string;
   businessCategory: string;
   businessType: string;
   businessDescription: string;
   yearsInBusiness: string;
 };
+
+const businessRegistrationSteps = [
+  "Business",
+  "Owner",
+  "Contact",
+  "Address",
+  "Products",
+  "Documents",
+  "Bank",
+  "Password",
+  "Verify",
+];
+
+export function VendorBusinessProgress({ current }: { current: number }) {
+  const step = businessRegistrationSteps[current - 1];
+
+  if (!step) throw new Error("Business registration progress step is out of range.");
+
+  return (
+    <div
+      aria-label={`${step}, step ${current} of ${businessRegistrationSteps.length}`}
+      aria-valuemax={businessRegistrationSteps.length}
+      aria-valuemin={1}
+      aria-valuenow={current}
+      className="vendor-business-progress"
+      role="progressbar"
+    >
+      <div><span>STEP {current} OF {businessRegistrationSteps.length}</span><strong>{step}</strong></div>
+      <span aria-hidden="true" className="vendor-business-progress-track">
+        <span style={{ width: `${(current / businessRegistrationSteps.length) * 100}%` }} />
+      </span>
+    </div>
+  );
+}
 
 interface VendorBusinessInformationProps {
   value: VendorBusinessInformation;
@@ -37,6 +72,7 @@ export function VendorBusinessInformationForm({
       </button>
       <div className="vendor-business-content">
         <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
+        <VendorBusinessProgress current={1} />
         <Image alt="" className="vendor-business-hero" height={410} src="/baggie.svg" width={800} priority />
         <h1 className="vendor-business-title" id="signup-title">Business <span>Information</span></h1>
         <p className="vendor-business-subtitle">Tell us about your business to get started<br /> as a vendor.</p>
@@ -63,6 +99,13 @@ export function VendorBusinessInformationForm({
             <div className="vendor-business-input">
               <Store aria-hidden="true" />
               <input autoComplete="organization" id="business-info-name" maxLength={200} name="businessName" onChange={(event) => { event.currentTarget.setCustomValidity(""); update("businessName", event.target.value); }} placeholder="Enter your business name" required value={value.businessName} />
+            </div>
+          </div>
+          <div className="vendor-business-field">
+            <label htmlFor="business-info-registration-number">Business Registration Number <span>*</span></label>
+            <div className="vendor-business-input">
+              <FileText aria-hidden="true" />
+              <input autoComplete="off" id="business-info-registration-number" maxLength={100} onChange={(event) => update("registrationNumber", event.target.value)} placeholder="Enter your registration number" required value={value.registrationNumber} />
             </div>
           </div>
           <div className="vendor-business-field">

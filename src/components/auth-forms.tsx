@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
 import {
   ArrowRight,
   ArrowLeft,
@@ -32,7 +32,7 @@ import { VendorIndividualPersonalInformationForm, type VendorIndividualPersonalI
 import { VendorStoreMediaForm, type VendorStoreMedia } from "@/components/vendor-store-media";
 import { VendorStoreCategoryForm, type VendorStoreCategory } from "@/components/vendor-store-category";
 import { VendorStoreBankForm, type VendorPayoutDetails } from "@/components/vendor-store-bank";
-import { VendorBusinessInformationForm, type VendorBusinessInformation } from "@/components/vendor-business-information";
+import { VendorBusinessInformationForm, VendorBusinessProgress, type VendorBusinessInformation } from "@/components/vendor-business-information";
 import { VendorOwnerInformationForm, type VendorOwnerInformation } from "@/components/vendor-owner-information";
 import { VendorBusinessContactForm, type VendorBusinessContact } from "@/components/vendor-business-contact";
 import { VendorBusinessAddressForm, type VendorBusinessAddress } from "@/components/vendor-business-address";
@@ -381,6 +381,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
   const [storeCategorySkipped, setStoreCategorySkipped] = useState(true);
   const [vendorBusinessInformation, setVendorBusinessInformation] = useState<VendorBusinessInformation>({
     businessName: "",
+    registrationNumber: "",
     businessCategory: "",
     businessType: "",
     businessDescription: "",
@@ -394,11 +395,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
     phone: "",
   });
   const [vendorBusinessContact, setVendorBusinessContact] = useState<VendorBusinessContact>({
-    phone: "",
-    alternativePhone: "",
-    email: "",
-    website: "",
-    preferredMethod: "phone",
+    phone: "", alternativePhone: "", email: "", website: "", preferredMethod: "phone",
   });
   const [vendorBusinessAddress, setVendorBusinessAddress] = useState<VendorBusinessAddress>({
     street: "", city: "", state: "", country: "", postalCode: "", latitude: "", longitude: "",
@@ -469,6 +466,54 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       phone: current.phone || `${phoneCountryCode}${phone}`,
     }));
     setStep("sellerDetails");
+  }
+
+  function submitBusinessVendorRegistration() {
+    const formData = new FormData();
+    const fields: Record<string, string> = {
+      accountFromOwner: "1",
+      password: vendorPassword.password,
+      confirmPassword: vendorPassword.confirmPassword,
+      sellerType: "business",
+      businessName: vendorBusinessInformation.businessName,
+      registrationNumber: vendorBusinessInformation.registrationNumber,
+      businessCategory: vendorBusinessInformation.businessCategory,
+      businessProductType: vendorProductType,
+      businessType: vendorBusinessInformation.businessType,
+      businessDescription: vendorBusinessInformation.businessDescription,
+      yearsInBusiness: vendorBusinessInformation.yearsInBusiness,
+      ownerFullName: vendorOwnerInformation.fullName,
+      ownerEmail: vendorOwnerInformation.email,
+      ownerDateOfBirth: vendorOwnerInformation.dateOfBirth,
+      ownerGender: vendorOwnerInformation.gender,
+      ownerPhone: vendorOwnerInformation.phone,
+      businessAddress: vendorBusinessAddress.street,
+      businessCity: vendorBusinessAddress.city,
+      businessState: vendorBusinessAddress.state,
+      businessCountry: vendorBusinessAddress.country,
+      businessPostalCode: vendorBusinessAddress.postalCode,
+      businessLatitude: vendorBusinessAddress.latitude,
+      businessLongitude: vendorBusinessAddress.longitude,
+      businessContactName: vendorOwnerInformation.fullName,
+      businessContactEmail: vendorBusinessContact.email,
+      businessContactPhone: vendorBusinessContact.phone,
+      businessPhone: vendorBusinessContact.phone,
+      businessAlternativePhone: vendorBusinessContact.alternativePhone,
+      businessEmail: vendorBusinessContact.email,
+      businessWebsite: vendorBusinessContact.website,
+      preferredContactMethod: vendorBusinessContact.preferredMethod,
+      bankName: vendorPayoutDetails.bankName,
+      bankAccountNumber: vendorPayoutDetails.accountNumber,
+      bankAccountName: vendorPayoutDetails.accountName,
+    };
+    for (const [name, value] of Object.entries(fields)) formData.set(name, value);
+
+    formData.set("businessDocumentsStep", "1");
+    for (const [name, file] of Object.entries(vendorBusinessDocuments)) {
+      if (file) formData.set(name, file);
+    }
+
+    startTransition(() => vendorAction(formData));
   }
 
   function submitIndividualVendorRegistration(payoutDetails: VendorPayoutDetails) {
@@ -922,11 +967,11 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
             <input type="hidden" name="accountOption" value={selectedOption} />
             <button
               className="signup-back"
-              onClick={() => setStep(isVendorSignup && sellerType === "business" ? "vendorPassword" : isVendorSignup && sellerType === "individual" ? "vendorStoreBank" : options ? "option" : "account")}
+              onClick={() => setStep(isVendorSignup && sellerType === "individual" ? "vendorStoreBank" : options ? "option" : "account")}
               type="button"
             >
               <ChevronLeft aria-hidden="true" size={16} />
-              {isVendorSignup && sellerType === "business" ? "Back to password creation" : isVendorSignup && sellerType === "individual" ? "Back to payout information" : options ? "Change Selection" : "Go Back"}
+              {isVendorSignup && sellerType === "individual" ? "Back to payout information" : options ? "Change Selection" : "Go Back"}
             </button>
             {isMarketplaceRoleSignup && (
               <div className="signup-name-fields">
@@ -986,13 +1031,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
                 </div>
               </div>
             )}
-            {isVendorSignup && sellerType === "business" ? (
-              <>
-                <input name="password" type="hidden" value={vendorPassword.password} />
-                <input name="confirmPassword" type="hidden" value={vendorPassword.confirmPassword} />
-              </>
-            ) : (
-              <>
+            <>
                 <PasswordField
                   autoComplete="new-password"
                   initialValue={vendorCredentials?.password ?? ""}
@@ -1008,8 +1047,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
                   minLength={12}
                   placeholder="Re-enter your password"
                 />
-              </>
-            )}
+            </>
             <FormFeedback state={state} />
             <button
               className={`button auth-submit${isBuyerSignup ? " signup-shopper-submit" : ""}`}
@@ -1149,9 +1187,12 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
         />
       ) : step === "vendorPassword" ? (
         <VendorPasswordForm
+          email={vendorOwnerInformation.email}
+          error={vendorState.error}
           onBack={() => setStep("vendorStoreBank")}
           onChange={setVendorPassword}
-          onContinue={() => setStep("credentials")}
+          onContinue={submitBusinessVendorRegistration}
+          pending={vendorPending}
           value={vendorPassword}
         />
       ) : step === "sellerType" ? (
@@ -1176,12 +1217,6 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
         </div>
       ) : step === "sellerDetails" && vendorCredentials && sellerType ? (
         <form action={(formData) => {
-          if (sellerType === "business") {
-            formData.set("businessDocumentsStep", "1");
-            for (const [name, file] of Object.entries(vendorBusinessDocuments)) {
-              if (file) formData.set(name, file);
-            }
-          }
           if (sellerType === "individual" && !storeMediaSkipped) {
             for (const [name, file] of Object.entries(vendorStoreMedia)) {
               if (file) formData.set(name, file);
@@ -1224,30 +1259,6 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
               <input name="personalPhone" type="hidden" value={vendorPersonalInformation.phone} />
             </>
           )}
-          {sellerType === "business" && (
-            <>
-              <input name="businessCategory" type="hidden" value={vendorBusinessInformation.businessCategory} />
-              <input name="businessProductType" type="hidden" value={vendorProductType} />
-              <input name="businessDescription" type="hidden" value={vendorBusinessInformation.businessDescription} />
-              <input name="yearsInBusiness" type="hidden" value={vendorBusinessInformation.yearsInBusiness} />
-              <input name="ownerFullName" type="hidden" value={vendorOwnerInformation.fullName} />
-              <input name="ownerEmail" type="hidden" value={vendorOwnerInformation.email} />
-              <input name="ownerDateOfBirth" type="hidden" value={vendorOwnerInformation.dateOfBirth} />
-              <input name="ownerGender" type="hidden" value={vendorOwnerInformation.gender} />
-              <input name="ownerPhone" type="hidden" value={vendorOwnerInformation.phone} />
-              <input name="businessPhone" type="hidden" value={vendorBusinessContact.phone} />
-              <input name="businessAlternativePhone" type="hidden" value={vendorBusinessContact.alternativePhone} />
-              <input name="businessEmail" type="hidden" value={vendorBusinessContact.email} />
-              <input name="businessWebsite" type="hidden" value={vendorBusinessContact.website} />
-              <input name="preferredContactMethod" type="hidden" value={vendorBusinessContact.preferredMethod} />
-              <input name="businessCity" type="hidden" value={vendorBusinessAddress.city} />
-              <input name="businessState" type="hidden" value={vendorBusinessAddress.state} />
-              <input name="businessCountry" type="hidden" value={vendorBusinessAddress.country} />
-              <input name="businessPostalCode" type="hidden" value={vendorBusinessAddress.postalCode} />
-              <input name="businessLatitude" type="hidden" value={vendorBusinessAddress.latitude} />
-              <input name="businessLongitude" type="hidden" value={vendorBusinessAddress.longitude} />
-            </>
-          )}
           <button
             className="signup-back"
             onClick={() => setStep("credentials")}
@@ -1256,86 +1267,18 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
             <ChevronLeft aria-hidden="true" size={16} />
             Back to account details
           </button>
-
-          {sellerType === "individual" ? (
-            <>
-              <div className="field">
-                <label htmlFor="identityDocument">National identity verification <span>(if requested)</span></label>
-                <input
-                  accept="application/pdf,image/jpeg,image/png"
-                  id="identityDocument"
-                  name="identityDocument"
-                  type="file"
-                />
-                <small className="vendor-upload-note">
-                  Optional. Upload only if verification is requested. PDF, PNG, or JPEG, up to 4 MB.
-                </small>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="field">
-                <label htmlFor="businessName">Registered business name</label>
-                <input autoComplete="organization" defaultValue={vendorBusinessInformation.businessName} id="businessName" name="businessName" required />
-              </div>
-              <div className="signup-name-fields">
-                <div className="field">
-                  <label htmlFor="registrationNumber">Business registration number</label>
-                  <input id="registrationNumber" name="registrationNumber" required />
-                </div>
-                <div className="field">
-                  <label htmlFor="businessType">Business type</label>
-                  <select defaultValue={vendorBusinessInformation.businessType} id="businessType" name="businessType" required>
-                    <option disabled value="">Select type</option>
-                    <option value="sole_proprietorship">Sole proprietorship</option>
-                    <option value="limited_company">Limited company</option>
-                    <option value="partnership">Partnership</option>
-                    <option value="nonprofit">Non-profit</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-              </div>
-              <div className="field">
-                <label htmlFor="businessAddress">Business address</label>
-                <textarea autoComplete="street-address" id="businessAddress" maxLength={300} name="businessAddress" onChange={(event) => setVendorBusinessAddress({ ...vendorBusinessAddress, street: event.target.value })} required rows={3} value={vendorBusinessAddress.street} />
-              </div>
-              <div className="field">
-                <label htmlFor="businessContactName">Business contact name</label>
-                <input
-                  autoComplete="name"
-                  defaultValue={`${vendorCredentials.firstName} ${vendorCredentials.lastName}`}
-                  id="businessContactName"
-                  name="businessContactName"
-                  required
-                />
-              </div>
-              <div className="signup-name-fields">
-                <div className="field">
-                  <label htmlFor="businessContactEmail">Business contact email</label>
-                  <input
-                    autoComplete="email"
-                    defaultValue={vendorCredentials.email}
-                    id="businessContactEmail"
-                    name="businessContactEmail"
-                    required
-                    type="email"
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="businessContactPhone">Business contact phone</label>
-                  <input
-                    autoComplete="tel"
-                    defaultValue={`${vendorCredentials.phoneCountryCode}${vendorCredentials.phone}`}
-                    id="businessContactPhone"
-                    name="businessContactPhone"
-                    required
-                    type="tel"
-                  />
-                </div>
-              </div>
-              <p className="vendor-upload-note">Business documents were selected in the verification step. Return to that step to change them.</p>
-            </>
-          )}
+          <div className="field">
+            <label htmlFor="identityDocument">National identity verification <span>(if requested)</span></label>
+            <input
+              accept="application/pdf,image/jpeg,image/png"
+              id="identityDocument"
+              name="identityDocument"
+              type="file"
+            />
+            <small className="vendor-upload-note">
+              Optional. Upload only if verification is requested. PDF, PNG, or JPEG, up to 4 MB.
+            </small>
+          </div>
 
           <FormFeedback state={vendorState} />
           <button className="button auth-submit signup-option-continue" disabled={vendorPending} type="submit">
@@ -1459,6 +1402,7 @@ type VerifyAccountFormProps = {
   maskedEmail: string;
   buyerVerification?: boolean;
   individualVendorVerification?: boolean;
+  businessVendorVerification?: boolean;
   needsEmailCode?: boolean;
 };
 
@@ -1466,6 +1410,7 @@ export function VerifyAccountForm({
   maskedEmail,
   buyerVerification = false,
   individualVendorVerification = false,
+  businessVendorVerification = false,
   needsEmailCode = false,
 }: VerifyAccountFormProps) {
   const [verifyState, verifyAction, verifyPending] = useActionState(
@@ -1519,11 +1464,12 @@ export function VerifyAccountForm({
   }
 
   const code = digits.join("");
+  const vendorVerification = individualVendorVerification || businessVendorVerification;
 
   function renderOtpInputs(label: string) {
     return (
       <div
-        className={buyerVerification ? "signup-verify-otp-inputs" : individualVendorVerification ? "vendor-email-otp-inputs" : "verify-otp-inputs"}
+        className={buyerVerification ? "signup-verify-otp-inputs" : vendorVerification ? "vendor-email-otp-inputs" : "verify-otp-inputs"}
         onPaste={handlePaste}
         role="group"
         aria-label={label}
@@ -1532,7 +1478,7 @@ export function VerifyAccountForm({
           <input
             aria-label={`Verification code digit ${index + 1}`}
             autoComplete={index === 0 ? "one-time-code" : "off"}
-            className={buyerVerification ? "signup-verify-otp-digit" : individualVendorVerification ? "vendor-email-otp-digit" : "verify-otp-digit"}
+            className={buyerVerification ? "signup-verify-otp-digit" : vendorVerification ? "vendor-email-otp-digit" : "verify-otp-digit"}
             inputMode="numeric"
             key={index}
             maxLength={1}
@@ -1553,22 +1499,27 @@ export function VerifyAccountForm({
     );
   }
 
-  if (individualVendorVerification) {
+  if (vendorVerification) {
+    const isBusinessVendor = businessVendorVerification;
+
     return (
-      <div className="vendor-business-container vendor-store-container">
+      <div className={`vendor-business-container vendor-store-container${isBusinessVendor ? " vendor-business-verification" : ""}`}>
         <div className="vendor-business-content">
           <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
-          <VendorStoreProgress current={6} />
-          <Image alt="" className="vendor-business-hero" height={410} src="/indemail.svg" width={800} priority />
-          <h1 className="vendor-business-title" id="signup-title">Verify Your <span>Email</span></h1>
-          <p className="vendor-business-subtitle">Enter the 6-digit code sent to<br /><strong>{maskedEmail}</strong></p>
+          {isBusinessVendor ? <VendorBusinessProgress current={9} /> : <VendorStoreProgress current={6} />}
+          {isBusinessVendor ? (
+            <div className="vendor-business-verification-hero" aria-hidden="true">
+              <Image alt="" height={1882} src="/busem.svg" width={868} priority />
+            </div>
+          ) : <Image alt="" className="vendor-business-hero" height={410} src="/indemail.svg" width={800} priority />}
+          <h1 className="vendor-business-title" id="signup-title">{isBusinessVendor ? <>Email <span>Verification</span></> : <>Verify Your <span>Email</span></>}</h1>
+          <p className="vendor-business-subtitle">{isBusinessVendor ? "We’ve sent a 6-digit verification code to your owner email address." : <>Enter the 6-digit code sent to<br /><strong>{maskedEmail}</strong></>}</p>
+          {isBusinessVendor && <p className="vendor-business-verification-email"><Mail aria-hidden="true" size={22} /><strong>{maskedEmail}</strong></p>}
           <form action={verifyAction} className="vendor-business-form vendor-store-form">
             {renderOtpInputs("6-digit verification code")}
             <input name="token" type="hidden" value={code} />
             <FormFeedback state={verifyState} />
-            <button className="vendor-business-next" type="submit" disabled={verifyPending || code.length !== 6}>
-              {verifyPending ? "Verifying..." : "Verify Email"}
-            </button>
+            {!isBusinessVendor && <button className="vendor-business-next" type="submit" disabled={verifyPending || code.length !== 6}>{verifyPending ? "Verifying..." : "Verify Email"}</button>}
           </form>
           <div className="verify-resend">
             <span>Didn&apos;t receive the code?</span>
@@ -1583,6 +1534,12 @@ export function VerifyAccountForm({
             )}
           </div>
           <FormFeedback state={resendState} />
+          {isBusinessVendor && (
+            <form action={verifyAction}>
+              <input name="token" type="hidden" value={code} />
+              <button className="vendor-business-next" type="submit" disabled={verifyPending || code.length !== 6}>{verifyPending ? "Verifying..." : "Verify Email"}</button>
+            </form>
+          )}
         </div>
       </div>
     );

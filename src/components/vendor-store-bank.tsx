@@ -2,6 +2,7 @@
 
 import { AlertTriangle, ChevronLeft, CreditCard, Landmark, UserRound } from "lucide-react";
 import Image from "next/image";
+import { VendorBusinessProgress } from "./vendor-business-information";
 import { VendorStoreProgress } from "./vendor-store-information";
 import "./vendor-store-information.css";
 
@@ -34,6 +35,7 @@ export function VendorStoreBankForm({
       <div className="vendor-business-content">
         <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
         {sellerType === "individual" && <VendorStoreProgress current={5} />}
+        {sellerType === "business" && <VendorBusinessProgress current={7} />}
         {sellerType === "individual" && <Image alt="" className="vendor-business-hero" height={410} src="/ind5icon.svg" width={800} priority />}
         <h1 className="vendor-business-title vendor-owner-title" id="signup-title">Bank &amp; Payout <span>Information</span></h1>
         <p className="vendor-business-subtitle">Enter test payout details for registration.<br />Withdrawals remain unavailable until approval.</p>

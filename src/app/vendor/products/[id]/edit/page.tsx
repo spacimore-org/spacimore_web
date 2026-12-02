@@ -1,0 +1,90 @@
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { ProductEditForm } from "@/components/vendor-product-forms";
+import { createClient } from "@/lib/supabase/server";
+import "../../vendor-products.css";
+
+export const instant = false;
+
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default async function EditVendorProductPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  if (!uuidPattern.test(id)) notFound();
+
+  const supabase = await createClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError && !isAuthSessionMissingError(authError)) throw authError;
+  if (!auth.user) redirect("/login");
+  if (auth.user.user_metadata.account_role !== "seller") redirect("/dashboard");
+  if (auth.user.user_metadata.account_verified !== true || !auth.user.email_confirmed_at) {
+    redirect("/verify-account");
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("vendor_profiles")
+    .select("verification_status")
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+  if (profileError) throw profileError;
+  if (profile?.verification_status !== "approved") redirect("/vendor/products");
+
+  const [{ data: product, error: productError }, { data: categories, error: categoriesError }] = await Promise.all([
+    supabase
+      .from("products")
+      .select("id, name, description, price_kobo, stock_quantity, category_id, status, review_note, product_images(id, storage_path, position)")
+      .eq("id", id)
+      .eq("vendor_id", auth.user.id)
+      .maybeSingle(),
+    supabase.from("categories").select("id, name, is_active").order("name"),
+  ]);
+  if (productError) throw productError;
+  if (categoriesError) throw categoriesError;
+  if (!product) notFound();
+
+  const canEdit = product.status === "draft" || product.status === "rejected";
+  const images = [...(product.product_images ?? [])]
+    .sort((a, b) => a.position - b.position)
+    .map(({ id: imageId, storage_path }) => ({
+      id: imageId,
+      url: supabase.storage.from("product-images").getPublicUrl(storage_path).data.publicUrl,
+    }));
+
+  return (
+    <main className="vendor-products">
+      <Link href="/vendor/products">← Back to products</Link>
+      <h1>Edit product</h1>
+      {canEdit ? (
+        <>
+          <p className="vendor-products-note">Changes to a submitted product must be reviewed before it can appear in the marketplace.</p>
+          {product.status === "rejected" && product.review_note ? (
+            <p className="vendor-product-error"><strong>Review feedback:</strong> {product.review_note}</p>
+          ) : null}
+          <ProductEditForm
+            categories={(categories ?? [])
+              .filter((category) => category.is_active || category.id === product.category_id)
+              .map(({ id: categoryId, name }) => ({ id: categoryId, name }))}
+            images={images}
+            product={{
+              id: product.id,
+              name: product.name,
+              description: product.description,
+              priceKobo: Number(product.price_kobo),
+              stockQuantity: product.stock_quantity,
+              categoryId: product.category_id,
+            }}
+          />
+        </>
+      ) : (
+        <p className="vendor-products-note" role="status">
+          This product is {product.status} and cannot be edited while it is under review or published. You can edit it again if an administrator rejects it.
+        </p>
+      )}
+    </main>
+  );
+}

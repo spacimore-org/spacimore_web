@@ -1,9 +1,12 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { useActionState } from "react";
 import {
   createProductAction,
   productStatusAction,
+  updateProductAction,
   type VendorProductState,
 } from "@/app/vendor/products/actions";
 
@@ -42,11 +45,75 @@ export function ProductRowActions({ productId, status }: { productId: string; st
   if (status !== "draft" && status !== "rejected") return null;
 
   return (
-    <form action={action} className="vendor-product-row-actions">
-      <input name="productId" type="hidden" value={productId} />
-      <button disabled={pending} name="intent" type="submit" value="submit">Submit</button>
-      <button disabled={pending} name="intent" type="submit" value="delete">Delete</button>
-      {state.error ? <small role="alert">{state.error}</small> : null}
+    <div className="vendor-product-row-actions">
+      <Link href={`/vendor/products/${productId}/edit`}>Edit</Link>
+      <form action={action}>
+        <input name="productId" type="hidden" value={productId} />
+        <button disabled={pending} name="intent" type="submit" value="submit">Submit</button>
+        <button disabled={pending} name="intent" type="submit" value="delete">Delete</button>
+        {state.error ? <small role="alert">{state.error}</small> : null}
+      </form>
+    </div>
+  );
+}
+
+type EditableProduct = {
+  id: string;
+  name: string;
+  description: string | null;
+  priceKobo: number;
+  stockQuantity: number;
+  categoryId: string | null;
+};
+
+type EditableProductImage = { id: string; url: string };
+
+export function ProductEditForm({
+  product,
+  categories,
+  images,
+}: {
+  product: EditableProduct;
+  categories: { id: string; name: string }[];
+  images: EditableProductImage[];
+}) {
+  const [state, action, pending] = useActionState(updateProductAction, initialState);
+
+  return (
+    <form action={action} className="vendor-product-form">
+      <input name="productId" type="hidden" value={product.id} />
+      <label>Product name<input defaultValue={product.name} maxLength={160} name="name" required /></label>
+      <label>Description<textarea defaultValue={product.description ?? ""} maxLength={5000} name="description" rows={4} /></label>
+      <div className="vendor-product-row">
+        <label>Price (₦)<input defaultValue={(product.priceKobo / 100).toFixed(2)} inputMode="decimal" name="price" required /></label>
+        <label>Stock<input defaultValue={product.stockQuantity} inputMode="numeric" name="stock" required /></label>
+        <label>Category
+          <select defaultValue={product.categoryId ?? ""} name="categoryId">
+            <option value="">Uncategorised</option>
+            {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+          </select>
+        </label>
+      </div>
+      {images.length > 0 ? (
+        <fieldset className="vendor-product-existing-images">
+          <legend>Current images — check any to remove</legend>
+          <div>
+            {images.map((image, index) => (
+              <label key={image.id}>
+                <Image alt={`Current product image ${index + 1}`} height={100} src={image.url} unoptimized width={100} />
+                <span><input name="removeImageIds" type="checkbox" value={image.id} /> Remove image</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+      <label>Additional images (up to 3 total; JPG/PNG/WebP, 1.3 MB each)<input accept="image/jpeg,image/png,image/webp" multiple name="images" type="file" /></label>
+      {state.error ? <p className="vendor-product-error" role="alert">{state.error}</p> : null}
+      {state.done ? <p className="vendor-product-done" role="status">{state.done}</p> : null}
+      <div className="vendor-product-actions">
+        <button disabled={pending} name="intent" type="submit" value="draft">Save changes</button>
+        <button className="primary" disabled={pending} name="intent" type="submit" value="submit">Update and submit for review</button>
+      </div>
     </form>
   );
 }

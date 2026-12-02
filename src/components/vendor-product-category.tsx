@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronLeft, Dumbbell, Home, Laptop, LayoutGrid, MoreHorizontal, Shirt, ShoppingCart, Smartphone, Tag, Utensils } from "lucide-react";
 import Image from "next/image";
 import { vendorProductCategories } from "@/lib/vendor-product-categories";
+import { VendorBusinessProgress } from "./vendor-business-information";
 import "./vendor-business-information.css";
 
 interface VendorProductCategoryProps {
@@ -34,6 +35,7 @@ export function VendorProductCategoryForm({ category, productType, onChange, onC
       </button>
       <div className="vendor-business-content">
         <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
+        <VendorBusinessProgress current={5} />
         <Image alt="" className="vendor-business-hero" height={500} src="/cagicon.svg" width={1000} priority />
         <h1 className="vendor-business-title vendor-owner-title" id="signup-title">Business Category &amp; <span>Product Type</span></h1>
         <p className="vendor-business-subtitle">Help us understand what you sell.</p>

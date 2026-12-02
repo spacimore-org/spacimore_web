@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronLeft, Globe, Home, Mail, Map, MapPin } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
+import { VendorBusinessProgress } from "./vendor-business-information";
 import "./vendor-business-information.css";
 
 export type VendorBusinessAddress = {
@@ -46,6 +47,7 @@ export function VendorBusinessAddressForm({ value, onChange, onContinue, onBack 
       </button>
       <div className="vendor-business-content">
         <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
+        <VendorBusinessProgress current={4} />
         <Image alt="" className="vendor-business-hero" height={492} src="/addicon.svg" width={1000} priority />
         <h1 className="vendor-business-title vendor-owner-title" id="signup-title">Business Address <span>Information</span></h1>
         <p className="vendor-business-subtitle">Tell us where your business is located.</p>

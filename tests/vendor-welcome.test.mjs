@@ -38,7 +38,7 @@ test("business welcome keeps its existing content", () => {
   const html = renderToStaticMarkup(React.createElement(exports.VendorWelcome, {
     sellerType: "business", onContinue() {}, onCancel() {},
   }));
-  for (const text of ["grow your business", "Business Information", "Valid ID (BVN or NIN)", "Business Address", "Owner &amp; Contact Details", "Bank Details (test only)", "Email Verification", "/stash.svg"]) {
+  for (const text of ["grow your business", "Business Information", "Valid ID (BVN or NIN)", "Business Address", "Owner Information", "Bank Details (test only)", "Email Verification", "/stash.svg"]) {
     assert.ok(html.includes(text), text);
   }
   assert.ok(!html.includes("Store Logo &amp; Banner"));

@@ -26,6 +26,27 @@ export default async function VerifyAccountPage() {
       </main>
     );
   }
+  if (email && pendingVendorSignup === "business") {
+    return (
+      <main className="login-page signup-page business-verification-page">
+        <section className="login-panel" aria-labelledby="signup-title">
+          <div className="login-content">
+            <VerifyAccountForm businessVendorVerification maskedEmail={maskEmail(email)} />
+          </div>
+        </section>
+        <aside className="login-story" aria-label="A quieter kind of progress">
+          <span className="story-eyebrow">Your Preferred Marketplace</span>
+          <div className="story-copy">
+            <h2>Buy, sell and grow<br />together.</h2>
+          </div>
+          <div className="story-art" aria-hidden="true">
+            <span className="story-orbit story-orbit-one" />
+            <span className="story-orbit story-orbit-two" />
+          </div>
+        </aside>
+      </main>
+    );
+  }
   if (email && isPendingBuyerSignup) {
     return (
       <main className="signup-verification-page">

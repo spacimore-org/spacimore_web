@@ -2,6 +2,7 @@
 
 import { CalendarDays, ChevronDown, ChevronLeft, Mail, Phone, UserRound, VenusAndMars } from "lucide-react";
 import Image from "next/image";
+import { VendorBusinessProgress } from "./vendor-business-information";
 import "./vendor-business-information.css";
 
 export type VendorOwnerInformation = {
@@ -36,6 +37,7 @@ export function VendorOwnerInformationForm({
       </button>
       <div className="vendor-business-content">
         <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
+        <VendorBusinessProgress current={2} />
         <Image alt="" className="vendor-business-hero" height={573} src="/man3.svg" width={1000} priority />
         <h1 className="vendor-business-title vendor-owner-title" id="signup-title">Owner&apos;s Personal <span>Information</span></h1>
         <p className="vendor-business-subtitle">Tell us about the business owner.</p>
@@ -96,7 +98,7 @@ export function VendorOwnerInformationForm({
             <label htmlFor="owner-phone">Phone Number <span>*</span></label>
             <div className="vendor-business-input">
               <Phone aria-hidden="true" />
-              <input autoComplete="tel" id="owner-phone" inputMode="tel" onChange={(event) => update("phone", event.target.value)} pattern="\+?[0-9]{7,15}" placeholder="Enter owner's phone number" required title="Enter 7 to 15 digits, optionally starting with +." type="tel" value={value.phone} />
+              <input autoComplete="tel-national" id="owner-phone" inputMode="numeric" maxLength={11} onChange={(event) => update("phone", event.currentTarget.value.replace(/\D/g, "").slice(0, 11))} pattern="[0-9]{11}" placeholder="07022123232" required title="Enter exactly 11 digits." type="tel" value={value.phone} />
             </div>
           </div>
           <button className="vendor-business-next" type="submit">Continue</button>

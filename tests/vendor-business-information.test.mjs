@@ -140,7 +140,7 @@ function businessForm() {
     confirmPassword: "Password123!", sellerType: "business", businessName: "Sample Shop",
     registrationNumber: "123", businessType: "limited_company", businessAddress: "Example Street",
     businessContactName: "Ada Example", businessContactEmail: "ada@example.test",
-    businessContactPhone: "+2341234567890", businessCategory: "Fashion",
+    businessContactPhone: "07022123232", businessCategory: "Fashion",
     businessDescription: "Locally made fashion.", yearsInBusiness: "3_to_5",
     bankName: "Test Bank", bankAccountNumber: "1234567890", bankAccountName: "Ada Example",
   })) form.set(key, value);
@@ -342,7 +342,7 @@ test("owner information is saved separately from account and business contacts",
   const form = businessForm();
   for (const [key, value] of Object.entries({
     ownerFullName: "Owner Example", ownerEmail: "owner@example.test",
-    ownerDateOfBirth: "1990-04-15", ownerGender: "prefer_not_to_say", ownerPhone: "+2341234567890",
+    ownerDateOfBirth: "1990-04-15", ownerGender: "prefer_not_to_say", ownerPhone: "07022123232",
   })) form.set(key, value);
   const { action, getProfile } = setup();
   await assert.rejects(action({}, form), /redirect:\/verify-account/);
@@ -351,19 +351,72 @@ test("owner information is saved separately from account and business contacts",
   assert.equal(profile.owner_email, "owner@example.test");
   assert.equal(profile.owner_date_of_birth, "1990-04-15");
   assert.equal(profile.owner_gender, "prefer_not_to_say");
-  assert.equal(profile.owner_phone, "+2341234567890");
+  assert.equal(profile.owner_phone, "07022123232");
   assert.equal(profile.business_contact_name, "Ada Example");
+});
+
+test("business wizard uses owner details for signup and preserves business contacts", async () => {
+  const form = businessForm();
+  for (const [key, value] of Object.entries({
+    accountFromOwner: "1",
+    ownerFullName: "Owner Example", ownerEmail: "owner@example.test",
+    ownerDateOfBirth: "1990-04-15", ownerGender: "female", ownerPhone: "07022123232",
+    businessContactName: "Owner Example", businessContactEmail: "shop@example.test",
+    businessContactPhone: "08033445566", businessPhone: "08033445566",
+    businessAlternativePhone: "09012345678", businessEmail: "shop@example.test",
+    businessWebsite: "https://example.test/shop", preferredContactMethod: "whatsapp",
+  })) form.set(key, value);
+  const { action, getProfile, getSignupParameters } = setup();
+  await assert.rejects(action({}, form), /redirect:\/verify-account/);
+  const profile = getProfile();
+  assert.equal(getSignupParameters().email, "owner@example.test");
+  assert.equal(profile.first_name, "Owner");
+  assert.equal(profile.last_name, "Example");
+  assert.equal(profile.legal_full_name, "Owner Example");
+  assert.equal(profile.contact_phone, "07022123232");
+  assert.equal(profile.business_contact_email, "shop@example.test");
+  assert.equal(profile.business_contact_phone, "08033445566");
+  assert.equal(profile.business_alternative_phone, "09012345678");
+  assert.equal(profile.preferred_contact_method, "whatsapp");
+});
+
+test("business owner account supports a single name without inventing a surname", async () => {
+  const form = businessForm();
+  for (const [key, value] of Object.entries({
+    accountFromOwner: "1", ownerFullName: "Ada", ownerEmail: "owner@example.test",
+    ownerDateOfBirth: "1990-04-15", ownerGender: "female", ownerPhone: "07022123232",
+  })) form.set(key, value);
+  const { action, getProfile } = setup();
+  await assert.rejects(action({}, form), /redirect:\/verify-account/);
+  assert.equal(getProfile().first_name, "Ada");
+  assert.equal(getProfile().last_name, "");
+  assert.equal(getProfile().legal_full_name, "Ada");
+});
+
+test("business owner account rejects missing or invalid owner details", async () => {
+  for (const [field, value] of [["ownerFullName", ""], ["ownerPhone", "123"], ["ownerDateOfBirth", ""]]) {
+    const form = businessForm();
+    for (const [key, entry] of Object.entries({
+      accountFromOwner: "1", ownerFullName: "Owner Example", ownerEmail: "owner@example.test",
+      ownerDateOfBirth: "1990-04-15", ownerGender: "female", ownerPhone: "07022123232",
+    })) form.set(key, entry);
+    form.set(field, value);
+    const { action, getProfile } = setup();
+    assert.match((await action({}, form)).error, /owner's personal information/);
+    assert.equal(getProfile(), undefined);
+  }
 });
 
 test("invalid or partial owner information is rejected", async () => {
   const valid = {
     ownerFullName: "Owner Example", ownerEmail: "owner@example.test",
-    ownerDateOfBirth: "1990-04-15", ownerGender: "female", ownerPhone: "+2341234567890",
+    ownerDateOfBirth: "1990-04-15", ownerGender: "female", ownerPhone: "07022123232",
   };
   for (const [field, value] of [
     ["ownerFullName", "  "], ["ownerEmail", "invalid"],
     ["ownerDateOfBirth", "2100-01-01"], ["ownerDateOfBirth", "2024-02-30"],
-    ["ownerGender", "invalid"], ["ownerPhone", "123"],
+    ["ownerGender", "invalid"], ["ownerPhone", "123"], ["ownerPhone", "+2341234567"],
+    ["ownerPhone", "070221232321"],
   ]) {
     const form = businessForm();
     for (const [key, entry] of Object.entries(valid)) form.set(key, entry);
@@ -377,24 +430,42 @@ test("invalid or partial owner information is rejected", async () => {
 test("business contact information is saved separately from contact-person information", async () => {
   const form = businessForm();
   for (const [key, value] of Object.entries({
-    businessPhone: "+2341234567890", businessAlternativePhone: "+2349876543210",
+    businessPhone: "07022123232", businessAlternativePhone: "08033445566",
     businessEmail: "shop@example.test", businessWebsite: "https://example.test/shop",
     preferredContactMethod: "whatsapp",
   })) form.set(key, value);
   const { action, getProfile } = setup();
   await assert.rejects(action({}, form), /redirect:\/verify-account/);
   const profile = getProfile();
-  assert.equal(profile.business_phone, "+2341234567890");
-  assert.equal(profile.business_alternative_phone, "+2349876543210");
+  assert.equal(profile.business_phone, "07022123232");
+  assert.equal(profile.business_alternative_phone, "08033445566");
   assert.equal(profile.business_email, "shop@example.test");
   assert.equal(profile.business_website, "https://example.test/shop");
   assert.equal(profile.preferred_contact_method, "whatsapp");
   assert.equal(profile.business_contact_email, "ada@example.test");
 });
 
+test("business profile contact details fall back to the owner when no business-contact step is submitted", async () => {
+  const form = businessForm();
+  for (const field of ["businessContactName", "businessContactEmail", "businessContactPhone"]) form.delete(field);
+  form.set("ownerFullName", "Owner Example");
+  form.set("ownerEmail", "owner@example.test");
+  form.set("ownerDateOfBirth", "1990-04-15");
+  form.set("ownerGender", "female");
+  form.set("ownerPhone", "07022123232");
+
+  const { action, getProfile } = setup();
+  await assert.rejects(action({}, form), /redirect:\/verify-account/);
+
+  const profile = getProfile();
+  assert.equal(profile.business_contact_name, "Owner Example");
+  assert.equal(profile.business_contact_email, "owner@example.test");
+  assert.equal(profile.business_contact_phone, "07022123232");
+});
+
 test("business contact optional fields can be omitted", async () => {
   const form = businessForm();
-  form.set("businessPhone", "1234567890");
+  form.set("businessPhone", "07022123232");
   form.set("businessEmail", "shop@example.test");
   form.set("preferredContactMethod", "phone");
   const { action, getProfile } = setup();
@@ -405,13 +476,14 @@ test("business contact optional fields can be omitted", async () => {
 
 test("invalid or incomplete business contact information is rejected", async () => {
   const valid = {
-    businessPhone: "+2341234567890", businessAlternativePhone: "",
+    businessPhone: "07022123232", businessAlternativePhone: "",
     businessEmail: "shop@example.test", businessWebsite: "",
     preferredContactMethod: "phone",
   };
   for (const [field, value] of [
-    ["businessPhone", ""], ["businessPhone", "123"],
-    ["businessAlternativePhone", "123"], ["businessEmail", "invalid"],
+    ["businessPhone", ""], ["businessPhone", "123"], ["businessPhone", "+2341234567"],
+    ["businessAlternativePhone", "123"], ["businessAlternativePhone", "080334455667"],
+    ["businessEmail", "invalid"],
     ["businessWebsite", "javascript:alert(1)"], ["businessWebsite", "https://user:pass@example.test"],
     ["preferredContactMethod", "invalid"],
   ]) {

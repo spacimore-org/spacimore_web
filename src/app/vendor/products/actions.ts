@@ -2,7 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { detectImageKind, getImageFiles, parseProductForm } from "@/lib/vendor-products";
+import {
+  detectImageKind,
+  getImageFiles,
+  maxProductImages,
+  parseProductForm,
+} from "@/lib/vendor-products";
 
 export type VendorProductState = { error?: string; done?: string; nonce?: number };
 
@@ -14,15 +19,61 @@ async function getApprovedVendor() {
   if (error || !data.user) return { error: "Sign in again to manage your products." as const };
   if (data.user.user_metadata.account_role !== "seller") return { error: "Only vendors can manage products." as const };
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("vendor_profiles")
     .select("verification_status")
     .eq("user_id", data.user.id)
     .maybeSingle();
+  if (profileError) return { error: "We couldn't confirm your vendor approval. Please try again." as const };
   if (profile?.verification_status !== "approved") {
     return { error: "Your vendor account must be approved before you can list products." as const };
   }
   return { supabase, userId: data.user.id };
+}
+
+async function validateProductImages(formData: FormData) {
+  const images = getImageFiles(formData);
+  if ("error" in images) return { error: images.error } as const;
+
+  const imageUploads: { bytes: Uint8Array; kind: NonNullable<ReturnType<typeof detectImageKind>> }[] = [];
+  for (const file of images.files) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const kind = detectImageKind(bytes);
+    if (!kind) return { error: "Images must be JPG, PNG or WebP files." } as const;
+    imageUploads.push({ bytes, kind });
+  }
+  return { imageUploads } as const;
+}
+
+async function uploadProductImages(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  vendorId: string,
+  productId: string,
+  startPosition: number,
+  imageUploads: { bytes: Uint8Array; kind: NonNullable<ReturnType<typeof detectImageKind>> }[],
+) {
+  const errors: string[] = [];
+  for (const [index, { bytes, kind }] of imageUploads.entries()) {
+    const path = `${vendorId}/${productId}/${crypto.randomUUID()}.${kind.extension}`;
+    const { error: uploadError } = await supabase.storage
+      .from("product-images")
+      .upload(path, bytes, { contentType: kind.mime, upsert: false });
+    if (uploadError) {
+      errors.push(uploadError.message);
+      continue;
+    }
+
+    const { error: rowError } = await supabase
+      .from("product_images")
+      .insert({ product_id: productId, storage_path: path, position: startPosition + index });
+    if (rowError) {
+      const { error: cleanupError } = await supabase.storage.from("product-images").remove([path]);
+      errors.push(cleanupError
+        ? `${rowError.message}; image cleanup failed: ${cleanupError.message}`
+        : rowError.message);
+    }
+  }
+  return { errors };
 }
 
 export async function createProductAction(
@@ -31,16 +82,8 @@ export async function createProductAction(
 ): Promise<VendorProductState> {
   const parsed = parseProductForm(formData);
   if ("error" in parsed) return { error: parsed.error };
-  const images = getImageFiles(formData);
-  if ("error" in images) return { error: images.error };
-
-  const imageUploads: { file: File; bytes: Uint8Array; kind: NonNullable<ReturnType<typeof detectImageKind>> }[] = [];
-  for (const file of images.files) {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const kind = detectImageKind(bytes);
-    if (!kind) return { error: "Images must be JPG, PNG or WebP files." };
-    imageUploads.push({ file, bytes, kind });
-  }
+  const validatedImages = await validateProductImages(formData);
+  if ("error" in validatedImages) return { error: validatedImages.error };
 
   const vendor = await getApprovedVendor();
   if ("error" in vendor) return { error: vendor.error };
@@ -58,28 +101,132 @@ export async function createProductAction(
 
   if (error || !created) return { error: "The product could not be saved. Please try again." };
 
-  let failedImages = 0;
-  for (const [position, { bytes, kind }] of imageUploads.entries()) {
-    const path = `${vendor.userId}/${created.id}/${crypto.randomUUID()}.${kind.extension}`;
-    const { error: uploadError } = await vendor.supabase.storage
-      .from("product-images")
-      .upload(path, bytes, { contentType: kind.mime, upsert: false });
-    if (uploadError) { failedImages += 1; continue; }
+  const imageResult = await uploadProductImages(
+    vendor.supabase,
+    vendor.userId,
+    created.id,
+    0,
+    validatedImages.imageUploads,
+  );
 
-    const { error: rowError } = await vendor.supabase
+  revalidatePath("/vendor/products");
+  if (imageResult.errors.length > 0) {
+    return { error: `The product was saved, but ${imageResult.errors.length} image${imageResult.errors.length === 1 ? "" : "s"} could not be uploaded: ${imageResult.errors.join("; ")}` };
+  }
+  return { done: input.submitForReview ? "Submitted for review." : "Saved as a draft.", nonce: Date.now() };
+}
+
+export async function updateProductAction(
+  _previousState: VendorProductState,
+  formData: FormData,
+): Promise<VendorProductState> {
+  const productId = formData.get("productId");
+  if (typeof productId !== "string" || !uuidPattern.test(productId)) {
+    return { error: "This product could not be identified." };
+  }
+
+  const parsed = parseProductForm(formData);
+  if ("error" in parsed) return { error: parsed.error };
+  const validatedImages = await validateProductImages(formData);
+  if ("error" in validatedImages) return { error: validatedImages.error };
+  const requestedRemovalIds = formData.getAll("removeImageIds");
+  const removeImageIds: string[] = [];
+  for (const id of requestedRemovalIds) {
+    if (typeof id !== "string" || !uuidPattern.test(id)) {
+      return { error: "One of the selected product images could not be identified." };
+    }
+    removeImageIds.push(id);
+  }
+  const uniqueRemoveImageIds = [...new Set(removeImageIds)];
+
+  const vendor = await getApprovedVendor();
+  if ("error" in vendor) return { error: vendor.error };
+
+  const { data: product, error: productError } = await vendor.supabase
+    .from("products")
+    .select("id, status")
+    .eq("id", productId)
+    .eq("vendor_id", vendor.userId)
+    .maybeSingle();
+  if (productError) return { error: "The product could not be loaded. Please try again." };
+  if (!product || (product.status !== "draft" && product.status !== "rejected")) {
+    return { error: "Only draft or rejected products can be edited." };
+  }
+
+  const { data: existingImages, error: imagesError } = await vendor.supabase
+    .from("product_images")
+    .select("id, storage_path, position")
+    .eq("product_id", productId);
+  if (imagesError) return { error: "The product images could not be loaded. Please try again." };
+  const imagesToRemove = (existingImages ?? []).filter(({ id }) => uniqueRemoveImageIds.includes(id));
+  if (imagesToRemove.length !== uniqueRemoveImageIds.length) {
+    return { error: "One of the selected images does not belong to this product." };
+  }
+  const remainingImageCount = (existingImages?.length ?? 0) - imagesToRemove.length;
+  if (remainingImageCount + validatedImages.imageUploads.length > maxProductImages) {
+    return { error: `A product can have at most ${maxProductImages} images. Remove an existing image or select fewer new images.` };
+  }
+
+  const { input } = parsed;
+  const { data: updated, error: updateError } = await vendor.supabase
+    .from("products")
+    .update({
+      category_id: input.categoryId,
+      name: input.name,
+      description: input.description,
+      price_kobo: input.priceKobo,
+      stock_quantity: input.stockQuantity,
+      status: input.submitForReview ? "pending" : "draft",
+      review_note: null,
+      reviewed_by: null,
+      reviewed_at: null,
+    })
+    .eq("id", productId)
+    .eq("vendor_id", vendor.userId)
+    .in("status", ["draft", "rejected"])
+    .select("id")
+    .maybeSingle();
+  if (updateError || !updated) {
+    return { error: "The product could not be updated. It may have changed status; refresh and try again." };
+  }
+
+  if (imagesToRemove.length > 0) {
+    const { data: deletedImages, error: deleteRowsError } = await vendor.supabase
       .from("product_images")
-      .insert({ product_id: created.id, storage_path: path, position });
-    if (rowError) {
-      failedImages += 1;
-      await vendor.supabase.storage.from("product-images").remove([path]);
+      .delete()
+      .eq("product_id", productId)
+      .in("id", uniqueRemoveImageIds)
+      .select("id");
+    if (deleteRowsError || deletedImages?.length !== uniqueRemoveImageIds.length) {
+      revalidatePath("/vendor/products");
+      return { error: "Product details were saved, but selected images could not be removed." };
+    }
+    const { error: storageDeleteError } = await vendor.supabase.storage
+      .from("product-images")
+      .remove(imagesToRemove.map(({ storage_path }) => storage_path));
+    if (storageDeleteError) {
+      revalidatePath("/vendor/products");
+      revalidatePath(`/vendor/products/${productId}/edit`);
+      return { error: `The image records were removed, but image cleanup failed: ${storageDeleteError.message}` };
     }
   }
 
+  const imageResult = await uploadProductImages(
+    vendor.supabase,
+    vendor.userId,
+    productId,
+    existingImages?.length ?? 0,
+    validatedImages.imageUploads,
+  );
   revalidatePath("/vendor/products");
-  if (failedImages > 0) {
-    return { error: `The product was saved, but ${failedImages} image${failedImages === 1 ? "" : "s"} could not be uploaded.` };
+  revalidatePath(`/vendor/products/${productId}/edit`);
+  if (imageResult.errors.length > 0) {
+    return { error: `Product details were saved, but ${imageResult.errors.length} image${imageResult.errors.length === 1 ? "" : "s"} could not be uploaded: ${imageResult.errors.join("; ")}` };
   }
-  return { done: input.submitForReview ? "Submitted for review." : "Saved as a draft.", nonce: Date.now() };
+  return {
+    done: input.submitForReview ? "Updated and submitted for review." : "Product updated.",
+    nonce: Date.now(),
+  };
 }
 
 export async function productStatusAction(
@@ -115,5 +262,6 @@ export async function productStatusAction(
   }
 
   revalidatePath("/vendor/products");
+  revalidatePath(`/vendor/products/${productId}/edit`);
   return { done: intent === "submit" ? "Submitted for review." : "Deleted." };
 }
