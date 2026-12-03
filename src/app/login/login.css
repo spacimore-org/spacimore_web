@@ -1835,6 +1835,7 @@
   display: inline-flex;
   gap: 7px;
   grid-column: 2;
+  grid-row: 1;
   justify-content: center;
 }
 
@@ -1963,8 +1964,8 @@
     background: #eee6ff;
     border-radius: 50%;
     grid-column: 1;
+    grid-row: 1;
     height: 40px;
-    justify-self: start;
     left: auto;
     position: static;
     top: auto;
@@ -1979,6 +1980,39 @@
     background: #e4d7ff;
     color: #8e60ff;
   }
+
+  .signup-account-stage .account-options {
+    gap: 14px;
+  }
+
+  .signup-account-stage .account-option {
+    gap: 14px;
+    min-height: 78px;
+    padding: 10px;
+  }
+
+  .signup-account-stage .account-avatar {
+    flex-basis: 48px;
+    height: 48px;
+    width: 48px;
+  }
+
+  .signup-account-stage .account-avatar svg {
+    height: 23px;
+    width: 23px;
+  }
+
+  .signup-account-stage .account-option-copy {
+    max-width: 184px;
+  }
+
+  .signup-account-stage .account-option-title {
+    font-size: 16px;
+  }
+
+  .signup-account-stage .account-option-description {
+    font-size: 12px;
+  }
 }
 
 @media (max-width: 420px) {
@@ -1991,7 +2025,7 @@
   }
 
   .signup-account-stage .account-option {
-    gap: 14px;
+    gap: 11px;
   }
 }
 
