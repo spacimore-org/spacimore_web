@@ -3029,3 +3029,62 @@
     padding-inline: clamp(24px, 11vw, 48px);
   }
 }
+
+@media (max-width: 760px) {
+  .signup-page:has(.signup-shopper-form) .signup-shopper-header {
+    margin-bottom: 18px;
+  }
+
+  .signup-page:has(.signup-shopper-form) .signup-progress {
+    margin-bottom: 18px;
+  }
+
+  .signup-page:has(.signup-shopper-form) .signup-progress li {
+    font-size: 11px;
+    gap: 5px;
+  }
+
+  .signup-page:has(.signup-shopper-form) .signup-progress li::before {
+    top: 16px;
+  }
+
+  .signup-page:has(.signup-shopper-form) .signup-progress-marker {
+    font-size: 13px;
+    height: 34px;
+    width: 34px;
+  }
+
+  .signup-page:has(.signup-shopper-form) .signup-shopper-form,
+  .signup-page:has(.signup-shopper-form) .signup-shopper-step {
+    gap: 12px;
+  }
+
+  .signup-page .login-content .signup-shopper-personal .signup-shopper-title {
+    font-size: clamp(23px, 5vw, 26px);
+  }
+
+  .signup-page .login-content .signup-shopper-personal .signup-shopper-description {
+    font-size: 14px;
+  }
+
+  .signup-page:has(.signup-shopper-form) .signup-shopper-personal .signup-photo-avatar {
+    height: 58px;
+    width: 58px;
+  }
+
+  .signup-page:has(.signup-shopper-form) .signup-shopper-personal .signup-shopper-input {
+    min-height: 40px;
+  }
+
+  .signup-page .signup-shopper-form:has(.signup-shopper-personal:not([hidden])) .signup-shopper-submit {
+    font-size: 20px;
+    height: 43px;
+    margin-top: 8px;
+    min-height: 43px;
+  }
+
+  .signup-page:has(.signup-shopper-form) .login-content > .auth-switch {
+    font-size: 14px;
+    margin-top: 16px;
+  }
+}

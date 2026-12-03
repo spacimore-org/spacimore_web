@@ -1,4 +1,6 @@
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
+import { ArrowLeft } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LiveProductImageForm, ProductForm, ProductRowActions, ProductStockForm } from "@/components/vendor-product-forms";
@@ -50,14 +52,19 @@ export default async function VendorProductsPage() {
   ]);
 
   return (
-    <main className="vendor-products">
-      <Link href={backHref}>← Back</Link>
-      <h1>Products</h1>
-      <p className="vendor-products-note">New products are reviewed by our team before they appear in the marketplace.</p>
+    <main className="vendor-products vendor-add-product">
+      <header className="vendor-add-header">
+        <Link aria-label="Back" className="vendor-add-back" href={backHref}>
+          <ArrowLeft aria-hidden="true" size={22} />
+        </Link>
+        <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-add-logo" height={110} priority src="/header.png" width={344} />
+        <span aria-hidden="true" />
+      </header>
+      <h1>Add New Product</h1>
+      <p className="vendor-add-subtitle">List your product and reach more customers.</p>
 
-      <section aria-labelledby="add-product">
-        <h2 id="add-product">Add a product</h2>
-        <ProductForm categories={categories ?? []} />
+      <section aria-label="Add a product">
+        <ProductForm cancelHref={backHref} categories={categories ?? []} />
       </section>
 
       <section aria-labelledby="your-products">

@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState } from "react";
+import { ChevronDown, FileText, ImagePlus, LayoutGrid, Package, Tag } from "lucide-react";
+import { useActionState, useState } from "react";
 import {
   addLiveProductImageAction,
   createProductAction,
@@ -31,29 +32,113 @@ export function LiveProductImageForm({ productId }: { productId: string }) {
   );
 }
 
-export function ProductForm({ categories }: { categories: { id: string; name: string }[] }) {
+function ImageDropzone() {
+  const [fileNames, setFileNames] = useState<string[]>([]);
+
+  return (
+    <div className="vendor-dropzone">
+      <input
+        accept="image/jpeg,image/png,image/webp"
+        aria-label="Upload product images"
+        multiple
+        name="images"
+        onChange={(event) => setFileNames(Array.from(event.currentTarget.files ?? [], (file) => file.name))}
+        type="file"
+      />
+      <span aria-hidden="true" className="vendor-dropzone-icon"><ImagePlus size={44} strokeWidth={1.8} /></span>
+      <strong>{fileNames.length ? `${fileNames.length} image${fileNames.length === 1 ? "" : "s"} selected` : "Upload Product Images"}</strong>
+      <span className="vendor-dropzone-hint">
+        {fileNames.length ? fileNames.join(", ") : "Tap to upload or choose from gallery"}
+      </span>
+      <small>(Max 3 images, JPG/PNG/WebP, up to 1.3 MB each)</small>
+    </div>
+  );
+}
+
+function DescriptionField() {
+  const [length, setLength] = useState(0);
+
+  return (
+    <div className="vendor-field-control vendor-field-textarea">
+      <FileText aria-hidden="true" size={22} />
+      <textarea
+        id="product-description"
+        maxLength={5000}
+        name="description"
+        onChange={(event) => setLength(event.currentTarget.value.length)}
+        placeholder="Describe your product..."
+        rows={4}
+      />
+      <span className="vendor-char-count">{length}/5000</span>
+    </div>
+  );
+}
+
+export function ProductForm({
+  categories,
+  cancelHref = "/",
+}: {
+  categories: { id: string; name: string }[];
+  cancelHref?: string;
+}) {
   const [state, action, pending] = useActionState(createProductAction, initialState);
 
   return (
-    <form action={action} className="vendor-product-form" key={state.nonce ?? "form"}>
-      <label>Product name<input maxLength={160} name="name" required /></label>
-      <label>Description<textarea maxLength={5000} name="description" rows={4} /></label>
-      <div className="vendor-product-row">
-        <label>Price (₦)<input inputMode="decimal" name="price" placeholder="18500" required /></label>
-        <label>Stock<input inputMode="numeric" name="stock" placeholder="10" required /></label>
-        <label>Category
-          <select defaultValue="" name="categoryId">
-            <option value="">Uncategorised</option>
+    <form action={action} className="vendor-product-form vendor-add-form" key={state.nonce ?? "form"}>
+      <ImageDropzone />
+
+      <div className="vendor-add-field">
+        <label htmlFor="product-name">Product Name <b>*</b></label>
+        <div className="vendor-field-control">
+          <Tag aria-hidden="true" size={22} />
+          <input id="product-name" maxLength={160} name="name" placeholder="Enter product name" required />
+        </div>
+      </div>
+
+      <div className="vendor-add-field">
+        <label htmlFor="product-category">Category</label>
+        <div className="vendor-field-control vendor-field-select">
+          <LayoutGrid aria-hidden="true" size={22} />
+          <select defaultValue="" id="product-category" name="categoryId">
+            <option value="">Select category</option>
             {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
           </select>
-        </label>
+          <ChevronDown aria-hidden="true" className="vendor-select-chevron" size={22} />
+        </div>
       </div>
-      <label>Images (up to 3, JPG/PNG/WebP, 1.3 MB each)<input accept="image/jpeg,image/png,image/webp" multiple name="images" type="file" /></label>
+
+      <div className="vendor-add-row">
+        <div className="vendor-add-field">
+          <label htmlFor="product-price">Price (₦) <b>*</b></label>
+          <div className="vendor-field-control">
+            <span aria-hidden="true" className="vendor-naira">₦</span>
+            <input id="product-price" inputMode="decimal" name="price" placeholder="Enter price" required />
+          </div>
+        </div>
+        <div className="vendor-add-field">
+          <label htmlFor="product-stock">Stock Quantity <b>*</b></label>
+          <div className="vendor-field-control">
+            <Package aria-hidden="true" size={22} />
+            <input id="product-stock" inputMode="numeric" name="stock" placeholder="Enter quantity" required />
+          </div>
+        </div>
+      </div>
+
+      <div className="vendor-add-field">
+        <label htmlFor="product-description">Product Description</label>
+        <DescriptionField />
+      </div>
+
       {state.error ? <p className="vendor-product-error" role="alert">{state.error}</p> : null}
       {state.done ? <p className="vendor-product-done" role="status">{state.done}</p> : null}
-      <div className="vendor-product-actions">
-        <button disabled={pending} name="intent" type="submit" value="draft">Save draft</button>
-        <button className="primary" disabled={pending} name="intent" type="submit" value="submit">Submit for review</button>
+
+      <div className="vendor-add-actions">
+        <button className="vendor-add-submit" disabled={pending} name="intent" type="submit" value="submit">
+          {pending ? "Adding..." : "Add Product"}
+        </button>
+        <button className="vendor-add-secondary" disabled={pending} name="intent" type="submit" value="draft">Save as draft</button>
+        <Link className="vendor-add-secondary" href={cancelHref}>Cancel</Link>
+        <p className="vendor-add-note">New products are reviewed by our team before they appear in the marketplace.</p>
       </div>
     </form>
   );

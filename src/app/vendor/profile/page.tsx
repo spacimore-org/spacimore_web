@@ -1,4 +1,5 @@
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { VendorProfileForm } from "@/components/vendor-profile-form";
@@ -30,11 +31,23 @@ export default async function VendorProfilePage() {
   }
 
   return (
-    <main className="vendor-products">
-      <Link href="/vendor/dashboard">← Back to dashboard</Link>
-      <h1>Store and profile</h1>
-      <p className="vendor-products-note">
-        Verification status: <strong>{profile.verification_status}</strong>. Approval details and submitted documents cannot be changed here.
+    <main className="vendor-products vendor-profile-page">
+      <header className="vendor-profile-intro">
+        <Link aria-label="Back to dashboard" className="vendor-profile-back" href="/vendor/dashboard">
+          <ChevronLeft aria-hidden="true" size={22} strokeWidth={2.5} />
+        </Link>
+        <div className="vendor-profile-heading">
+          <p className="vendor-profile-eyebrow">Store management</p>
+          <h1>Store &amp; profile</h1>
+          <p>Keep your shop details and contact information up to date.</p>
+        </div>
+        <span className={`vendor-profile-status status-${profile.verification_status}`}>
+          <span aria-hidden="true" />
+          {profile.verification_status}
+        </span>
+      </header>
+      <p className="vendor-profile-notice">
+        Your verified information is shown for reference. Approval details and submitted documents cannot be changed here.
       </p>
       <VendorProfileForm profile={profile} />
     </main>

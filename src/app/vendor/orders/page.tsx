@@ -1,4 +1,5 @@
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -24,10 +25,20 @@ export default async function VendorOrdersPage() {
   const orders = summarizeVendorOrders(rows);
 
   return (
-    <main className="vendor-products">
-      <Link href="/vendor/dashboard">← Back to dashboard</Link>
-      <h1>Orders</h1>
-      <p className="vendor-products-note">Orders are limited to items from your store. Customer delivery details are not shown here.</p>
+    <main className="vendor-products vendor-orders-page">
+      <header className="vendor-orders-intro">
+        <div>
+          <Link className="vendor-orders-back" href="/vendor/dashboard">
+            <span aria-hidden="true" className="vendor-orders-back-icon"><ChevronLeft size={20} strokeWidth={2.5} /></span>
+            Back to dashboard
+          </Link>
+          <p className="vendor-orders-eyebrow">Store management</p>
+          <h1>Orders</h1>
+          <p className="vendor-orders-description">Review your sales and track the items customers ordered from your store.</p>
+          <p className="vendor-orders-privacy">Customer delivery details are not shown here.</p>
+        </div>
+        {!error ? <span className="vendor-orders-count">{orders.length} {orders.length === 1 ? "order" : "orders"}</span> : null}
+      </header>
 
       {error ? (
         <p className="vendor-product-error" role="alert">Your orders are not available right now. Please try again later.</p>
@@ -36,30 +47,37 @@ export default async function VendorOrdersPage() {
           <div className="vendor-orders-header">
             <div>Order</div>
             <div>Date</div>
-            <div>Your products</div>
-            <div>Payment / status</div>
+            <div>Products</div>
+            <div>Payment & status</div>
             <div>Your subtotal</div>
           </div>
           {orders.map((order) => (
             <div className="vendor-order-row" key={order.id}>
-              <div>
+              <div className="vendor-order-number" data-label="Order">
                 <Link href={`/vendor/orders/${order.id}`}><strong>{order.id.slice(0, 8)}</strong></Link>
                 <small>{order.itemCount} item{order.itemCount !== 1 ? "s" : ""}</small>
               </div>
-              <div>{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(order.createdAt))}</div>
-              <div>{order.products.map((product) => <span key={product}>{product}</span>)}</div>
-              <div>
+              <div className="vendor-order-date" data-label="Date">
+                {new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(order.createdAt))}
+              </div>
+              <div className="vendor-order-products" data-label="Products">
+                {order.products.map((product) => <span key={product}>{product}</span>)}
+              </div>
+              <div className="vendor-order-payment" data-label="Payment & status">
                 <span className={`vendor-product-status status-${order.paymentStatus}`}>
                   Payment: {order.paymentStatus}
                 </span>
                 <small>Order: {order.status}</small>
               </div>
-              <div className="vendor-order-earnings">{naira.format(order.vendorSubtotalKobo / 100)}</div>
+              <div className="vendor-order-earnings" data-label="Your subtotal">{naira.format(order.vendorSubtotalKobo / 100)}</div>
             </div>
           ))}
         </div>
       ) : (
-        <p className="vendor-products-note">You have no orders yet.</p>
+        <div className="vendor-orders-empty">
+          <strong>No orders yet</strong>
+          <p>When customers order from your store, you’ll find them here.</p>
+        </div>
       )}
     </main>
   );
