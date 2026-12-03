@@ -1,32 +1,49 @@
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowRight, BadgeCheck, BarChart3, ClipboardList, Eye, Headphones,
-  House, LogOut, Package, ShoppingBag, ShoppingCart, Star, Store, Tag, TrendingUp,
+  ArrowRight, BadgeCheck, BarChart3, CircleUserRound, ClipboardList, Eye, Headphones,
+  House, LogOut, Package, ShoppingBag, ShoppingCart, Store, Tag, TrendingUp,
 } from "lucide-react";
 import { signOutAction } from "@/app/actions";
+import type { VendorOrderSummary } from "@/lib/vendor-orders";
 import "./business-vendor-dashboard.css";
 
 type BusinessVendorDashboardProps = {
   businessName: string;
   verificationStatus: "pending" | "approved" | "rejected";
+  metrics?: {
+    totalProducts: number;
+    liveProducts: number;
+    pendingProducts: number;
+    rejectedProducts: number;
+    totalStock: number;
+  };
+  recentOrders?: VendorOrderSummary[];
 };
 
-const metrics = [
-  { label: "Total Sales", icon: ShoppingBag },
-  { label: "Total Orders", icon: ShoppingCart },
-  { label: "Store Views", icon: Eye },
-  { label: "Store Rating", icon: Star },
+const Clock = ({ size = 24, ...props }: { size?: number; [key: string]: unknown }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} {...props}>
+    <circle cx={12} cy={12} r={10} />
+    <polyline points="12 6 12 12 16 14" />
+  </svg>
+);
+
+const metricDefinitions = [
+  { label: "Total Products", icon: Package, key: "totalProducts" as const },
+  { label: "Live Products", icon: Eye, key: "liveProducts" as const },
+  { label: "Pending Review", icon: Clock, key: "pendingProducts" as const },
+  { label: "Rejected Products", icon: Package, key: "rejectedProducts" as const },
+  { label: "Available Stock", icon: ShoppingBag, key: "totalStock" as const },
 ];
 
 const actions: { label: string; icon: typeof Package; href?: string }[] = [
   { label: "Add Products", icon: Package, href: "/vendor/products" },
-  { label: "Manage Orders", icon: ClipboardList },
+  { label: "Manage Orders", icon: ClipboardList, href: "/vendor/orders" },
   { label: "Manage Promotions", icon: Tag },
   { label: "View Analytics", icon: BarChart3 },
 ];
 
-export function BusinessVendorDashboard({ businessName, verificationStatus }: BusinessVendorDashboardProps) {
+export function BusinessVendorDashboard({ businessName, verificationStatus, metrics, recentOrders }: BusinessVendorDashboardProps) {
   return (
     <main className="vendor-dashboard">
       <header className="vendor-dashboard-header">
@@ -42,6 +59,8 @@ export function BusinessVendorDashboard({ businessName, verificationStatus }: Bu
           <span className="vendor-dashboard-side-label">YOUR BUSINESS</span>
           <span aria-current="page" className="vendor-dashboard-side-active"><House aria-hidden="true" size={19} /> Dashboard</span>
           <Link href="/vendor/products"><Package aria-hidden="true" size={19} /> Products</Link>
+          <Link href="/vendor/orders"><ShoppingCart aria-hidden="true" size={19} /> Orders</Link>
+          <Link href="/vendor/profile"><CircleUserRound aria-hidden="true" size={19} /> Store profile</Link>
           <Link href="/"><ShoppingBag aria-hidden="true" size={19} /> Marketplace</Link>
           <Link href="/support"><Headphones aria-hidden="true" size={19} /> Support</Link>
         </aside>
@@ -60,15 +79,19 @@ export function BusinessVendorDashboard({ businessName, verificationStatus }: Bu
           </section>
 
           <section aria-label="Store performance" className="vendor-dashboard-metrics">
-            {metrics.map(({ label, icon: Icon }) => (
+            {metricDefinitions.map(({ label, icon: Icon, key }) => (
               <div className="vendor-dashboard-metric" key={label}>
                 <Icon aria-hidden="true" size={27} />
-                <strong aria-label={`${label} unavailable`}>—</strong>
+                <strong>{metrics?.[key] ?? "—"}</strong>
                 <span>{label}</span>
               </div>
             ))}
           </section>
-          <p className="vendor-dashboard-data-note">Store performance data is not available yet.</p>
+          {metrics && (
+            <p className="vendor-dashboard-data-note">
+              Your store has <strong>{metrics.totalProducts}</strong> product{metrics.totalProducts !== 1 ? "s" : ""} with <strong>{metrics.totalStock}</strong> item{metrics.totalStock !== 1 ? "s" : ""} in stock.
+            </p>
+          )}
 
           <section className="vendor-dashboard-promo">
             <div><h2>Grow Your Store</h2><p>Marketing tools and promotions are coming soon.</p></div>
@@ -87,12 +110,25 @@ export function BusinessVendorDashboard({ businessName, verificationStatus }: Bu
                   <Icon aria-hidden="true" size={28} /><span>{label}</span><small>Coming soon</small>
                 </div>
               ))}
+              <Link className="vendor-dashboard-action" href="/vendor/profile">
+                <CircleUserRound aria-hidden="true" size={28} /><span>Store Profile</span><small>Edit</small>
+              </Link>
             </div>
           </section>
 
           <section aria-labelledby="vendor-recent-orders">
             <div className="vendor-dashboard-section-title"><h2 id="vendor-recent-orders">Recent Orders</h2></div>
-            <div className="vendor-dashboard-orders"><ClipboardList aria-hidden="true" size={27} /><p>Order information is not available yet.</p></div>
+            {recentOrders?.length ? (
+              <div className="vendor-dashboard-orders vendor-dashboard-orders-list">
+                {recentOrders.map((order) => (
+                  <Link href={`/vendor/orders/${order.id}`} key={order.id}>
+                    <strong>Order {order.id.slice(0, 8)}</strong>
+                    <span>{order.itemCount} item{order.itemCount === 1 ? "" : "s"} · {order.paymentStatus} · {order.status}</span>
+                  </Link>
+                ))}
+              </div>
+            ) : <div className="vendor-dashboard-orders"><ClipboardList aria-hidden="true" size={27} /><p>No orders yet.</p></div>}
+            <Link href="/vendor/orders">View all orders <ArrowRight aria-hidden="true" size={16} /></Link>
           </section>
 
           <section className="vendor-dashboard-support">
@@ -105,6 +141,7 @@ export function BusinessVendorDashboard({ businessName, verificationStatus }: Bu
       <nav aria-label="Vendor navigation" className="vendor-dashboard-mobile-nav">
         <span aria-current="page"><House aria-hidden="true" size={20} /> Dashboard</span>
         <Link href="/"><ShoppingBag aria-hidden="true" size={20} /> Marketplace</Link>
+        <Link href="/vendor/profile"><CircleUserRound aria-hidden="true" size={20} /> Profile</Link>
         <Link href="/support"><Headphones aria-hidden="true" size={20} /> Support</Link>
       </nav>
     </main>

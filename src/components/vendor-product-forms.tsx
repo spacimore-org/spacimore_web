@@ -4,13 +4,32 @@ import Image from "next/image";
 import Link from "next/link";
 import { useActionState } from "react";
 import {
+  addLiveProductImageAction,
   createProductAction,
   productStatusAction,
+  updateProductStockAction,
   updateProductAction,
   type VendorProductState,
 } from "@/app/vendor/products/actions";
 
 const initialState: VendorProductState = {};
+
+export function LiveProductImageForm({ productId }: { productId: string }) {
+  const [state, action, pending] = useActionState(addLiveProductImageAction, initialState);
+
+  return (
+    <form action={action} className="vendor-live-image-form">
+      <input name="productId" type="hidden" value={productId} />
+      <label>
+        Add image
+        <input accept="image/jpeg,image/png,image/webp" name="images" required type="file" />
+      </label>
+      <button disabled={pending} type="submit">{pending ? "Uploading…" : "Upload image"}</button>
+      {state.error ? <small role="alert">{state.error}</small> : null}
+      {state.done ? <small role="status">{state.done}</small> : null}
+    </form>
+  );
+}
 
 export function ProductForm({ categories }: { categories: { id: string; name: string }[] }) {
   const [state, action, pending] = useActionState(createProductAction, initialState);
@@ -54,6 +73,23 @@ export function ProductRowActions({ productId, status }: { productId: string; st
         {state.error ? <small role="alert">{state.error}</small> : null}
       </form>
     </div>
+  );
+}
+
+export function ProductStockForm({ productId, stock }: { productId: string; stock: number }) {
+  const [state, action, pending] = useActionState(updateProductStockAction, initialState);
+
+  return (
+    <form action={action} className="vendor-stock-form">
+      <input name="productId" type="hidden" value={productId} />
+      <label>
+        Stock
+        <input aria-label="Stock quantity" defaultValue={stock} inputMode="numeric" max="999999" min="0" name="stock" required type="number" />
+      </label>
+      <button disabled={pending} type="submit">{pending ? "Saving…" : "Update stock"}</button>
+      {state.error ? <small role="alert">{state.error}</small> : null}
+      {state.done ? <small role="status">{state.done}</small> : null}
+    </form>
   );
 }
 

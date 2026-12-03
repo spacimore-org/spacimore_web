@@ -1,7 +1,7 @@
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ProductForm, ProductRowActions } from "@/components/vendor-product-forms";
+import { LiveProductImageForm, ProductForm, ProductRowActions, ProductStockForm } from "@/components/vendor-product-forms";
 import { createClient } from "@/lib/supabase/server";
 import "./vendor-products.css";
 
@@ -79,6 +79,10 @@ export default async function VendorProductsPage() {
                   {product.status === "rejected" && product.review_note ? <small>Reason: {product.review_note}</small> : null}
                 </div>
                 <span className={`vendor-product-status status-${product.status}`}>{product.status === "pending" ? "In review" : product.status}</span>
+                {product.status !== "archived" ? <ProductStockForm productId={product.id} stock={product.stock_quantity} /> : null}
+                {product.status === "live" && (product.product_images?.length ?? 0) < 3
+                  ? <LiveProductImageForm productId={product.id} />
+                  : null}
                 <ProductRowActions productId={product.id} status={product.status} />
               </li>
               );

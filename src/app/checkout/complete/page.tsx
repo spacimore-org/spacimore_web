@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyPaystackTransaction } from "@/lib/payments/paystack";
 import { CheckoutResultActions } from "./result-actions";
 import "../../marketplace.css";
@@ -68,7 +69,8 @@ export default async function CheckoutCompletePage({
     try {
       const transaction = await verifyPaystackTransaction(reference);
       if (transaction.status === "success") {
-        const { data: confirmation, error: confirmationError } = await supabase.rpc("confirm_paystack_payment", {
+        const admin = createAdminClient();
+        const { data: confirmation, error: confirmationError } = await admin.rpc("confirm_paystack_payment", {
           p_reference: reference,
           p_amount_kobo: transaction.amount,
           p_currency: transaction.currency,

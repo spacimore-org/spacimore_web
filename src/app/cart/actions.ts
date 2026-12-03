@@ -1,6 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { initializePaystackTransaction, PaystackApiError } from "@/lib/payments/paystack";
 
@@ -30,7 +31,7 @@ export async function startCheckoutAction(
 ): Promise<CheckoutState> {
   const supabase = await createClient();
   const { data: authData, error: authError } = await supabase.auth.getUser();
-  if (authError) throw authError;
+  if (authError && !isAuthSessionMissingError(authError)) throw authError;
   const user = authData.user;
 
   if (

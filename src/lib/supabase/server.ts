@@ -13,9 +13,13 @@ export async function createClient() {
         return cookieStore.getAll();
       },
       setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value, options }) => {
-          cookieStore.set(name, value, authCookieOptions(options, cookieStore.get(sessionOnlyCookie)?.value === "true"));
-        });
+        try {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            cookieStore.set(name, value, authCookieOptions(options, cookieStore.get(sessionOnlyCookie)?.value === "true"));
+          });
+        } catch {
+          // Server Components cannot write cookies; session refresh is handled by actions and route handlers.
+        }
       },
     },
   });

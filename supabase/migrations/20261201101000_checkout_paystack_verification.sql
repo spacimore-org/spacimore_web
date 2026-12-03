@@ -170,8 +170,8 @@ begin
   if not found then
     raise exception 'order not found' using errcode = 'P0002';
   end if;
-  if auth.role() <> 'service_role' and auth.uid() is distinct from v_order.buyer_id then
-    raise exception 'not authorized' using errcode = '42501';
+  if auth.role() is distinct from 'service_role' then
+    raise exception 'verified payment confirmation is restricted to the server' using errcode = '42501';
   end if;
   if v_order.total_kobo <> p_amount_kobo or v_order.currency <> p_currency then
     raise exception 'verified payment amount does not match order' using errcode = '22023';
@@ -267,7 +267,7 @@ revoke all on function public.create_checkout_order(jsonb, jsonb, text) from pub
 grant execute on function public.create_checkout_order(jsonb, jsonb, text) to authenticated;
 
 revoke all on function public.confirm_paystack_payment(text, bigint, text) from public, anon, authenticated;
-grant execute on function public.confirm_paystack_payment(text, bigint, text) to authenticated, service_role;
+grant execute on function public.confirm_paystack_payment(text, bigint, text) to service_role;
 
 revoke all on function public.fail_checkout_payment(text, text) from public, anon, authenticated;
 grant execute on function public.fail_checkout_payment(text, text) to authenticated, service_role;

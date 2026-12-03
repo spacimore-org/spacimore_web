@@ -116,6 +116,58 @@ export async function createProductAction(
   return { done: input.submitForReview ? "Submitted for review." : "Saved as a draft.", nonce: Date.now() };
 }
 
+export async function addLiveProductImageAction(
+  _previousState: VendorProductState,
+  formData: FormData,
+): Promise<VendorProductState> {
+  const productId = formData.get("productId");
+  if (typeof productId !== "string" || !uuidPattern.test(productId)) {
+    return { error: "This product could not be identified." };
+  }
+
+  const images = getImageFiles(formData);
+  if ("error" in images) return { error: images.error };
+  if (images.files.length !== 1) return { error: "Choose one image to add." };
+
+  const vendor = await getApprovedVendor();
+  if ("error" in vendor) return { error: vendor.error };
+
+  const { data: product, error: productError } = await vendor.supabase
+    .from("products")
+    .select("id, status")
+    .eq("id", productId)
+    .eq("vendor_id", vendor.userId)
+    .maybeSingle();
+  if (productError) return { error: "The product could not be loaded. Please try again." };
+  if (!product || product.status !== "live") {
+    return { error: "Images can only be added to your live products." };
+  }
+
+  const { data: existingImages, error: imagesError } = await vendor.supabase
+    .from("product_images")
+    .select("position")
+    .eq("product_id", productId);
+  if (imagesError) return { error: "The product images could not be loaded. Please try again." };
+  if ((existingImages?.length ?? 0) >= maxProductImages) {
+    return { error: `A product can have at most ${maxProductImages} images.` };
+  }
+
+  const bytes = new Uint8Array(await images.files[0].arrayBuffer());
+  const kind = detectImageKind(bytes);
+  if (!kind) return { error: "Images must be JPG, PNG or WebP files." };
+
+  const result = await uploadProductImages(vendor.supabase, vendor.userId, productId, existingImages?.length ?? 0, [
+    { bytes, kind },
+  ]);
+  if (result.errors.length > 0) {
+    return { error: `The image could not be added: ${result.errors.join("; ")}` };
+  }
+
+  revalidatePath("/vendor/products");
+  revalidatePath(`/products/${productId}`);
+  return { done: "Product image added.", nonce: Date.now() };
+}
+
 export async function updateProductAction(
   _previousState: VendorProductState,
   formData: FormData,
@@ -264,4 +316,37 @@ export async function productStatusAction(
   revalidatePath("/vendor/products");
   revalidatePath(`/vendor/products/${productId}/edit`);
   return { done: intent === "submit" ? "Submitted for review." : "Deleted." };
+}
+
+export async function updateProductStockAction(
+  _previousState: VendorProductState,
+  formData: FormData,
+): Promise<VendorProductState> {
+  const productId = formData.get("productId");
+  const stockText = String(formData.get("stock") ?? "").trim();
+
+  if (typeof productId !== "string" || !uuidPattern.test(productId)) {
+    return { error: "This product could not be identified." };
+  }
+  if (!/^\d{1,6}$/.test(stockText)) {
+    return { error: "Enter the stock quantity as a whole number." };
+  }
+
+  const vendor = await getApprovedVendor();
+  if ("error" in vendor) return { error: vendor.error };
+
+  const stock = Number(stockText);
+  const { error } = await vendor.supabase.rpc("update_vendor_product_stock", {
+    p_product_id: productId,
+    p_stock_quantity: stock,
+  });
+
+  if (error) {
+    console.error("Unable to update vendor product stock.", error);
+    return { error: "The stock could not be updated. Please try again." };
+  }
+
+  revalidatePath("/vendor/products");
+  revalidatePath(`/vendor/products/${productId}/edit`);
+  return { done: "Stock updated." };
 }
