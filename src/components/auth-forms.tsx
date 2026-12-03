@@ -234,7 +234,7 @@ export function SignInForm({ callbackError = false }: { callbackError?: boolean 
           type="button"
         >
           <Store aria-hidden="true" size={19} />
-          Vendor Login
+          Vendor
         </button>
         <button
           aria-pressed={loginRole === "buyer"}
@@ -243,7 +243,7 @@ export function SignInForm({ callbackError = false }: { callbackError?: boolean 
           type="button"
         >
           <UserRound aria-hidden="true" size={19} />
-          Customer Login
+          Customer
         </button>
       </div>
 
