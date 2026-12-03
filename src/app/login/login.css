@@ -466,7 +466,7 @@
   font-weight: 750;
   letter-spacing: -1.2px;
   line-height: 1.05;
-  margin: 0 0 10px;
+  margin: 0 0 150px;
   text-align: center;
 }
 
@@ -1035,7 +1035,7 @@
 
   .signup-page .login-content h1.signup-marketplace-option-heading {
     font-size: clamp(25.2px, 6.75vw, 28.8px);
-    margin-bottom: 7px;
+    margin-bottom: 150px;
   }
 
   .signup-page .login-content .signup-marketplace-option-description {
@@ -2043,8 +2043,9 @@
 .signin-marketplace-logo {
   display: block;
   height: auto;
-  margin: 0 auto 28px;
-  width: 210px;
+  margin: 0 auto;
+  transform: translateY(-100px);
+  width: 105px;
 }
 
 .sign-in-page .login-content {
@@ -2062,8 +2063,8 @@
 .sign-in-page .login-content h1 {
   color: #171717;
   font-family: var(--font-geist-sans), sans-serif;
-  font-size: 30px;
-  font-weight: 750;
+  font-size: 33.6px;
+  font-weight: 800;
   letter-spacing: -0.8px;
   margin: 0 0 4px;
   text-align: center;
@@ -2267,7 +2268,7 @@
 .signin-social-options {
   display: grid;
   gap: 10px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .signin-social-button {
@@ -2278,12 +2279,12 @@
   color: #111;
   cursor: pointer;
   display: flex;
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 650;
-  gap: 5px;
-  height: 46px;
+  gap: 7px;
+  height: 62px;
   justify-content: center;
-  padding: 0 5px;
+  padding: 0 7px;
 }
 
 .signin-social-button:hover {
@@ -2292,13 +2293,13 @@
 }
 
 .signin-provider-google {
-  height: 22px;
-  width: 22px;
+  height: 30px;
+  width: 30px;
 }
 
 .signin-provider-apple {
-  height: 21px;
-  width: 19px;
+  height: 28px;
+  width: 26px;
 }
 
 .signin-phone-input {
@@ -2344,7 +2345,7 @@
 
 .sign-in-page .auth-switch {
   color: #171717;
-  font-size: 14px;
+  font-size: 11.9px;
   margin: 0;
   text-align: center;
 }
@@ -2545,7 +2546,8 @@
   }
 
   .signin-marketplace-logo {
-    width: 210px;
+    transform: translateY(-70px);
+    width: 105px;
   }
 
   .sign-in-page .login-content {
@@ -2560,7 +2562,7 @@
   }
 
   .sign-in-page .login-content h1 {
-    font-size: 30px;
+    font-size: 33.6px;
   }
 
   .sign-in-page .login-content .login-description {
@@ -2592,11 +2594,11 @@
   }
 
   .signin-social-button {
-    height: 46px;
+    height: 62px;
   }
 
   .sign-in-page .auth-switch {
-    font-size: 14px;
+    font-size: 11.9px;
     margin-top: 18px;
   }
 }

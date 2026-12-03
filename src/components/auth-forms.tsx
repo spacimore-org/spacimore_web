@@ -225,6 +225,7 @@ export function SignInForm({ callbackError = false }: { callbackError?: boolean 
         That confirmation link is invalid or has expired. Please try again.
       </p>
     )}
+    <br></br>
     <div className="signin-form-wrap">
       <div aria-label="Choose account type" className="signin-method-toggle" role="group">
         <button
@@ -293,6 +294,7 @@ export function SignInForm({ callbackError = false }: { callbackError?: boolean 
               </label>
               <Link href="/forgot-password">Forgot Password?</Link>
             </div>
+            <br></br>
             <FormFeedback state={emailState} />
             <button className="button auth-submit" type="submit" disabled={emailPending}>
               {emailPending ? "Signing in..." : "Login in"}
@@ -1358,8 +1360,8 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
                         <span className="account-option-title">
                           {step === "option" && selectedAccount === "customer"
                             ? value === "buyer"
-                              ? "Register as Customer"
-                              : "Register as Vendor"
+                              ? "Register As A Customer"
+                              : "Register As A Vendor"
                             : label}
                         </span>
                         <span className="account-option-description">
