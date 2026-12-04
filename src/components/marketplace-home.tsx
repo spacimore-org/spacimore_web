@@ -20,6 +20,7 @@ import {
   Search,
   ShoppingCart,
   Star,
+  Store,
   UserRound,
   X,
   Warehouse,
@@ -520,7 +521,10 @@ export function MarketplaceHome({
         <section className="market-hero-layout" aria-label="Featured offers">
           <div className="market-promo">
             <div className="promo-copy">
-              <span className="promo-kicker">One Marketplace, Every Opportunity</span>
+              <div className="promo-kicker">
+                <span className="promo-kicker-icon" aria-hidden="true"><Store size={14} /></span>
+                <span>One Marketplace, Every Opportunity</span>
+              </div>
               <h1>Buy, sell and grow<br /><span>together.</span></h1>
               <h3>Discover trusted products and services, store goods nearby, and earn from every connection you make</h3>
               <form
