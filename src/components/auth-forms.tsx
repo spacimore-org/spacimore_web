@@ -858,7 +858,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
               </fieldset>
 
               <fieldset
-                className="signup-shopper-step"
+                className="signup-shopper-step signup-shopper-contact"
                 hidden={buyerSignupStage !== 2}
                 ref={contactInfoRef}
               >

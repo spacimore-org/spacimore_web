@@ -1671,8 +1671,16 @@
     height: 52px;
   }
 
-  .signup-page .signup-phone-fields select {
+  .signup-page .signup-phone-fields select,
+  .signup-page .signup-phone-fields input {
     height: 52px;
+    min-height: 52px;
+  }
+
+  .signup-page .signup-shopper-contact .signup-shopper-description {
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
   }
 }
 
@@ -3086,5 +3094,18 @@
   .signup-page:has(.signup-shopper-form) .login-content > .auth-switch {
     font-size: 14px;
     margin-top: 16px;
+  }
+}
+
+.signup-page:has(.signup-shopper-form) .login-copyright {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .signup-page .login-content .signup-shopper-contact .signup-shopper-description {
+    margin-left: 0;
+    margin-right: 0;
+    text-align: center;
+    width: 100%;
   }
 }

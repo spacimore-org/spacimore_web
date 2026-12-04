@@ -14,6 +14,7 @@ import {
   Gift,
   Heart,
   House,
+  LayoutGrid,
   Menu,
   MapPin,
   Search,
@@ -518,13 +519,10 @@ export function MarketplaceHome({
       <main className="market-container market-main">
         <section className="market-hero-layout" aria-label="Featured offers">
           <div className="market-promo">
-            <div className="promo-image" role="img" aria-label="Solar panels in a green landscape" />
             <div className="promo-copy">
               <span className="promo-kicker">One Marketplace, Every Opportunity</span>
               <h1>Buy, sell and grow<br /><span>together.</span></h1>
               <h3>Discover trusted products and services, store goods nearby, and earn from every connection you make</h3>
-              
-              {/* <p>T&amp;Cs Apply</p> */}
               <form
                 className="promo-search"
                 onSubmit={(event) => {
@@ -548,7 +546,15 @@ export function MarketplaceHome({
                 <li><Gift aria-hidden="true" size={17} />Rewards on every order</li>
               </ul>
             </div>
-           
+            <div className="promo-image">
+              <Image
+                alt="A market shopper holding shopping bags"
+                fill
+                priority
+                sizes="(max-width: 1020px) 100vw, 48vw"
+                src="/market.svg"
+              />
+            </div>
           </div>
         </section>
 
@@ -695,9 +701,10 @@ export function MarketplaceHome({
       </footer>
 
       <nav className="mobile-market-nav" aria-label="Mobile navigation">
-        <a className="mobile-nav-active" href="#"><House aria-hidden="true" size={19} />Home</a>
-        <button onClick={() => setShowSearch(true)} type="button"><Search aria-hidden="true" size={19} />Search</button>
-        <a href="#popular"><Heart aria-hidden="true" size={19} />Discover</a>
+        <Link className="mobile-nav-active" href="/"><House aria-hidden="true" size={19} />Home</Link>
+        <a href="#popular"><LayoutGrid aria-hidden="true" size={19} />Categories</a>
+        <Link href="/cart"><ShoppingCart aria-hidden="true" size={19} />Cart</Link>
+        <Link href="/dashboard/account/wishlist"><Heart aria-hidden="true" size={19} />Wishlist</Link>
         <Link href={signedInUser ? signedInUser.dashboardHref ?? "/dashboard" : "/login"}><UserRound aria-hidden="true" size={19} />Account</Link>
       </nav>
     </div>
