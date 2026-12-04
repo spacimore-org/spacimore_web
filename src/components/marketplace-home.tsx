@@ -11,10 +11,15 @@ import {
   BriefcaseBusiness,
   ChartNoAxesColumnIncreasing,
   ChevronRight,
+  Coins,
   Gift,
+  HardHat,
   Heart,
-  House,
-  LayoutGrid,
+  Link2,
+  Camera,
+  MessageCircle,
+  Play,
+  Music2,
   Menu,
   MapPin,
   Search,
@@ -22,6 +27,7 @@ import {
   Star,
   Store,
   UserRound,
+  UsersRound,
   X,
   Warehouse,
 } from "lucide-react";
@@ -66,6 +72,81 @@ const serviceListings = [
 
 const searchableProducts = [nearbyProducts[0], ...marketplaceProducts];
 const popularSearches = ["Groceries", "Fashion", "Electronics", "Storage", "Plumbing"];
+
+const heroSlides = [
+  {
+    kicker: "One Marketplace, Every Opportunity",
+    title: <>Buy, sell and grow<br /><span className="together-underline">together.</span></>,
+    description: "Discover trusted products and services, store goods nearby, and earn from every connection you make",
+    primary: "Shop Now",
+    secondary: "Be a Vendor",
+    primaryHref: "#popular",
+    secondaryHref: "/signup",
+    image: "/store.svg",
+    alt: "People shopping in a busy store",
+    KickerIcon: Store,
+  },
+  {
+    kicker: "Local Skills, Trusted Professionals",
+    title: <>Book a service<br /><span>near you.</span></>,
+    description: "Find reliable artisans for repairs, installations and everyday jobs, or offer the skills you already have",
+    primary: "Book a Service",
+    secondary: "Be an Artisan",
+    primaryHref: "#services",
+    secondaryHref: "/signup",
+    image: "/artisan.svg",
+    alt: "An artisan working on a service",
+    KickerIcon: HardHat,
+  },
+  {
+    kicker: "Space When and Where You Need It",
+    title: <>Rent storage<br /><span>or earn from space.</span></>,
+    description: "Find secure nearby storage for your goods, or list available space and turn unused rooms into income",
+    primary: "Find Storage",
+    secondary: "List Your Space",
+    primaryHref: "#storage",
+    secondaryHref: "/signup",
+    image: "/find storage.png",
+    alt: "Secure storage space",
+    KickerIcon: Warehouse,
+  },
+  {
+    kicker: "Connect People, Properties and Opportunity",
+    title: <>Become a trusted<br /><span>agent.</span></>,
+    description: "Help people find landlords, properties and vehicle dealers while earning on every successful connection",
+    primary: "Find Opportunities",
+    secondary: "Become an Agent",
+    primaryHref: "#earn-with-us",
+    secondaryHref: "/signup",
+    image: "/agents.png",
+    alt: "Agent connecting people to property opportunities",
+    KickerIcon: UsersRound,
+  },
+  {
+    kicker: "Share More, Earn Everywhere",
+    title: <>Grow with<br /><span>affiliate marketing.</span></>,
+    description: "Recommend products and services you trust, share your unique links and earn rewards from every conversion",
+    primary: "Start Sharing",
+    secondary: "Become an Affiliate",
+    primaryHref: "#earn-with-us",
+    secondaryHref: "/signup",
+    image: "/earn rewards.png",
+    alt: "Affiliate marketer earning rewards",
+    KickerIcon: Link2,
+  },
+  {
+    kicker: "Every Order Counts",
+    title: <>Earn rewards<br /><span>and vouchers.</span></>,
+    description: "Shop, refer and complete everyday activities to unlock vouchers, rewards and more value from SpaciMore",
+    primary: "Explore Rewards",
+    secondary: "Get Started",
+    primaryHref: "#popular",
+    secondaryHref: "/signup",
+    image: "/spacekoin.png",
+    alt: "Rewards, vouchers and coins",
+    KickerIcon: Coins,
+  },
+];
 
 function matchesSearchTerms(value: string, searchTerm: string) {
   const normalizedValue = value.toLowerCase();
@@ -381,6 +462,14 @@ export function MarketplaceHome({
   const [searchQuery, setSearchQuery] = useState("");
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("All");
+  const [activeHeroSlide, setActiveHeroSlide] = useState(0);
+
+  useEffect(() => {
+    const slideTimer = window.setInterval(() => {
+      setActiveHeroSlide((current) => (current + 1) % heroSlides.length);
+    }, 6500);
+    return () => window.clearInterval(slideTimer);
+  }, []);
 
   useEffect(() => {
     const initialRefresh = window.setTimeout(() => setCartCount(getCartCount()), 0);
@@ -466,12 +555,21 @@ export function MarketplaceHome({
             </button>
           </div>
           <nav className="market-primary-nav" aria-label="Main navigation">
-            <Link href="/">Marketplace</Link>
+            <Link href="/mp">Marketplace</Link>
             <a href="#services">Services</a>
+            <a href="#popular">Food</a>
             <a href="#storage">Storage</a>
-            <a href="#earn-with-us">Earn with Us</a>
+            <a href="#earn-with-us">Earn With Us</a>
           </nav>
           <nav className="market-account-actions" aria-label="Account">
+            <button
+              aria-label="Search SpaciMore"
+              className="market-header-search"
+              onClick={() => setShowSearch(true)}
+              type="button"
+            >
+              <Search aria-hidden="true" size={19} />
+            </button>
             {signedInUser && (
               <Link aria-label={`Cart, ${cartCount} items`} className="market-cart-button" href="/cart">
                 <ShoppingCart aria-hidden="true" size={20} />
@@ -519,47 +617,67 @@ export function MarketplaceHome({
       )}
       <main className="market-container market-main">
         <section className="market-hero-layout" aria-label="Featured offers">
-          <div className="market-promo">
-            <div className="promo-copy">
-              <div className="promo-kicker">
-                <span className="promo-kicker-icon" aria-hidden="true"><Store size={14} /></span>
-                <span>One Marketplace, Every Opportunity</span>
-              </div>
-              <h1>Buy, sell and grow<br /><span>together.</span></h1>
-              <h3>Discover trusted products and services, store goods nearby, and earn from every connection you make</h3>
-              <form
-                className="promo-search"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  document.querySelector("#popular")?.scrollIntoView({ behavior: "smooth" });
-                }}
+          {heroSlides.map((slide, index) => {
+            const KickerIcon = slide.KickerIcon;
+            return (
+              <div
+                aria-hidden={index !== activeHeroSlide}
+                className={`market-promo${index === activeHeroSlide ? " is-active" : ""}`}
+                key={slide.kicker}
               >
-                <Search aria-hidden="true" size={19} />
-                <input
-                  aria-label="Search products"
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search products, services or storage"
-                  type="search"
-                  value={query}
-                />
-                <button type="submit">Search</button>
-              </form>
-              <ul className="promo-highlights" aria-label="Marketplace benefits">
-                <li><BadgeCheck aria-hidden="true" size={17} />Verified Sellers</li>
-                <li><MapPin aria-hidden="true" size={17} />Local Fulfilment</li>
-                <li><Gift aria-hidden="true" size={17} />Rewards on every order</li>
-                <li><BadgeCheck aria-hidden="true" size={17} />Secure Payments</li>
-              </ul>
-            </div>
-            <div className="promo-image">
-              <Image
-                alt="A market shopper holding shopping bags"
-                fill
-                priority
-                sizes="(max-width: 1020px) 100vw, 48vw"
-                src="/store.svg"
+                <div className="promo-copy">
+                  <div className="promo-kicker">
+                    <span className="promo-kicker-icon" aria-hidden="true"><KickerIcon size={14} /></span>
+                    <span>{slide.kicker}</span>
+                  </div>
+                  <h1>{slide.title}</h1>
+                  <h3>{slide.description}</h3>
+                  <div className="promo-actions">
+                    <a className="promo-primary-action" href={slide.primaryHref}>{slide.primary}</a>
+                    <Link className="promo-secondary-action" href={slide.secondaryHref}>{slide.secondary}</Link>
+                  </div>
+                  <ul className="promo-highlights" aria-label="Marketplace benefits">
+                    <li><BadgeCheck aria-hidden="true" size={17} />Verified Sellers</li>
+                    <li><MapPin aria-hidden="true" size={17} />Local Fulfilment</li>
+                    <li><Gift aria-hidden="true" size={17} />Rewards on every order</li>
+                    <li><BadgeCheck aria-hidden="true" size={17} />Secure Payments</li>
+                  </ul>
+                </div>
+                <div className="promo-image">
+                  <Image
+                    alt={slide.alt}
+                    fill
+                    priority={index === 0}
+                    sizes="(max-width: 1020px) 100vw, 48vw"
+                    src={slide.image}
+                  />
+                </div>
+              </div>
+            );
+          })}
+          <button
+            aria-label="Previous hero slide"
+            className="promo-slide-arrow promo-slide-prev"
+            onClick={() => setActiveHeroSlide((current) => (current - 1 + heroSlides.length) % heroSlides.length)}
+            type="button"
+          ><ChevronRight aria-hidden="true" size={20} /></button>
+          <button
+            aria-label="Next hero slide"
+            className="promo-slide-arrow promo-slide-next"
+            onClick={() => setActiveHeroSlide((current) => (current + 1) % heroSlides.length)}
+            type="button"
+          ><ChevronRight aria-hidden="true" size={20} /></button>
+          <div className="promo-slide-dots" aria-label="Choose hero slide">
+            {heroSlides.map((slide, index) => (
+              <button
+                aria-label={`Show slide ${index + 1}: ${slide.kicker}`}
+                aria-current={index === activeHeroSlide ? "true" : undefined}
+                className={index === activeHeroSlide ? "is-active" : ""}
+                key={slide.kicker}
+                onClick={() => setActiveHeroSlide(index)}
+                type="button"
               />
-            </div>
+            ))}
           </div>
         </section>
 
@@ -570,22 +688,28 @@ export function MarketplaceHome({
 
         <nav className="market-quick-links" aria-label="Featured promotions">
           <a className="deal-tile deal-tile-shop" href="#popular">
-            <Image alt="Shop: Great Local Products" height={536} src="/shopper.png" width={610} />
+            <span className="deal-tile-icon"><Store aria-hidden="true" size={42} /></span>
+            <span className="deal-tile-copy"><strong>Shop</strong><small>Great Local Products</small></span>
           </a>
           <a className="deal-tile deal-tile-shop" href="#popular">
-            <Image alt="Book A Pro: Great Local Products" height={536} src="/book a pro.png" width={610} />
+            <span className="deal-tile-icon"><HardHat aria-hidden="true" size={42} /></span>
+            <span className="deal-tile-copy"><strong>Book A Pro</strong><small>Great Local Products</small></span>
           </a>
           <a className="deal-tile deal-tile-shop" href="#popular">
-            <Image alt="Find Storage: Space when you need it" height={536} src="/find storage.png" width={610} />
+            <span className="deal-tile-icon"><Warehouse aria-hidden="true" size={42} /></span>
+            <span className="deal-tile-copy"><strong>Find Storage</strong><small>Space when you need it</small></span>
           </a>
           <a className="deal-tile deal-tile-shop" href="#popular">
-            <Image alt="Agents: Products and inspections" height={536} src="/agents.png" width={610} />
+            <span className="deal-tile-icon"><UsersRound aria-hidden="true" size={42} /></span>
+            <span className="deal-tile-copy"><strong>Agents</strong><small>Products and inspections</small></span>
           </a>
           <a className="deal-tile deal-tile-shop" href="#popular">
-            <Image alt="Earn Rewards: Share and get paid" height={536} src="/earn rewards.png" width={610} />
+            <span className="deal-tile-icon"><Link2 aria-hidden="true" size={42} /></span>
+            <span className="deal-tile-copy"><strong>Earn Rewards</strong><small>Share &amp; Get Paid</small></span>
           </a>
           <a className="deal-tile deal-tile-shop" href="#popular">
-            <Image alt="Spacekoins: Vouchers and coins" height={536} src="/spacekoin.png" width={610} />
+            <span className="deal-tile-icon"><Coins aria-hidden="true" size={42} /></span>
+            <span className="deal-tile-copy"><strong>Spacekoins</strong><small>Vouchers and coins</small></span>
           </a>
         </nav>
 
@@ -694,24 +818,87 @@ export function MarketplaceHome({
       </main>
 
       <footer className="market-footer">
-        <div className="market-container market-footer-inner">
-          <BrandLink className="footer-brand" />
-          <p>Built for Nigerian communities. Ready for Everywhere</p>
-          <nav aria-label="Footer links">
-            <Link href="/signup">Safety</Link>
-            <Link href="/signup">Help</Link>
-            <Link href="/signup">Terms</Link>
+        <div className="market-container footer-main">
+          <div className="footer-brand-column">
+            <BrandLink className="footer-brand" />
+            <p className="footer-tagline">Smart Shopping. Delivered.</p>
+            <p className="footer-description">Shop from trusted markets and stores across Nigeria without leaving home.</p>
+            <p className="footer-address"><MapPin aria-hidden="true" size={15} /><span>23 Golden Valley Estate,<br />Port Harcourt, Rivers State, Nigeria</span></p>
+            <div className="footer-app-title">Get the app</div>
+            <div className="footer-app-badges">
+              <a href="#" aria-label="Download on the App Store"><span className="footer-app-icon">●</span><span><small>Download on the</small><strong>App Store</strong></span></a>
+              <a href="#" aria-label="Get it on Google Play"><span className="footer-app-icon footer-play-icon">▶</span><span><small>GET IT ON</small><strong>Google Play</strong></span></a>
+            </div>
+            <div className="footer-socials" aria-label="Social links">
+              <a href="#" aria-label="Facebook"><MessageCircle size={16} /></a>
+              <a href="#" aria-label="Instagram"><Camera size={16} /></a>
+              <a href="#" aria-label="YouTube"><Play size={16} /></a>
+              <a href="#" aria-label="TikTok"><Music2 size={16} /></a>
+            </div>
+          </div>
+
+          <nav className="footer-link-column" aria-label="Company">
+            <b>Company</b>
+            <Link href="/signup">About Us</Link>
+            <Link href="/signup">Careers</Link>
+            <Link href="/signup">Press</Link>
+            <Link href="/signup">Blog</Link>
           </nav>
+          <nav className="footer-link-column" aria-label="Resources">
+            <b>Resources</b>
+            <Link href="#popular">How It Works</Link>
+            <Link href="/signup">Become an Agent</Link>
+            <Link href="/signup">Sell on SpaciMore</Link>
+            <Link href="#storage">Locations</Link>
+          </nav>
+          <nav className="footer-link-column" aria-label="Support">
+            <b>Support</b>
+            <Link href="/support">Help Center</Link>
+            <Link href="/support">Contact Us</Link>
+            <Link href="/support">Safety</Link>
+            <Link href="/support">FAQs</Link>
+          </nav>
+          <nav className="footer-link-column" aria-label="Legal">
+            <b>Legal</b>
+            <Link href="/support">Terms of Service</Link>
+            <Link href="/support">Privacy Policy</Link>
+            <Link href="/support">Cookie Policy</Link>
+            <Link href="/support">Refund Policy</Link>
+            <Link href="/support">Delete Account</Link>
+          </nav>
+        </div>
+
+        <div className="footer-info-band">
+          <div className="market-container footer-info-grid">
+            <nav aria-label="Help and useful links">
+              <b>NEED HELP?</b>
+              <Link href="/support">Chat with us</Link>
+              <Link href="/support">Help Center</Link>
+              <Link href="/support">Contact Us</Link>
+            </nav>
+            <nav aria-label="Useful links">
+              <b>USEFUL LINKS</b>
+              <Link href="/support">Service Center</Link>
+              <Link href="/signup">Sell on SpaciMore</Link>
+              <Link href="/signup">Vendor Hub</Link>
+              <Link href="/support">Return Policy</Link>
+            </nav>
+            <nav aria-label="About SpaciMore">
+              <b>ABOUT SPACIMORE</b>
+              <Link href="/signup">About us</Link>
+              <Link href="/signup">Careers</Link>
+              <Link href="/support">Terms and Conditions</Link>
+              <Link href="/support">Privacy Notice</Link>
+            </nav>
+            <nav aria-label="Payment methods">
+              <b>PAYMENT METHODS</b>
+              <div className="footer-payment-methods"><span>Paystack</span><span>Visa</span><span>Mastercard</span></div>
+            </nav>
+          </div>
+          <div className="market-container footer-bottom"><span>© 2026 SpaciMore. All rights reserved.</span><span>Built for Nigerian communities</span></div>
         </div>
       </footer>
 
-      <nav className="mobile-market-nav" aria-label="Mobile navigation">
-        <Link className="mobile-nav-active" href="/"><House aria-hidden="true" size={19} />Home</Link>
-        <a href="#popular"><LayoutGrid aria-hidden="true" size={19} />Categories</a>
-        <Link href="/cart"><ShoppingCart aria-hidden="true" size={19} />Cart</Link>
-        <Link href="/dashboard/account/wishlist"><Heart aria-hidden="true" size={19} />Wishlist</Link>
-        <Link href={signedInUser ? signedInUser.dashboardHref ?? "/dashboard" : "/login"}><UserRound aria-hidden="true" size={19} />Account</Link>
-      </nav>
     </div>
   );
 }
