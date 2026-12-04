@@ -456,7 +456,7 @@
   display: flex;
   font-size: 10px;
   font-weight: 700;
-  gap: 8px;
+  gap: 30px;
   letter-spacing: 2px;
 }
 
@@ -485,7 +485,32 @@
 
 .promo-copy h1 span {
   color: #8E60FF;
+  display: inline-block;
   font-style: italic;
+  position: relative;
+}
+
+.promo-copy h1 span::after {
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 210 26' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 14 C34 3 66 -3 102 3 C138 9 168 18 194 14' fill='none' stroke='%238A8A8A' stroke-width='3' stroke-linecap='round'/%3E%3Cg opacity='0'%3E%3Cpath d='M194 14 L187 4 M194 14 L199 3 M194 14 L205 18 M194 14 L184 21 M194 14 L200 25' stroke='%238A8A8A' stroke-width='2.5' stroke-linecap='round'/%3E%3Canimate attributeName='opacity' values='0;0;1;1;0' keyTimes='0;.58;.68;.75;1' dur='2.4s' begin='.25s' fill='freeze'/%3E%3C/g%3E%3Ccircle cx='194' cy='14' r='5.5' fill='%238A8A8A'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  bottom: -12px;
+  content: "";
+  height: 20px;
+  left: 0;
+  position: absolute;
+  transform-origin: left center;
+  width: 150%;
+  animation: promo-together-line 900ms cubic-bezier(.22,.75,.28,1) 250ms both;
+}
+
+@keyframes promo-together-line {
+  from { opacity: 0; transform: scaleX(0); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .promo-copy h1 span::after {
+    animation: none;
+  }
 }
 
 .promo-copy h3 {
@@ -2397,7 +2422,8 @@
   }
 
   .promo-kicker {
-    display: block;
+    display: flex;
+    gap: 30px;
   }
 
   .promo-copy h1 {
@@ -2794,7 +2820,7 @@
 
   .promo-search {
     gap: 7px;
-    height: 40px;
+    height: 60px;
     max-width: 100%;
     padding-left: 10px;
     width: 100%;
@@ -2810,21 +2836,17 @@
   }
 
   .promo-highlights {
-    flex-wrap: nowrap;
-    gap: 8px;
-    justify-content: space-between;
+    display: grid;
+    gap: 10px 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-top: 16px;
     width: 100%;
   }
 
   .promo-highlights li {
-    flex: 0 1 auto;
+    flex: none;
     font-size: 9px;
     gap: 3px;
-  }
-
-  .promo-highlights li:last-child {
-    flex-basis: auto;
   }
 
   .promo-pagination {

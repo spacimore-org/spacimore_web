@@ -548,6 +548,7 @@ export function MarketplaceHome({
                 <li><BadgeCheck aria-hidden="true" size={17} />Verified Sellers</li>
                 <li><MapPin aria-hidden="true" size={17} />Local Fulfilment</li>
                 <li><Gift aria-hidden="true" size={17} />Rewards on every order</li>
+                <li><BadgeCheck aria-hidden="true" size={17} />Secure Payments</li>
               </ul>
             </div>
             <div className="promo-image">
@@ -556,7 +557,7 @@ export function MarketplaceHome({
                 fill
                 priority
                 sizes="(max-width: 1020px) 100vw, 48vw"
-                src="/market.svg"
+                src="/store.svg"
               />
             </div>
           </div>
