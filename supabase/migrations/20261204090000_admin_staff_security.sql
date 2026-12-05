@@ -81,7 +81,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  with current_role as (
+  with resolved_staff_role as (
     select public.admin_current_staff_role() as role
   )
   select coalesce(
@@ -108,7 +108,7 @@ as $$
     end,
     false
   )
-  from current_role;
+  from resolved_staff_role;
 $$;
 
 revoke all on function public.admin_current_staff_role() from public, anon, authenticated;
