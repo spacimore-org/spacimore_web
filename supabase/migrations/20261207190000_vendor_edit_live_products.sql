@@ -1,5 +1,5 @@
 drop policy if exists "Vendors can edit unpublished products" on public.products;
-create policy "Vendors can edit unpublished products"
+create policy "Vendors can edit products for review"
   on public.products for update to authenticated
   using (
     (select auth.uid()) = vendor_id

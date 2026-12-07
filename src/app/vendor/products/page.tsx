@@ -1,8 +1,9 @@
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, LayoutGrid } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { ProductForm } from "@/components/vendor-product-forms";
 import { createClient } from "@/lib/supabase/server";
 import "./vendor-products.css";
@@ -10,6 +11,7 @@ import "./vendor-products.css";
 export const instant = false;
 
 export default async function VendorProductsPage() {
+  await connection();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
   if (error && !isAuthSessionMissingError(error)) throw error;
@@ -54,7 +56,9 @@ export default async function VendorProductsPage() {
           <ArrowLeft aria-hidden="true" size={22} />
         </Link>
         <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-add-logo" height={110} priority src="/header.png" width={344} />
-        <span aria-hidden="true" />
+        <Link aria-label="Manage products" className="vendor-add-manage-link" href="/vendor/products/manage" title="Manage products">
+          <LayoutGrid aria-hidden="true" size={19} />
+        </Link>
       </header>
       <h1>Add New Product</h1>
       <p className="vendor-add-subtitle">List your product and reach more customers.</p>

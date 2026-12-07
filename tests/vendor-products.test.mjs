@@ -67,22 +67,38 @@ test("limits the number and size of product images", () => {
   assert.equal(helper.getImageFiles(withFiles([0])).files.length, 0);
 });
 
-test("vendor product actions never write a live status", () => {
+test("vendor product actions never publish a product directly", () => {
   const actions = readFileSync(new URL("../src/app/vendor/products/actions.ts", import.meta.url), "utf8");
-  assert.doesNotMatch(actions, /["']live["']/);
+  assert.doesNotMatch(actions, /status:\s*["']live["']/);
+  assert.doesNotMatch(actions, /Date\.now\(\)/);
   assert.match(actions, /verification_status !== "approved"/);
 });
 
-test("product editing is vendor-scoped and restricted to drafts or rejected items", () => {
+test("product edits are vendor-scoped and live changes require review", () => {
   const actions = readFileSync(new URL("../src/app/vendor/products/actions.ts", import.meta.url), "utf8");
   const forms = readFileSync(new URL("../src/components/vendor-product-forms.tsx", import.meta.url), "utf8");
   const editPage = readFileSync(new URL("../src/app/vendor/products/[id]/edit/page.tsx", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../supabase/migrations/20261207190000_vendor_edit_live_products.sql", import.meta.url), "utf8");
   assert.match(actions, /export async function updateProductAction/);
   assert.match(actions, /\.eq\("vendor_id", vendor\.userId\)/);
-  assert.match(actions, /\.in\("status", \["draft", "rejected"\]\)/);
+  assert.match(actions, /\.in\("status", \["draft", "rejected", "live"\]\)/);
+  assert.match(actions, /product\.status === "live" \|\| input\.submitForReview \? "pending" : "draft"/);
   assert.match(actions, /reviewed_by: null/);
   assert.match(actions, /uniqueRemoveImageIds/);
   assert.match(forms, /href=\{`\/vendor\/products\/\$\{productId\}\/edit`\}/);
-  assert.match(editPage, /product\.status === "draft" \|\| product\.status === "rejected"/);
+  assert.match(forms, /product\.requiresReview/);
+  assert.match(editPage, /product\.status === "draft" \|\| product\.status === "rejected" \|\| product\.status === "live"/);
   assert.match(editPage, /product\.status === "rejected" && product\.review_note/);
+  assert.match(migration, /status in \('draft', 'pending', 'rejected', 'live'\)/);
+  assert.match(migration, /status in \('draft', 'pending'\)/);
+});
+
+test("product management is separate from the add product page", () => {
+  const addPage = readFileSync(new URL("../src/app/vendor/products/page.tsx", import.meta.url), "utf8");
+  const managePage = readFileSync(new URL("../src/app/vendor/products/manage/page.tsx", import.meta.url), "utf8");
+  assert.match(addPage, /<ProductForm/);
+  assert.doesNotMatch(addPage, /Your products/);
+  assert.match(addPage, /vendor\/products\/manage/);
+  assert.match(managePage, /Manage Products/);
+  assert.match(managePage, /<ProductRowActions/);
 });

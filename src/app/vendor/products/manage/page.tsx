@@ -3,6 +3,7 @@ import { ArrowLeft, Plus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { LiveProductImageForm, ProductRowActions, ProductStockForm } from "@/components/vendor-product-forms";
 import { createClient } from "@/lib/supabase/server";
 import "../vendor-products.css";
@@ -25,6 +26,7 @@ export default async function ManageVendorProductsPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
+  await connection();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
   if (error && !isAuthSessionMissingError(error)) throw error;

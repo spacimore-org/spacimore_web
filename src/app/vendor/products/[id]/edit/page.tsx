@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { ProductEditForm } from "@/components/vendor-product-forms";
 import { createClient } from "@/lib/supabase/server";
 import "../../vendor-products.css";
@@ -19,6 +20,7 @@ export default async function EditVendorProductPage({
   const { id } = await params;
   if (!uuidPattern.test(id)) notFound();
 
+  await connection();
   const supabase = await createClient();
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError && !isAuthSessionMissingError(authError)) throw authError;
@@ -95,9 +97,14 @@ export default async function EditVendorProductPage({
           />
         </>
       ) : (
-        <p className="vendor-products-note" role="status">
-          This product is {product.status} and cannot be edited while it is under review or archived.
-        </p>
+        <>
+          <p className="vendor-products-note" role="status">
+            {product.status === "pending"
+              ? "This product is pending admin review and cannot be changed while review is in progress."
+              : "Archived products cannot be edited."}
+          </p>
+          <Link href="/vendor/products/manage">Back to products</Link>
+        </>
       )}
     </main>
   );

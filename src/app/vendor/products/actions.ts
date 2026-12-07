@@ -77,7 +77,7 @@ async function uploadProductImages(
 }
 
 export async function createProductAction(
-  _previousState: VendorProductState,
+  previousState: VendorProductState,
   formData: FormData,
 ): Promise<VendorProductState> {
   const parsed = parseProductForm(formData);
@@ -114,11 +114,14 @@ export async function createProductAction(
   if (imageResult.errors.length > 0) {
     return { error: `The product was saved, but ${imageResult.errors.length} image${imageResult.errors.length === 1 ? "" : "s"} could not be uploaded: ${imageResult.errors.join("; ")}` };
   }
-  return { done: input.submitForReview ? "Submitted for review." : "Saved as a draft.", nonce: Date.now() };
+  return {
+    done: input.submitForReview ? "Submitted for review." : "Saved as a draft.",
+    nonce: (previousState.nonce ?? 0) + 1,
+  };
 }
 
 export async function addLiveProductImageAction(
-  _previousState: VendorProductState,
+  previousState: VendorProductState,
   formData: FormData,
 ): Promise<VendorProductState> {
   const productId = formData.get("productId");
@@ -167,11 +170,11 @@ export async function addLiveProductImageAction(
   revalidatePath("/vendor/products");
   revalidatePath("/vendor/products/manage");
   revalidatePath(`/products/${productId}`);
-  return { done: "Product image added.", nonce: Date.now() };
+  return { done: "Product image added.", nonce: (previousState.nonce ?? 0) + 1 };
 }
 
 export async function updateProductAction(
-  _previousState: VendorProductState,
+  previousState: VendorProductState,
   formData: FormData,
 ): Promise<VendorProductState> {
   const productId = formData.get("productId");
@@ -284,7 +287,7 @@ export async function updateProductAction(
     done: product.status === "live"
       ? "Updated and submitted for review. The live listing is temporarily unavailable until approval."
       : input.submitForReview ? "Updated and submitted for review." : "Product updated.",
-    nonce: Date.now(),
+    nonce: (previousState.nonce ?? 0) + 1,
   };
 }
 
