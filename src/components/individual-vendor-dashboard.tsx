@@ -1,9 +1,209 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CircleUserRound, Eye, Headphones, House, LogOut, Package, ShoppingBag, ShoppingCart, Store } from "lucide-react";
+import {
+  Activity,
+  ArrowRight,
+  Banknote,
+  Bell,
+  BookOpen,
+  Boxes,
+  ChartNoAxesCombined,
+  ChevronDown,
+  CircleHelp,
+  ClipboardList,
+  Eye,
+  Headphones,
+  House,
+  LogOut,
+  Megaphone,
+  Menu,
+  Package,
+  RotateCcw,
+  Settings,
+  ShieldCheck,
+  ShoppingBag,
+  ShoppingCart,
+  Store,
+  Wallet,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { signOutAction } from "@/app/actions";
 import type { VendorOrderSummary } from "@/lib/vendor-orders";
 import "./business-vendor-dashboard.css";
+
+type DashboardNavItem = {
+  label: string;
+  href?: string;
+  active?: boolean;
+  logout?: boolean;
+};
+
+type DashboardNavSection = {
+  label: string;
+  Icon: LucideIcon;
+  items: DashboardNavItem[];
+};
+
+const navigation: DashboardNavSection[] = [
+  {
+    label: "Dashboard",
+    Icon: House,
+    items: [
+      { label: "Home", href: "/vendor/dashboard#vendor-overview" },
+      { label: "Dashboard overview", href: "/vendor/dashboard", active: true },
+      { label: "Sales summary", href: "/vendor/dashboard#vendor-summary-sales" },
+      { label: "Orders summary", href: "/vendor/orders" },
+      { label: "Product performance", href: "/vendor/dashboard#vendor-performance" },
+      { label: "Seller performance" },
+      { label: "Notifications", href: "/vendor/dashboard#vendor-notifications" },
+      { label: "Seller recommendations", href: "/vendor/dashboard#vendor-recommendations" },
+    ],
+  },
+  {
+    label: "Products",
+    Icon: Package,
+    items: [
+      { label: "Manage products", href: "/vendor/products", active: true },
+      { label: "Add a product", href: "/vendor/products#add-product" },
+      { label: "Product catalogue", href: "/vendor/products#your-products" },
+      { label: "Product information" },
+      { label: "Product variations" },
+      { label: "Product images" },
+      { label: "Product pricing" },
+      { label: "Product stock", href: "/vendor/products#your-products" },
+      { label: "Product status", href: "/vendor/products#your-products" },
+      { label: "Pending approval", href: "/vendor/products#your-products" },
+      { label: "Rejected products", href: "/vendor/products#your-products" },
+      { label: "Inactive products", href: "/vendor/products#your-products" },
+      { label: "Product quality/content score" },
+    ],
+  },
+  {
+    label: "Orders",
+    Icon: ShoppingCart,
+    items: [
+      { label: "Manage orders", href: "/vendor/orders", active: true },
+      { label: "New orders" },
+      { label: "Pending orders" },
+      { label: "Ready to ship" },
+      { label: "Shipped orders" },
+      { label: "Delivered orders" },
+      { label: "Cancelled orders" },
+      { label: "Order details", href: "/vendor/orders" },
+      { label: "Print invoices" },
+      { label: "Shipping labels" },
+      { label: "Order history", href: "/vendor/orders" },
+    ],
+  },
+  {
+    label: "Returns Management",
+    Icon: RotateCcw,
+    items: [
+      { label: "Return requests" },
+      { label: "Returned products" },
+      { label: "Return status" },
+      { label: "Return history" },
+      { label: "Refund information" },
+    ],
+  },
+  {
+    label: "Inventory",
+    Icon: Boxes,
+    items: [
+      { label: "Manage stock", href: "/vendor/products#your-products" },
+      { label: "Stock updates", href: "/vendor/products#your-products" },
+      { label: "Low stock" },
+      { label: "Out of stock" },
+      { label: "Stock movement" },
+    ],
+  },
+  {
+    label: "Promotions & Marketing",
+    Icon: Megaphone,
+    items: [
+      { label: "Available campaigns" },
+      { label: "Upcoming promotions" },
+      { label: "Join a campaign" },
+      { label: "Active promotions" },
+      { label: "Sponsored products" },
+      { label: "Promotion performance" },
+    ],
+  },
+  {
+    label: "Finance & Payments",
+    Icon: Wallet,
+    items: [
+      { label: "Account statement" },
+      { label: "Sales earnings" },
+      { label: "Commission deductions" },
+      { label: "Shipping fees" },
+      { label: "Payment history" },
+      { label: "Payment details" },
+      { label: "Bank account information" },
+      { label: "Settlement information" },
+    ],
+  },
+  {
+    label: "Store Management",
+    Icon: Store,
+    items: [
+      { label: "Store information", href: "/vendor/profile", active: true },
+      { label: "Store name", href: "/vendor/profile" },
+      { label: "Store logo" },
+      { label: "Store description", href: "/vendor/profile" },
+      { label: "Store contact details", href: "/vendor/profile" },
+      { label: "Store status", href: "/vendor/profile" },
+      { label: "Holiday mode" },
+    ],
+  },
+  {
+    label: "Performance",
+    Icon: ChartNoAxesCombined,
+    items: [
+      { label: "Seller score" },
+      { label: "Order fulfilment performance" },
+      { label: "Cancellation performance" },
+      { label: "Product quality" },
+      { label: "Customer ratings" },
+      { label: "Performance recommendations" },
+    ],
+  },
+  {
+    label: "Seller Learning",
+    Icon: BookOpen,
+    items: [
+      { label: "New seller training" },
+      { label: "Product listing tutorials" },
+      { label: "Order management tutorials" },
+      { label: "Promotions training" },
+      { label: "Seller policies" },
+    ],
+  },
+  {
+    label: "Support",
+    Icon: CircleHelp,
+    items: [
+      { label: "Raise a claim" },
+      { label: "Open support requests" },
+      { label: "Claim history" },
+      { label: "Help centre", href: "/support", active: true },
+      { label: "FAQs", href: "/support#support-faq-title" },
+    ],
+  },
+  {
+    label: "Account Settings",
+    Icon: Settings,
+    items: [
+      { label: "Personal information", href: "/vendor/profile" },
+      { label: "Verification details", href: "/vendor/profile" },
+      { label: "Bank details" },
+      { label: "Login and security" },
+      { label: "Notifications", href: "/vendor/dashboard#vendor-notifications" },
+      { label: "Logout", logout: true },
+    ],
+  },
+];
 
 type IndividualVendorDashboardProps = {
   storeName: string;
@@ -14,9 +214,30 @@ type IndividualVendorDashboardProps = {
     pendingProducts: number;
     rejectedProducts: number;
     totalStock: number;
+    lowStockProducts: number;
+    outOfStockProducts: number;
+    totalOrders: number;
+    grossSalesKobo: number;
   };
   recentOrders?: VendorOrderSummary[];
 };
+
+const naira = new Intl.NumberFormat("en-NG", {
+  style: "currency",
+  currency: "NGN",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+function getInitials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+}
 
 export function IndividualVendorDashboard({
   storeName,
@@ -24,113 +245,227 @@ export function IndividualVendorDashboard({
   metrics,
   recentOrders,
 }: IndividualVendorDashboardProps) {
+  const initials = getInitials(storeName) || "S";
+
   return (
-    <main className="vendor-dashboard">
-      <header className="vendor-dashboard-header">
-        <Link aria-label="Go to marketplace home" href="/">
-          <Image alt="MarketPlace: Shop, Sell, Grow" height={110} src="/header.png" width={344} priority />
-        </Link>
-        <div className="vendor-dashboard-header-actions">
-          <Link className="vendor-dashboard-market-link" href="/">Explore Marketplace <ArrowRight aria-hidden="true" size={16} /></Link>
-          <form action={signOutAction}><button type="submit"><LogOut aria-hidden="true" size={18} /> Sign out</button></form>
+    <main className="vendor-dashboard vendor-dashboard-individual">
+      <input aria-controls="vendor-dashboard-sidebar" aria-label="Toggle seller navigation" className="vendor-individual-nav-toggle" id="vendor-navigation-toggle" type="checkbox" />
+      <label aria-label="Close seller navigation" className="vendor-individual-backdrop" htmlFor="vendor-navigation-toggle" />
+      <aside
+        aria-label="Seller dashboard navigation"
+        className="vendor-dashboard-sidebar vendor-individual-sidebar"
+        id="vendor-dashboard-sidebar"
+      >
+        <div className="vendor-individual-brand">
+          <Link aria-label="Go to SpaciMore home" href="/">
+            <Image alt="SpaciMore" height={110} src="/header.png" width={344} priority />
+          </Link>
+          <label aria-label="Close seller navigation" className="vendor-individual-close" htmlFor="vendor-navigation-toggle">
+            <X aria-hidden="true" size={20} />
+          </label>
         </div>
-      </header>
-      <div className="vendor-dashboard-layout">
-        <aside aria-label="Vendor dashboard navigation" className="vendor-dashboard-sidebar">
-          <span className="vendor-dashboard-side-label">YOUR STORE</span>
-          <span aria-current="page" className="vendor-dashboard-side-active"><House aria-hidden="true" size={19} /> Dashboard</span>
-          <Link href="/vendor/products"><Package aria-hidden="true" size={19} /> Products</Link>
-          <Link href="/vendor/orders"><ShoppingCart aria-hidden="true" size={19} /> Orders</Link>
-          <Link href="/vendor/profile"><CircleUserRound aria-hidden="true" size={19} /> Store profile</Link>
-          <Link href="/"><ShoppingBag aria-hidden="true" size={19} /> Marketplace</Link>
-          <Link href="/support"><Headphones aria-hidden="true" size={19} /> Support</Link>
-        </aside>
-        <div className="vendor-dashboard-content">
-          <div className="vendor-dashboard-heading">
-            <div><p>INDIVIDUAL VENDOR</p><h1>Dashboard</h1></div>
-            <span>Welcome to SpaciMore</span>
+        <div className="vendor-individual-store">
+          <span aria-hidden="true" className="vendor-individual-avatar">{initials}</span>
+          <span><strong>{storeName}</strong><small>Individual seller</small></span>
+        </div>
+        <nav aria-label="Seller workspace" className="vendor-individual-nav">
+          <span className="vendor-individual-nav-label">SELLER WORKSPACE</span>
+          {navigation.map(({ label, Icon, items }, index) => {
+            return (
+              <details className={`vendor-individual-nav-section${index === 0 ? " is-current" : ""}`} key={label} open={index === 0}>
+                <summary>
+                  <Icon aria-hidden="true" size={18} />
+                  <span>{label}</span>
+                  <ChevronDown aria-hidden="true" className="vendor-individual-nav-chevron" size={15} />
+                </summary>
+                <div className="vendor-individual-nav-children">
+                  {items.map(({ label: itemLabel, href, active, logout }) => {
+                    if (logout) {
+                      return (
+                        <form action={signOutAction} className="vendor-individual-nav-signout" key={itemLabel}>
+                          <button type="submit"><LogOut aria-hidden="true" size={15} />{itemLabel}</button>
+                        </form>
+                      );
+                    }
+                    if (!href) {
+                      return <span aria-disabled="true" className="vendor-individual-nav-disabled" key={itemLabel}>{itemLabel}<small>Coming soon</small></span>;
+                    }
+                    return (
+                      <Link
+                        aria-current={active ? "page" : undefined}
+                        className={`vendor-individual-nav-link${active ? " is-active" : ""}`}
+                        href={href}
+                        key={itemLabel}
+                      >
+                        {itemLabel}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </details>
+            );
+          })}
+        </nav>
+        <div className="vendor-individual-sidebar-footer">
+          <Link href="/"><ShoppingBag aria-hidden="true" size={17} />Visit marketplace</Link>
+          <form action={signOutAction}><button type="submit"><LogOut aria-hidden="true" size={17} />Sign out</button></form>
+        </div>
+      </aside>
+
+      <div className="vendor-individual-workspace">
+        <header className="vendor-individual-header">
+          <label aria-label="Open seller navigation" className="vendor-individual-menu" htmlFor="vendor-navigation-toggle">
+            <Menu aria-hidden="true" size={21} />
+          </label>
+          <div className="vendor-individual-header-title">
+            <span>SELLER WORKSPACE</span>
+            <strong>Dashboard overview</strong>
           </div>
-          <section aria-label="Your store" className="vendor-dashboard-welcome">
-            <span className="vendor-dashboard-store-icon"><Store aria-hidden="true" size={35} /></span>
+          <Link className="vendor-individual-market-link" href="/">
+            Visit marketplace <ArrowRight aria-hidden="true" size={16} />
+          </Link>
+          <span aria-label={`${storeName} store`} className="vendor-individual-header-avatar">{initials}</span>
+        </header>
+
+        <div className="vendor-dashboard-content vendor-individual-content" id="vendor-overview">
+          <section aria-label="Dashboard welcome" className="vendor-individual-welcome">
             <div>
-              <h2>Welcome, <strong>{storeName}</strong></h2>
-              <p>Vendor application: <span>{verificationStatus}</span></p>
+              <span className="vendor-individual-eyebrow">YOUR SPACIMORE STORE</span>
+              <h1>Welcome back, {storeName}</h1>
+              <p>Keep track of your products, orders, and store activity from one place.</p>
             </div>
+            {verificationStatus === "approved" ? (
+              <Link className="vendor-individual-primary-button" href="/vendor/products#add-product">
+                <Package aria-hidden="true" size={18} /> Add a product
+              </Link>
+            ) : null}
           </section>
-          <section className="vendor-dashboard-promo">
+
+          <section
+            aria-labelledby="vendor-notification-title"
+            className={`vendor-individual-notification status-${verificationStatus}`}
+            id="vendor-notifications"
+          >
+            <span className="vendor-individual-notification-icon"><Bell aria-hidden="true" size={19} /></span>
             <div>
-              <h2>{verificationStatus === "approved" ? "Your store is ready" : "Your application is being reviewed"}</h2>
+              <h2 id="vendor-notification-title">
+                {verificationStatus === "approved"
+                  ? "Your seller account is approved"
+                  : verificationStatus === "rejected"
+                    ? "Your application needs attention"
+                    : "Your seller application is under review"}
+              </h2>
               <p>
                 {verificationStatus === "approved"
-                  ? "Add products to start building your storefront."
+                  ? "Your store is ready. Add products and keep your stock up to date."
                   : verificationStatus === "rejected"
-                    ? "Your application was not approved. Contact support for assistance."
-                    : "You can explore your dashboard while we review your vendor application. Product listing is available after approval."}
+                    ? "Your application was not approved. Contact seller support for help with next steps."
+                    : "You can explore your dashboard while we review your application. Product listing unlocks after approval."}
               </p>
             </div>
-            <Store aria-hidden="true" className="vendor-dashboard-promo-icon" size={100} strokeWidth={1.4} />
+            <span className="vendor-individual-status-pill">{verificationStatus}</span>
           </section>
-          {metrics && (
-            <section aria-label="Store summary" className="vendor-dashboard-metrics">
-              <div className="vendor-dashboard-metric">
-                <Package aria-hidden="true" size={27} />
-                <strong>{metrics.totalProducts}</strong>
-                <span>Products</span>
-              </div>
-              <div className="vendor-dashboard-metric">
-                <Eye aria-hidden="true" size={27} />
-                <strong>{metrics.liveProducts}</strong>
-                <span>Live</span>
-              </div>
-              <div className="vendor-dashboard-metric">
-                <Package aria-hidden="true" size={27} />
-                <strong>{metrics.pendingProducts}</strong>
-                <span>Pending review</span>
-              </div>
-              <div className="vendor-dashboard-metric">
-                <Package aria-hidden="true" size={27} />
-                <strong>{metrics.rejectedProducts}</strong>
-                <span>Rejected</span>
-              </div>
-              <div className="vendor-dashboard-metric">
-                <Store aria-hidden="true" size={27} />
-                <strong>{metrics.totalStock}</strong>
-                <span>Available Stock</span>
-              </div>
-            </section>
-          )}
-          <section aria-labelledby="individual-vendor-actions">
-            <div className="vendor-dashboard-section-title"><h2 id="individual-vendor-actions">Quick Actions</h2></div>
-            <div className="vendor-dashboard-actions">
-              <Link className="vendor-dashboard-action" href="/vendor/products">
-                <Package aria-hidden="true" size={28} /><span>Manage Products</span><small>Open</small>
-              </Link>
-              <Link className="vendor-dashboard-action" href="/vendor/profile">
-                <CircleUserRound aria-hidden="true" size={28} /><span>Store Profile</span><small>Edit</small>
-              </Link>
+
+          <section aria-label="Store summary" className="vendor-individual-summary">
+            <Link className="vendor-individual-summary-card" href="/vendor/products#your-products" id="vendor-performance">
+              <span className="vendor-individual-summary-icon"><Package aria-hidden="true" size={20} /></span>
+              <span><small>Live products</small><strong>{metrics?.liveProducts ?? 0}</strong></span>
+              <ArrowRight aria-hidden="true" className="vendor-individual-summary-arrow" size={17} />
+            </Link>
+            <Link className="vendor-individual-summary-card" href="/vendor/products#your-products">
+              <span className="vendor-individual-summary-icon"><Eye aria-hidden="true" size={20} /></span>
+              <span><small>Pending approval</small><strong>{metrics?.pendingProducts ?? 0}</strong></span>
+              <ArrowRight aria-hidden="true" className="vendor-individual-summary-arrow" size={17} />
+            </Link>
+            <Link className="vendor-individual-summary-card" href="/vendor/orders">
+              <span className="vendor-individual-summary-icon"><ShoppingCart aria-hidden="true" size={20} /></span>
+              <span><small>Orders received</small><strong>{metrics?.totalOrders ?? 0}</strong></span>
+              <ArrowRight aria-hidden="true" className="vendor-individual-summary-arrow" size={17} />
+            </Link>
+            <Link className="vendor-individual-summary-card" href="/vendor/orders" id="vendor-summary-sales">
+              <span className="vendor-individual-summary-icon"><Banknote aria-hidden="true" size={20} /></span>
+              <span><small>Gross sales</small><strong>{naira.format((metrics?.grossSalesKobo ?? 0) / 100)}</strong></span>
+              <ArrowRight aria-hidden="true" className="vendor-individual-summary-arrow" size={17} />
+            </Link>
+          </section>
+
+          <section aria-labelledby="vendor-inventory-title" className="vendor-individual-panel">
+            <div className="vendor-individual-section-heading">
+              <div><h2 id="vendor-inventory-title">Product &amp; inventory health</h2><p>A quick view of your current catalogue.</p></div>
+              <Link href="/vendor/products#your-products">Manage products <ArrowRight aria-hidden="true" size={15} /></Link>
+            </div>
+            <div className="vendor-individual-inventory-grid">
+              <div><span className="vendor-individual-inventory-icon"><Store aria-hidden="true" size={18} /></span><span><small>Total products</small><strong>{metrics?.totalProducts ?? 0}</strong></span></div>
+              <div><span className="vendor-individual-inventory-icon"><ShieldCheck aria-hidden="true" size={18} /></span><span><small>Rejected</small><strong>{metrics?.rejectedProducts ?? 0}</strong></span></div>
+              <div><span className="vendor-individual-inventory-icon"><Activity aria-hidden="true" size={18} /></span><span><small>Low stock (1–5)</small><strong>{metrics?.lowStockProducts ?? 0}</strong></span></div>
+              <div><span className="vendor-individual-inventory-icon"><Boxes aria-hidden="true" size={18} /></span><span><small>Units in stock</small><strong>{metrics?.totalStock ?? 0}</strong></span></div>
             </div>
           </section>
-          <section aria-labelledby="individual-recent-orders">
-            <div className="vendor-dashboard-section-title"><h2 id="individual-recent-orders">Recent Orders</h2><Link href="/vendor/orders">View all</Link></div>
+
+          <section aria-labelledby="individual-recent-orders" className="vendor-individual-panel">
+            <div className="vendor-individual-section-heading">
+              <div><h2 id="individual-recent-orders">Recent orders</h2><p>Your latest order activity.</p></div>
+              <Link href="/vendor/orders">View all <ArrowRight aria-hidden="true" size={15} /></Link>
+            </div>
             {recentOrders?.length ? (
-              <div className="vendor-dashboard-orders vendor-dashboard-orders-list">
+              <div className="vendor-dashboard-orders vendor-dashboard-orders-list vendor-individual-order-list">
                 {recentOrders.map((order) => (
                   <Link href={`/vendor/orders/${order.id}`} key={order.id}>
-                    <strong>Order {order.id.slice(0, 8)}</strong>
-                    <span>{order.itemCount} item{order.itemCount === 1 ? "" : "s"} · {order.paymentStatus} · {order.status}</span>
+                    <span className="vendor-individual-order-icon"><ClipboardList aria-hidden="true" size={18} /></span>
+                    <span className="vendor-individual-order-copy">
+                      <strong>Order #{order.id.slice(0, 8).toUpperCase()}</strong>
+                      <small>{order.itemCount} item{order.itemCount === 1 ? "" : "s"} · {order.paymentStatus} · {order.status}</small>
+                    </span>
+                    <span className="vendor-individual-order-date">
+                      {new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(order.createdAt))}
+                    </span>
+                    <ArrowRight aria-hidden="true" className="vendor-individual-summary-arrow" size={17} />
                   </Link>
                 ))}
               </div>
-            ) : <div className="vendor-dashboard-orders"><ShoppingCart aria-hidden="true" size={27} /><p>No orders yet.</p></div>}
+            ) : (
+              <div className="vendor-individual-empty-orders">
+                <ShoppingCart aria-hidden="true" size={24} />
+                <div><strong>No orders yet</strong><p>When customers order from your store, they will appear here.</p></div>
+              </div>
+            )}
+          </section>
+
+          <section aria-labelledby="vendor-recommendations-title" className="vendor-individual-recommendation" id="vendor-recommendations">
+            <span className="vendor-individual-recommendation-icon"><ChartNoAxesCombined aria-hidden="true" size={20} /></span>
+            <div>
+              <span className="vendor-individual-eyebrow">SELLER RECOMMENDATION</span>
+              <h2 id="vendor-recommendations-title">
+                {verificationStatus !== "approved"
+                  ? "Keep an eye on your application"
+                  : metrics?.totalProducts === 0
+                    ? "Add your first product"
+                    : metrics?.outOfStockProducts
+                      ? "Restock unavailable products"
+                      : "Keep your catalogue up to date"}
+              </h2>
+              <p>
+                {verificationStatus !== "approved"
+                  ? "Product publishing becomes available as soon as your seller account is approved."
+                  : metrics?.totalProducts === 0
+                    ? "A complete, accurate listing helps customers discover your store."
+                    : metrics?.outOfStockProducts
+                      ? `${metrics.outOfStockProducts} live product${metrics.outOfStockProducts === 1 ? " is" : "s are"} out of stock. Update inventory to keep listings accurate.`
+                      : "Review product details and stock levels regularly to keep your store ready for customers."}
+              </p>
+            </div>
+            <Link href={verificationStatus === "approved" ? "/vendor/products" : "/support"}>
+              {verificationStatus === "approved" ? "Review products" : "Get help"} <ArrowRight aria-hidden="true" size={15} />
+            </Link>
+          </section>
+
+          <section aria-label="Seller support" className="vendor-individual-support">
+            <span><Headphones aria-hidden="true" size={20} /></span>
+            <div><strong>Need a hand?</strong><p>Visit the help centre for answers about selling on SpaciMore.</p></div>
+            <Link href="/support">Visit help centre <ArrowRight aria-hidden="true" size={15} /></Link>
           </section>
         </div>
       </div>
-      <nav aria-label="Vendor navigation" className="vendor-dashboard-mobile-nav">
-        <span aria-current="page"><House aria-hidden="true" size={20} /> Dashboard</span>
-        <Link href="/"><ShoppingBag aria-hidden="true" size={20} /> Marketplace</Link>
-        <Link href="/vendor/profile"><CircleUserRound aria-hidden="true" size={20} /> Profile</Link>
-        <Link href="/support"><Headphones aria-hidden="true" size={20} /> Support</Link>
-      </nav>
     </main>
   );
 }

@@ -497,22 +497,22 @@
 }
 
 .signup-flow .marketplace-account-options {
-  gap: 50px;
+  gap: 30px;
 }
 
 .marketplace-account-options .account-option {
   background: #fff;
   border: 1px solid #dedbe7;
   border-radius: 12px;
-  box-shadow: none;
+  box-shadow: 0 2px 6px rgba(20, 18, 22, 0.18);
   gap: 20px;
   min-height: 92px;
   padding: 10px 12px;
 }
 
 .marketplace-account-options .account-option.is-selected {
-  background: #f0e9ff;
-  border-color: #f0e9ff;
+  background: #fff;
+  border-color: #8060ff;
 }
 
 .marketplace-account-options .account-avatar {
@@ -1095,15 +1095,22 @@
   color: #8e60ff;
   cursor: pointer;
   display: inline-flex;
-  height: 48px;
+  height: 28.8px;
   justify-content: center;
   padding: 0;
-  width: 48px;
+  transform: translateY(-20px);
+  width: 28.8px;
+}
+
+.signup-shopper-back svg {
+  height: 15.6px;
+  width: 15.6px;
 }
 
 .signup-shopper-header .signup-shopper-logo {
   grid-column: 2;
-  width: clamp(190px, 30vw, 260px);
+  transform: translateY(-20px);
+  width: clamp(161.5px, 25.5vw, 221px);
 }
 
 .signup-shopper-header .signup-shopper-back {
@@ -1199,6 +1206,10 @@
 
 .signup-shopper-step[hidden] {
   display: none;
+}
+
+.signup-shopper-intro {
+  display: contents;
 }
 
 .signup-shopper-title {
@@ -1373,7 +1384,7 @@
 .signup-page .login-content .signup-shopper-personal .signup-shopper-title {
   color: #111116;
   font-family: var(--font-dm-sans), sans-serif;
-  font-size: clamp(26px, 6vw, 32px);
+  font-size: clamp(20.8px, 4.8vw, 25.6px);
   font-weight: 750;
   letter-spacing: -0.8px;
   margin: 0;
@@ -3069,8 +3080,40 @@
     gap: 12px;
   }
 
+  .signup-page:has(.signup-shopper-form) .signup-shopper-personal {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .signup-page:has(.signup-shopper-form) .signup-shopper-intro {
+    align-content: center;
+    display: grid;
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+
   .signup-page .login-content .signup-shopper-personal .signup-shopper-title {
-    font-size: clamp(23px, 5vw, 26px);
+    text-align: left;
+  }
+
+  .signup-page .login-content .signup-shopper-personal .signup-shopper-description {
+    margin: 0;
+    max-width: none;
+    text-align: left;
+  }
+
+  .signup-page:has(.signup-shopper-form) .signup-shopper-personal .signup-photo-field {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: 110px;
+  }
+
+  .signup-page:has(.signup-shopper-form) .signup-shopper-personal > .signup-shopper-field {
+    grid-column: 1 / -1;
+  }
+
+  .signup-page .login-content .signup-shopper-personal .signup-shopper-title {
+    font-size: clamp(18.4px, 4vw, 20.8px);
   }
 
   .signup-page .login-content .signup-shopper-personal .signup-shopper-description {
@@ -3087,10 +3130,12 @@
   }
 
   .signup-page .signup-shopper-form:has(.signup-shopper-personal:not([hidden])) .signup-shopper-submit {
-    font-size: 20px;
-    height: 43px;
+    border-radius: 16px;
+    font-size: 18px;
+    font-weight: 600;
+    height: 39px;
     margin-top: 8px;
-    min-height: 43px;
+    min-height: 39px;
   }
 
   .signup-page:has(.signup-shopper-form) .login-content > .auth-switch {

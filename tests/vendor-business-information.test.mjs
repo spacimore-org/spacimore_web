@@ -21,6 +21,7 @@ function setup() {
   let profile;
   let payoutDetails;
   let signupParameters;
+  let accountResolutionInput;
   let uuid = 0;
   const uploads = [];
   const admin = {
@@ -30,7 +31,7 @@ function setup() {
     }) },
     from: (table) => ({ insert: async (value) => {
       if (table === "vendor_profiles") profile = value;
-      if (table === "vendor_test_payout_details") payoutDetails = value;
+      if (table === "vendor_payout_details") payoutDetails = value;
       return { error: null };
     } }),
   };
@@ -51,6 +52,19 @@ function setup() {
     "@/lib/reset-password": {},
     "@/lib/signup-phone-otp": {},
     "@/lib/vendor-product-categories": vendorProductCategories,
+    "@/lib/payments/paystack": {
+      PaystackApiError: class PaystackApiError extends Error {
+        constructor(message, definitive) {
+          super(message);
+          this.definitive = definitive;
+        }
+      },
+      getPaystackBanks: async () => [{ name: "Test Bank", code: "058" }],
+      resolvePaystackAccount: async (accountNumber, bankCode) => {
+        accountResolutionInput = { accountNumber, bankCode };
+        return { accountNumber, accountName: "Ada Example" };
+      },
+    },
     "@/lib/vendor-payout": payoutExports,
     "@/lib/signup-password": signupPassword,
   };
@@ -70,23 +84,28 @@ function setup() {
     getProfile: () => profile,
     getPayoutDetails: () => payoutDetails,
     getSignupParameters: () => signupParameters,
+    getAccountResolutionInput: () => accountResolutionInput,
     uploads,
   };
 }
 
-test("vendor registration requires valid test payout details for both seller types", async () => {
+test("vendor registration requires valid payout details for both seller types", async () => {
   for (const form of [businessForm(), individualForm()]) {
     for (const [field, value] of [
       ["bankName", ""],
       ["bankName", "X".repeat(101)],
+      ["bankCode", ""],
+      ["bankCode", "bad code"],
       ["bankAccountNumber", "123456789"],
       ["bankAccountNumber", "12345678901"],
       ["bankAccountName", " "],
       ["bankAccountName", "X".repeat(121)],
     ]) {
       form.set(field, value);
-      assert.match((await setup().action({}, form)).error, /bank name|account number/i, `${field}=${value}`);
-      form.set(field, field === "bankName" ? "Test Bank" : field === "bankAccountNumber" ? "1234567890" : "Ada Example");
+      assert.match((await setup().action({}, form)).error, /bank|account number/i, `${field}=${value}`);
+      form.set(field, field === "bankName" ? "Test Bank"
+        : field === "bankCode" ? "058"
+          : field === "bankAccountNumber" ? "1234567890" : "Ada Example");
     }
   }
 });
@@ -108,10 +127,34 @@ test("business documents are stored privately and associated with the profile", 
   assert.deepEqual({ ...getPayoutDetails() }, {
     vendor_id: "vendor",
     bank_name: "Test Bank",
+    bank_code: "058",
     account_number: "1234567890",
     account_name: "Ada Example",
   });
   assert.equal("accountNumber" in profile, false);
+});
+
+test("vendor registration re-verifies payout details and saves the Paystack account name", async () => {
+  const form = individualForm();
+  form.set("bankAccountName", "Name supplied by the browser");
+  const { action, getPayoutDetails, getAccountResolutionInput } = setup();
+  await assert.rejects(action({}, form), /redirect:\/verify-account/);
+  assert.deepEqual(getAccountResolutionInput(), {
+    accountNumber: "1234567890",
+    bankCode: "058",
+  });
+  assert.equal(getPayoutDetails().account_name, "Ada Example");
+});
+
+test("vendor registration rejects a bank code not returned by Paystack", async () => {
+  const form = individualForm();
+  form.set("bankCode", "999");
+  const { action, getProfile, getSignupParameters, getAccountResolutionInput } = setup();
+  const result = await action({}, form);
+  assert.match(result.error, /Select a valid bank/);
+  assert.equal(getProfile(), undefined);
+  assert.equal(getSignupParameters(), undefined);
+  assert.equal(getAccountResolutionInput(), undefined);
 });
 
 test("new business document step requires ID and validates optional uploads and total size", async () => {
@@ -142,7 +185,8 @@ function businessForm() {
     businessContactName: "Ada Example", businessContactEmail: "ada@example.test",
     businessContactPhone: "07022123232", businessCategory: "Fashion",
     businessDescription: "Locally made fashion.", yearsInBusiness: "3_to_5",
-    bankName: "Test Bank", bankAccountNumber: "1234567890", bankAccountName: "Ada Example",
+    bankName: "Test Bank", bankCode: "058",
+    bankAccountNumber: "1234567890", bankAccountName: "Ada Example",
   })) form.set(key, value);
   form.set("businessDocument", new File(["%PDF-test"], "business.pdf", { type: "application/pdf" }));
   return form;
@@ -156,7 +200,8 @@ function individualForm() {
     personalFirstName: "Ada Example", personalEmail: "ada@example.test",
     personalDateOfBirth: "1990-04-15", personalGender: "female",
     personalPhone: "08152022000",
-    bankName: "Test Bank", bankAccountNumber: "1234567890", bankAccountName: "Ada Example",
+    bankName: "Test Bank", bankCode: "058",
+    bankAccountNumber: "1234567890", bankAccountName: "Ada Example",
   })) form.set(key, value);
   return form;
 }

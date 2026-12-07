@@ -23,6 +23,7 @@ function load(path, options = {}) {
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "react": { Suspense: "Suspense" },
     "next/navigation": { redirect: (url) => { throw new Error(`redirect:${url}`); } },
+    "next/server": { connection: async () => {} },
     "@supabase/supabase-js": { isAuthSessionMissingError: (error) => error?.message === "session missing" },
     "@/components/business-vendor-dashboard": { BusinessVendorDashboard: "BusinessVendorDashboard" },
     "@/components/individual-vendor-dashboard": { IndividualVendorDashboard: "IndividualVendorDashboard" },
@@ -30,14 +31,23 @@ function load(path, options = {}) {
     "@/lib/live-products-server": { getLiveProducts: async () => options.liveProducts ?? [] },
     "@/lib/supabase/server": { createClient: async () => ({
       auth: { getUser: async () => ({ data: { user: currentUser }, error: options.authError ?? null }) },
-      from: () => ({ select: () => ({ eq: (_field, id) => {
-        queriedId = id;
-        return { maybeSingle: async () => ({
-          data: "profile" in options ? options.profile : { seller_type: "business", business_name: "Example Shop", verification_status: "pending" },
-          error: options.profileError ?? null,
-        }) };
+      from: (table) => ({ select: () => ({ eq: (_field, id) => {
+        if (table === "vendor_profiles") {
+          queriedId = id;
+          return { maybeSingle: async () => ({
+            data: "profile" in options ? options.profile : { seller_type: "business", business_name: "Example Shop", verification_status: "pending" },
+            error: options.profileError ?? null,
+          }) };
+        }
+        return Promise.resolve({ data: options.products ?? [], error: options.productsError ?? null });
       } }) }),
     }) },
+    "@/lib/vendor-orders": {
+      getVendorOrders: async () => ({ rows: options.orderRows ?? [], error: options.ordersError ?? null }),
+      summarizeVendorOrders: (rows, limit = Number.POSITIVE_INFINITY) => (
+        [...new Map(rows.map((row) => [row.order_id, { id: row.order_id }])).values()].slice(0, limit)
+      ),
+    },
     "./marketplace.css": {},
     "../marketplace.css": {},
   };
@@ -89,6 +99,41 @@ test("individual vendors can enter their store dashboard after verification", as
   assert.equal(rendered.type, "IndividualVendorDashboard");
   assert.equal(rendered.props.storeName, "My Store");
   assert.equal(rendered.props.verificationStatus, "pending");
+});
+
+test("individual vendor dashboard summarizes stock and paid sales", async () => {
+  const individualUser = {
+    ...user,
+    user_metadata: { ...user.user_metadata, seller_type: "individual" },
+  };
+  const individual = load("../src/app/vendor/dashboard/page.tsx", {
+    user: individualUser,
+    profile: { seller_type: "individual", store_name: "My Store", verification_status: "approved" },
+    products: [
+      { status: "live", stock_quantity: 2 },
+      { status: "live", stock_quantity: 0 },
+      { status: "pending", stock_quantity: 0 },
+      { status: "live", stock_quantity: 10 },
+    ],
+    orderRows: [
+      { order_id: "paid-order", order_status: "processing", payment_status: "paid", line_total_kobo: 10000 },
+      { order_id: "paid-order", order_status: "processing", payment_status: "paid", line_total_kobo: 2500 },
+      { order_id: "refunded-order", order_status: "refunded", payment_status: "paid", line_total_kobo: 4000 },
+      { order_id: "pending-order", order_status: "pending", payment_status: "pending", line_total_kobo: 9000 },
+    ],
+  });
+  const rendered = await individual.page();
+  assert.deepEqual(JSON.parse(JSON.stringify(rendered.props.metrics)), {
+    totalProducts: 4,
+    liveProducts: 3,
+    pendingProducts: 1,
+    rejectedProducts: 0,
+    totalStock: 12,
+    lowStockProducts: 1,
+    outOfStockProducts: 1,
+    totalOrders: 3,
+    grossSalesKobo: 12500,
+  });
 });
 
 test("marketplace home retains signed-in vendor identity and dashboard destination", async () => {

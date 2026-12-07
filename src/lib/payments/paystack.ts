@@ -1,3 +1,4 @@
+import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { getSiteUrl } from "@/lib/supabase/env";
 
@@ -14,6 +15,16 @@ export type PaystackTransaction = {
   currency: string;
 };
 
+export type PaystackBank = {
+  name: string;
+  code: string;
+};
+
+export type PaystackResolvedAccount = {
+  accountNumber: string;
+  accountName: string;
+};
+
 export class PaystackApiError extends Error {
   constructor(message: string, readonly definitive: boolean) {
     super(message);
@@ -23,24 +34,30 @@ export class PaystackApiError extends Error {
 
 function getSecretKey() {
   const secretKey = process.env.PAYSTACK_SECRET_KEY;
-  if (!secretKey) throw new Error("PAYSTACK_SECRET_KEY is not configured.");
+  if (!secretKey) throw new PaystackApiError("PAYSTACK_SECRET_KEY is not configured.", false);
   if (process.env.NODE_ENV !== "production" && !secretKey.startsWith("sk_test_")) {
-    throw new Error("Use a Paystack test secret key for local development.");
+    throw new PaystackApiError("Use a Paystack test secret key for local development.", false);
   }
   return secretKey;
 }
 
 async function paystackRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`https://api.paystack.co${path}`, {
-    ...init,
-    cache: "no-store",
-    headers: {
-      Authorization: `Bearer ${getSecretKey()}`,
-      "Content-Type": "application/json",
-      ...init?.headers,
-    },
-    signal: AbortSignal.timeout(15000),
-  });
+  const secretKey = getSecretKey();
+  let response: Response;
+  try {
+    response = await fetch(`https://api.paystack.co${path}`, {
+      ...init,
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${secretKey}`,
+        "Content-Type": "application/json",
+        ...init?.headers,
+      },
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch {
+    throw new PaystackApiError("Paystack could not be reached.", false);
+  }
 
   let envelope: PaystackEnvelope<T>;
   try {
@@ -56,6 +73,60 @@ async function paystackRequest<T>(path: string, init?: RequestInit): Promise<T> 
     );
   }
   return envelope.data;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export async function getPaystackBanks(): Promise<PaystackBank[]> {
+  const data = await paystackRequest<unknown>("/bank?country=nigeria&currency=NGN");
+  if (!Array.isArray(data)) {
+    throw new PaystackApiError("Paystack returned an invalid bank list.", false);
+  }
+
+  const banks = data.flatMap((bank): PaystackBank[] => {
+    if (
+      !isRecord(bank) ||
+      typeof bank.name !== "string" ||
+      !bank.name.trim() ||
+      typeof bank.code !== "string" ||
+      !bank.code.trim() ||
+      bank.active === false
+    ) {
+      return [];
+    }
+    return [{ name: bank.name.trim(), code: bank.code.trim() }];
+  });
+  if (!banks.length) {
+    throw new PaystackApiError("Paystack returned an empty bank list.", false);
+  }
+  return banks;
+}
+
+export async function resolvePaystackAccount(
+  accountNumber: string,
+  bankCode: string,
+): Promise<PaystackResolvedAccount> {
+  if (!/^\d{10}$/.test(accountNumber) || !/^[A-Za-z0-9_-]{2,10}$/.test(bankCode)) {
+    throw new PaystackApiError("Invalid bank account details.", true);
+  }
+
+  const query = new URLSearchParams({ account_number: accountNumber, bank_code: bankCode });
+  const data = await paystackRequest<unknown>(`/bank/resolve?${query}`);
+  if (
+    !isRecord(data) ||
+    data.account_number !== accountNumber ||
+    typeof data.account_name !== "string" ||
+    data.account_name.trim().length < 2 ||
+    data.account_name.trim().length > 120
+  ) {
+    throw new PaystackApiError("Paystack returned invalid account details.", false);
+  }
+  return {
+    accountNumber: data.account_number,
+    accountName: data.account_name.trim(),
+  };
 }
 
 export async function initializePaystackTransaction(input: {

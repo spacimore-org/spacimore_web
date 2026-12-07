@@ -10,7 +10,12 @@ import { getSiteUrl } from "@/lib/supabase/env";
 import { sessionOnlyCookie } from "@/lib/supabase/session-cookies";
 import { isValidResetPassword } from "@/lib/reset-password";
 import { isVendorProductType, vendorProductCategories } from "@/lib/vendor-product-categories";
-import { parseVendorTestPayoutDetails } from "@/lib/vendor-payout";
+import {
+  getPaystackBanks,
+  PaystackApiError,
+  resolvePaystackAccount,
+} from "@/lib/payments/paystack";
+import { parseVendorPayoutDetails } from "@/lib/vendor-payout";
 import { meetsSignupPasswordRequirements } from "@/lib/signup-password";
 import {
   checkSignupPhoneOtp,
@@ -754,7 +759,7 @@ export async function vendorSignUpAction(
       return { error: "Those passwords do not match." };
     }
   }
-  const payoutDetailsResult = parseVendorTestPayoutDetails(formData);
+  const payoutDetailsResult = parseVendorPayoutDetails(formData);
   if ("error" in payoutDetailsResult) return { error: payoutDetailsResult.error };
   const payoutDetails = payoutDetailsResult.details;
 
@@ -931,6 +936,29 @@ export async function vendorSignUpAction(
   }
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return { error: "Vendor registration storage is not configured. Please contact support." };
+  }
+
+  try {
+    const banks = await getPaystackBanks();
+    const selectedBank = banks.find(({ code }) => code === payoutDetails.bankCode);
+    if (!selectedBank) {
+      return { error: "Select a valid bank and verify your account number." };
+    }
+    const resolvedAccount = await resolvePaystackAccount(
+      payoutDetails.accountNumber,
+      payoutDetails.bankCode,
+    );
+    payoutDetails.bankName = selectedBank.name;
+    payoutDetails.accountName = resolvedAccount.accountName;
+  } catch (error) {
+    if (error instanceof PaystackApiError) {
+      return {
+        error: error.definitive
+          ? "We could not verify this bank account. Check the bank and account number."
+          : "Account verification is temporarily unavailable. Please try again.",
+      };
+    }
+    throw error;
   }
 
   const admin = createAdminClient();
@@ -1136,9 +1164,10 @@ export async function vendorSignUpAction(
     };
   }
 
-  const { error: payoutDetailsError } = await admin.from("vendor_test_payout_details").insert({
+  const { error: payoutDetailsError } = await admin.from("vendor_payout_details").insert({
     vendor_id: data.user.id,
     bank_name: payoutDetails.bankName,
+    bank_code: payoutDetails.bankCode,
     account_number: payoutDetails.accountNumber,
     account_name: payoutDetails.accountName,
   });
@@ -1151,8 +1180,8 @@ export async function vendorSignUpAction(
     const cleanupMessages = [cleanupError?.message, deleteError?.message].filter(Boolean);
     return {
       error: cleanupMessages.length
-        ? `Could not save your test payout details or clean up: ${cleanupMessages.join("; ")}`
-        : "Could not save your test payout details. Confirm the test payout migration is applied and try again.",
+        ? `Could not save your payout details or clean up: ${cleanupMessages.join("; ")}`
+        : "Could not save your payout details. Confirm the payout migration is applied and try again.",
     };
   }
 

@@ -9,6 +9,22 @@ import "./vendor-business-information.css";
 
 export type VendorPassword = { password: string; confirmPassword: string };
 
+export function VendorPasswordRequirements({ id, password }: { id: string; password: string }) {
+  return (
+    <ul className="vendor-password-requirements" id={id}>
+      {getSignupPasswordRequirements(password).map(({ label, satisfied }) => (
+        <li key={label}>
+          <span className={satisfied ? "is-satisfied" : ""}>
+            <Check aria-hidden="true" size={14} />
+          </span>
+          {label}
+          <span className="vendor-password-status">: {satisfied ? "met" : "not met"}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function VendorPasswordForm({ value, onChange, onContinue, onBack, email, error: serverError, pending = false }: {
   value: VendorPassword;
   onChange: (value: VendorPassword) => void;
@@ -54,11 +70,7 @@ export function VendorPasswordForm({ value, onChange, onContinue, onBack, email,
               <button aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} className="vendor-password-toggle" onClick={() => setShowPassword(!showPassword)} type="button">{showPassword ? <EyeOff size={20} /> : <Eye size={20} />}</button>
             </div>
           </div>
-          <ul className="vendor-password-requirements" id="vendor-password-requirements">
-            {getSignupPasswordRequirements(value.password).map(({ label, satisfied }) => (
-              <li key={label}><span className={satisfied ? "is-satisfied" : ""}><Check aria-hidden="true" size={14} /></span>{label}<span className="vendor-password-status">: {satisfied ? "met" : "not met"}</span></li>
-            ))}
-          </ul>
+          <VendorPasswordRequirements id="vendor-password-requirements" password={value.password} />
           <div className="vendor-business-field">
             <label htmlFor="vendor-confirm-password">Confirm Password *</label>
             <div className="vendor-business-input">

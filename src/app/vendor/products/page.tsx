@@ -63,11 +63,11 @@ export default async function VendorProductsPage() {
       <h1>Add New Product</h1>
       <p className="vendor-add-subtitle">List your product and reach more customers.</p>
 
-      <section aria-label="Add a product">
+      <section aria-label="Add a product" id="add-product">
         <ProductForm cancelHref={backHref} categories={categories ?? []} />
       </section>
 
-      <section aria-labelledby="your-products">
+      <section aria-labelledby="your-products" id="your-products">
         <h2 id="your-products">Your products</h2>
         {productsError ? (
           <p className="vendor-product-error" role="alert">Your products are not available right now. Please try again later.</p>

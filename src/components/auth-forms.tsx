@@ -38,7 +38,11 @@ import { VendorBusinessContactForm, type VendorBusinessContact } from "@/compone
 import { VendorBusinessAddressForm, type VendorBusinessAddress } from "@/components/vendor-business-address";
 import { VendorProductCategoryForm } from "@/components/vendor-product-category";
 import { VendorBusinessDocumentsForm, type VendorBusinessDocuments } from "@/components/vendor-business-documents";
-import { VendorPasswordForm, type VendorPassword } from "@/components/vendor-password";
+import {
+  VendorPasswordForm,
+  VendorPasswordRequirements,
+  type VendorPassword,
+} from "@/components/vendor-password";
 import { getResetPasswordRequirements } from "@/lib/reset-password";
 import {
   requestPasswordResetAction,
@@ -377,7 +381,12 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
     phone: "",
   });
   const [storeSkipped, setStoreSkipped] = useState(true);
-  const [vendorStoreMedia, setVendorStoreMedia] = useState<VendorStoreMedia>({ storeLogo: null, storeBanner: null });
+  const [vendorStoreMedia, setVendorStoreMedia] = useState<VendorStoreMedia>({
+    storeLogo: null,
+    storeBanner: null,
+    previewUrls: { storeLogo: "", storeBanner: "" },
+  });
+  const vendorStoreMediaRef = useRef(vendorStoreMedia);
   const [storeMediaSkipped, setStoreMediaSkipped] = useState(true);
   const [vendorStoreCategory, setVendorStoreCategory] = useState<VendorStoreCategory>({ category: "", address: "", opening: "", closing: "" });
   const [storeCategorySkipped, setStoreCategorySkipped] = useState(true);
@@ -409,6 +418,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
   const [vendorPassword, setVendorPassword] = useState<VendorPassword>({ password: "", confirmPassword: "" });
   const [vendorPayoutDetails, setVendorPayoutDetails] = useState<VendorPayoutDetails>({
     bankName: "",
+    bankCode: "",
     accountNumber: "",
     accountName: "",
   });
@@ -424,6 +434,12 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       if (profilePhotoPreview) URL.revokeObjectURL(profilePhotoPreview);
     };
   }, [profilePhotoPreview]);
+
+  useEffect(() => () => {
+    Object.values(vendorStoreMediaRef.current.previewUrls ?? {}).forEach((url) => {
+      if (url) URL.revokeObjectURL(url);
+    });
+  }, []);
 
   function clearProfilePhoto() {
     if (profilePhotoRef.current) {
@@ -505,6 +521,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       businessWebsite: vendorBusinessContact.website,
       preferredContactMethod: vendorBusinessContact.preferredMethod,
       bankName: vendorPayoutDetails.bankName,
+      bankCode: vendorPayoutDetails.bankCode,
       bankAccountNumber: vendorPayoutDetails.accountNumber,
       bankAccountName: vendorPayoutDetails.accountName,
     };
@@ -535,6 +552,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       personalGender: vendorPersonalInformation.gender,
       personalPhone: vendorPersonalInformation.phone,
       bankName: payoutDetails.bankName,
+      bankCode: payoutDetails.bankCode,
       bankAccountNumber: payoutDetails.accountNumber,
       bankAccountName: payoutDetails.accountName,
     };
@@ -788,12 +806,14 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
                 ref={personalInfoRef}
               >
                 <legend className="visually-hidden">Personal information</legend>
-                <h1 className="signup-shopper-title">
-                  Create <span>Your Account</span>
-                </h1>
-                <p className="signup-shopper-description">
-                  Let&apos;s get started, tell us a little bit about yourself
-                </p>
+                <div className="signup-shopper-intro">
+                  <h1 className="signup-shopper-title">
+                    Create <span>Your Account</span>
+                  </h1>
+                  <p className="signup-shopper-description">
+                    Let&apos;s get started, tell us a little bit about yourself
+                  </p>
+                </div>
 
                 <div className="signup-photo-field">
                   <label className="signup-photo-upload" htmlFor="profilePhoto">
@@ -819,7 +839,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
                       {profilePhotoPreview ? (
                         <Image alt="" height={68} src={profilePhotoPreview} unoptimized width={68} />
                       ) : (
-                        <UserRound aria-hidden="true" size={40} strokeWidth={2.5} />
+                        <UserRound aria-hidden="true" size={40} strokeWidth={1.6} />
                       )}
                       <span className="signup-photo-camera"><Camera aria-hidden="true" size={14} /></span>
                     </span>
@@ -853,6 +873,30 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
                       name="lastName"
                       required
                     />
+                  </div>
+                </div>
+                <div className="signup-shopper-field">
+                  <label htmlFor="buyerDateOfBirth">Date of Birth (optional)</label>
+                  <div className="signup-shopper-input">
+                    <input
+                      autoComplete="bday"
+                      id="buyerDateOfBirth"
+                      max={new Date().toISOString().slice(0, 10)}
+                      name="dateOfBirth"
+                      type="date"
+                    />
+                  </div>
+                </div>
+                <div className="signup-shopper-field">
+                  <label htmlFor="buyerGender">Gender (optional)</label>
+                  <div className="signup-shopper-input">
+                    <select defaultValue="" id="buyerGender" name="gender">
+                      <option value="">Select gender</option>
+                      <option value="female">Female</option>
+                      <option value="male">Male</option>
+                      <option value="other">Another gender</option>
+                      <option value="prefer_not_to_say">Prefer not to say</option>
+                    </select>
                   </div>
                 </div>
               </fieldset>
@@ -1109,7 +1153,20 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       ) : step === "vendorStoreMedia" ? (
         <VendorStoreMediaForm
           value={vendorStoreMedia}
-          onChange={setVendorStoreMedia}
+          onChange={(value) => {
+            const previousPreviewUrls = vendorStoreMediaRef.current.previewUrls ?? {
+              storeLogo: "",
+              storeBanner: "",
+            };
+            for (const key of ["storeLogo", "storeBanner"] as const) {
+              const previousUrl = previousPreviewUrls[key];
+              if (previousUrl && previousUrl !== value.previewUrls[key]) {
+                URL.revokeObjectURL(previousUrl);
+              }
+            }
+            vendorStoreMediaRef.current = value;
+            setVendorStoreMedia(value);
+          }}
           onContinue={() => { setStoreMediaSkipped(false); setStep("vendorStoreCategory"); }}
           onSkip={() => { setStoreMediaSkipped(true); setStep("vendorStoreCategory"); }}
           onBack={() => setStep("vendorPersonal")}
@@ -1220,7 +1277,8 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       ) : step === "sellerDetails" && vendorCredentials && sellerType ? (
         <form action={(formData) => {
           if (sellerType === "individual" && !storeMediaSkipped) {
-            for (const [name, file] of Object.entries(vendorStoreMedia)) {
+            for (const name of ["storeLogo", "storeBanner"] as const) {
+              const file = vendorStoreMedia[name];
               if (file) formData.set(name, file);
             }
           }
@@ -1235,6 +1293,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           <input name="confirmPassword" type="hidden" value={vendorCredentials.confirmPassword} />
           <input name="sellerType" type="hidden" value={sellerType} />
           <input name="bankName" type="hidden" value={vendorPayoutDetails.bankName} />
+          <input name="bankCode" type="hidden" value={vendorPayoutDetails.bankCode} />
           <input name="bankAccountNumber" type="hidden" value={vendorPayoutDetails.accountNumber} />
           <input name="bankAccountName" type="hidden" value={vendorPayoutDetails.accountName} />
           {sellerType === "individual" && !storeSkipped && (
@@ -1509,11 +1568,12 @@ export function VerifyAccountForm({
         <div className="vendor-business-content">
           <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
           {isBusinessVendor ? <VendorBusinessProgress current={9} /> : <VendorStoreProgress current={6} />}
-          {isBusinessVendor ? (
-            <div className="vendor-business-verification-hero" aria-hidden="true">
-              <Image alt="" height={1882} src="/busem.svg" width={868} priority />
-            </div>
-          ) : <Image alt="" className="vendor-business-hero" height={410} src="/indemail.svg" width={800} priority />}
+          <div
+            className={`vendor-business-verification-hero${isBusinessVendor ? "" : " vendor-individual-verification-hero"}`}
+            aria-hidden="true"
+          >
+            <Image alt="" height={1500} src="/eicon.svg" width={1000} priority />
+          </div>
           <h1 className="vendor-business-title" id="signup-title">{isBusinessVendor ? <>Email <span>Verification</span></> : <>Verify Your <span>Email</span></>}</h1>
           <p className="vendor-business-subtitle">{isBusinessVendor ? "We’ve sent a 6-digit verification code to your owner email address." : <>Enter the 6-digit code sent to<br /><strong>{maskedEmail}</strong></>}</p>
           {isBusinessVendor && <p className="vendor-business-verification-email"><Mail aria-hidden="true" size={22} /><strong>{maskedEmail}</strong></p>}
@@ -1671,6 +1731,7 @@ export function VerifyAccountForm({
 
 export function IndividualVendorPasswordForm() {
   const [state, action, pending] = useActionState(completeIndividualVendorPasswordAction, initialState);
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
 
@@ -1679,7 +1740,7 @@ export function IndividualVendorPasswordForm() {
       <div className="vendor-business-content">
         <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
         <VendorStoreProgress current={7} />
-        <Image alt="" className="vendor-business-hero" height={410} src="/indpass.svg" width={800} priority />
+        <Image alt="" className="vendor-business-hero" height={514} src="/passicon.svg" width={1000} priority />
         <h1 className="vendor-business-title vendor-owner-title" id="signup-title">Password <span>Creation</span></h1>
         <p className="vendor-business-subtitle">Create a secure password for your account.</p>
         <form action={action} className="vendor-business-form vendor-store-form">
@@ -1687,12 +1748,27 @@ export function IndividualVendorPasswordForm() {
             <label htmlFor="individual-vendor-password">Password *</label>
             <div className="vendor-business-input">
               <LockKeyhole aria-hidden="true" />
-              <input autoComplete="new-password" id="individual-vendor-password" minLength={12} name="password" placeholder="Enter your password" required type={showPassword ? "text" : "password"} />
+              <input
+                aria-describedby="individual-vendor-password-requirements"
+                autoComplete="new-password"
+                id="individual-vendor-password"
+                minLength={12}
+                name="password"
+                onChange={(event) => setPassword(event.currentTarget.value)}
+                placeholder="Enter your password"
+                required
+                type={showPassword ? "text" : "password"}
+                value={password}
+              />
               <button aria-label={showPassword ? "Hide password" : "Show password"} className="vendor-password-toggle" onClick={() => setShowPassword((visible) => !visible)} type="button">
                 {showPassword ? <EyeOff aria-hidden="true" size={20} /> : <Eye aria-hidden="true" size={20} />}
               </button>
             </div>
           </div>
+          <VendorPasswordRequirements
+            id="individual-vendor-password-requirements"
+            password={password}
+          />
           <div className="vendor-business-field">
             <label htmlFor="individual-vendor-confirm-password">Confirm Password *</label>
             <div className="vendor-business-input">

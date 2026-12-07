@@ -1,5 +1,6 @@
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { BusinessVendorDashboard } from "@/components/business-vendor-dashboard";
 import { IndividualVendorDashboard } from "@/components/individual-vendor-dashboard";
 import { createClient } from "@/lib/supabase/server";
@@ -8,6 +9,7 @@ import { getVendorOrders, summarizeVendorOrders } from "@/lib/vendor-orders";
 export const instant = false;
 
 export default async function BusinessVendorDashboardPage() {
+  await connection();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
   if (error && !isAuthSessionMissingError(error)) throw error;
@@ -53,12 +55,24 @@ export default async function BusinessVendorDashboardPage() {
     totalStock: 0,
   };
 
-  const recentOrders = summarizeVendorOrders(orderRows, 5);
+  const allOrders = summarizeVendorOrders(orderRows);
+  const recentOrders = allOrders.slice(0, 5);
   if (profile.seller_type === "business" && profile.business_name) {
     return <BusinessVendorDashboard businessName={profile.business_name} verificationStatus={verificationStatus} metrics={metrics} recentOrders={recentOrders} />;
   }
   if (profile.seller_type === "individual" && (!profile.store_name || typeof profile.store_name === "string")) {
-    return <IndividualVendorDashboard storeName={profile.store_name?.trim() || "Your Store"} verificationStatus={verificationStatus} metrics={metrics} recentOrders={recentOrders} />;
+    const individualMetrics = {
+      ...metrics,
+      lowStockProducts: products?.filter((product) => product.status === "live" && product.stock_quantity > 0 && product.stock_quantity <= 5).length ?? 0,
+      outOfStockProducts: products?.filter((product) => product.status === "live" && product.stock_quantity === 0).length ?? 0,
+      totalOrders: allOrders.length,
+      grossSalesKobo: orderRows.reduce((total, row) => (
+        row.payment_status === "paid" && row.order_status !== "cancelled" && row.order_status !== "refunded"
+          ? total + Number(row.line_total_kobo)
+          : total
+      ), 0),
+    };
+    return <IndividualVendorDashboard storeName={profile.store_name?.trim() || "Your Store"} verificationStatus={verificationStatus} metrics={individualMetrics} recentOrders={recentOrders} />;
   }
   throw new Error("Vendor profile is missing a valid store or business name.");
 }

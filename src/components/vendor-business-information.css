@@ -129,6 +129,16 @@
   width: 100%;
 }
 
+.vendor-individual-verification-hero {
+  aspect-ratio: 1000 / 600;
+  margin: 30px auto 0;
+  width: 60%;
+}
+
+.vendor-individual-verification-hero img {
+  transform: none;
+}
+
 .vendor-business-verification-hero img {
   height: auto;
   left: 0;
