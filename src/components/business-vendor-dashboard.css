@@ -740,6 +740,31 @@
   width: 36px;
 }
 
+.vendor-individual-header-notifications {
+  align-items: center;
+  background: #f7f5fc;
+  border: 1px solid #eeebf7;
+  border-radius: 50%;
+  color: #6949c5;
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 36px;
+  justify-content: center;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+  width: 36px;
+}
+
+.vendor-individual-header-notifications:hover {
+  background: #eeeaff;
+  color: #5034a6;
+}
+
+.vendor-individual-header-notifications:focus-visible {
+  outline: 2px solid #6949c5;
+  outline-offset: 3px;
+}
+
 .vendor-dashboard-individual .vendor-individual-content {
   align-content: start;
   gap: 20px;

@@ -1,4 +1,6 @@
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
+import { ArrowLeft } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ProductEditForm } from "@/components/vendor-product-forms";
@@ -47,7 +49,7 @@ export default async function EditVendorProductPage({
   if (categoriesError) throw categoriesError;
   if (!product) notFound();
 
-  const canEdit = product.status === "draft" || product.status === "rejected";
+  const canEdit = product.status === "draft" || product.status === "rejected" || product.status === "live";
   const images = [...(product.product_images ?? [])]
     .sort((a, b) => a.position - b.position)
     .map(({ id: imageId, storage_path }) => ({
@@ -56,12 +58,23 @@ export default async function EditVendorProductPage({
     }));
 
   return (
-    <main className="vendor-products">
-      <Link href="/vendor/products">← Back to products</Link>
-      <h1>Edit product</h1>
+    <main className="vendor-products vendor-add-product vendor-edit-product">
+      <header className="vendor-add-header">
+        <Link aria-label="Back to products" className="vendor-add-back" href="/vendor/products/manage">
+          <ArrowLeft aria-hidden="true" size={22} />
+        </Link>
+        <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-add-logo" height={110} priority src="/header.png" width={344} />
+        <span aria-hidden="true" />
+      </header>
+      <h1>Edit Product</h1>
+      <p className="vendor-add-subtitle">Update product details, pricing, stock, and images.</p>
       {canEdit ? (
         <>
-          <p className="vendor-products-note">Changes to a submitted product must be reviewed before it can appear in the marketplace.</p>
+          <p className="vendor-edit-notice">
+            {product.status === "live"
+              ? "Changes to a live product require admin approval. The listing will be hidden while the update is under review."
+              : "Changes to a submitted product must be reviewed before it can appear in the marketplace."}
+          </p>
           {product.status === "rejected" && product.review_note ? (
             <p className="vendor-product-error"><strong>Review feedback:</strong> {product.review_note}</p>
           ) : null}
@@ -77,12 +90,13 @@ export default async function EditVendorProductPage({
               priceKobo: Number(product.price_kobo),
               stockQuantity: product.stock_quantity,
               categoryId: product.category_id,
+              requiresReview: product.status === "live",
             }}
           />
         </>
       ) : (
         <p className="vendor-products-note" role="status">
-          This product is {product.status} and cannot be edited while it is under review or published. You can edit it again if an administrator rejects it.
+          This product is {product.status} and cannot be edited while it is under review or archived.
         </p>
       )}
     </main>

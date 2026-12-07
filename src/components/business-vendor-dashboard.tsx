@@ -58,7 +58,7 @@ export function BusinessVendorDashboard({ businessName, verificationStatus, metr
         <aside aria-label="Vendor dashboard navigation" className="vendor-dashboard-sidebar">
           <span className="vendor-dashboard-side-label">YOUR BUSINESS</span>
           <span aria-current="page" className="vendor-dashboard-side-active"><House aria-hidden="true" size={19} /> Dashboard</span>
-          <Link href="/vendor/products"><Package aria-hidden="true" size={19} /> Products</Link>
+          <Link href="/vendor/products/manage"><Package aria-hidden="true" size={19} /> Products</Link>
           <Link href="/vendor/orders"><ShoppingCart aria-hidden="true" size={19} /> Orders</Link>
           <Link href="/vendor/profile"><CircleUserRound aria-hidden="true" size={19} /> Store profile</Link>
           <Link href="/"><ShoppingBag aria-hidden="true" size={19} /> Marketplace</Link>

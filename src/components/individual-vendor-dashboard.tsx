@@ -64,18 +64,18 @@ const navigation: DashboardNavSection[] = [
     label: "Products",
     Icon: Package,
     items: [
-      { label: "Manage products", href: "/vendor/products", active: true },
+      { label: "Manage products", href: "/vendor/products/manage", active: true },
       { label: "Add a product", href: "/vendor/products#add-product" },
-      { label: "Product catalogue", href: "/vendor/products#your-products" },
+      { label: "Product catalogue", href: "/vendor/products/manage" },
       { label: "Product information" },
       { label: "Product variations" },
       { label: "Product images" },
       { label: "Product pricing" },
-      { label: "Product stock", href: "/vendor/products#your-products" },
-      { label: "Product status", href: "/vendor/products#your-products" },
-      { label: "Pending approval", href: "/vendor/products#your-products" },
-      { label: "Rejected products", href: "/vendor/products#your-products" },
-      { label: "Inactive products", href: "/vendor/products#your-products" },
+      { label: "Product stock", href: "/vendor/products/manage" },
+      { label: "Product status", href: "/vendor/products/manage" },
+      { label: "Pending approval", href: "/vendor/products/manage?status=pending" },
+      { label: "Rejected products", href: "/vendor/products/manage?status=rejected" },
+      { label: "Inactive products", href: "/vendor/products/manage?status=archived" },
       { label: "Product quality/content score" },
     ],
   },
@@ -111,8 +111,8 @@ const navigation: DashboardNavSection[] = [
     label: "Inventory",
     Icon: Boxes,
     items: [
-      { label: "Manage stock", href: "/vendor/products#your-products" },
-      { label: "Stock updates", href: "/vendor/products#your-products" },
+      { label: "Manage stock", href: "/vendor/products/manage" },
+      { label: "Stock updates", href: "/vendor/products/manage" },
       { label: "Low stock" },
       { label: "Out of stock" },
       { label: "Stock movement" },
@@ -324,6 +324,14 @@ export function IndividualVendorDashboard({
           <Link className="vendor-individual-market-link" href="/">
             Visit marketplace <ArrowRight aria-hidden="true" size={16} />
           </Link>
+          <Link
+            aria-label="View notifications"
+            className="vendor-individual-header-notifications"
+            href="#vendor-notifications"
+            title="View notifications"
+          >
+            <Bell aria-hidden="true" size={19} />
+          </Link>
           <span aria-label={`${storeName} store`} className="vendor-individual-header-avatar">{initials}</span>
         </header>
 
@@ -367,12 +375,12 @@ export function IndividualVendorDashboard({
           </section>
 
           <section aria-label="Store summary" className="vendor-individual-summary">
-            <Link className="vendor-individual-summary-card" href="/vendor/products#your-products" id="vendor-performance">
+            <Link className="vendor-individual-summary-card" href="/vendor/products/manage?status=live" id="vendor-performance">
               <span className="vendor-individual-summary-icon"><Package aria-hidden="true" size={20} /></span>
               <span><small>Live products</small><strong>{metrics?.liveProducts ?? 0}</strong></span>
               <ArrowRight aria-hidden="true" className="vendor-individual-summary-arrow" size={17} />
             </Link>
-            <Link className="vendor-individual-summary-card" href="/vendor/products#your-products">
+            <Link className="vendor-individual-summary-card" href="/vendor/products/manage?status=pending">
               <span className="vendor-individual-summary-icon"><Eye aria-hidden="true" size={20} /></span>
               <span><small>Pending approval</small><strong>{metrics?.pendingProducts ?? 0}</strong></span>
               <ArrowRight aria-hidden="true" className="vendor-individual-summary-arrow" size={17} />
@@ -392,7 +400,7 @@ export function IndividualVendorDashboard({
           <section aria-labelledby="vendor-inventory-title" className="vendor-individual-panel">
             <div className="vendor-individual-section-heading">
               <div><h2 id="vendor-inventory-title">Product &amp; inventory health</h2><p>A quick view of your current catalogue.</p></div>
-              <Link href="/vendor/products#your-products">Manage products <ArrowRight aria-hidden="true" size={15} /></Link>
+              <Link href="/vendor/products/manage">Manage products <ArrowRight aria-hidden="true" size={15} /></Link>
             </div>
             <div className="vendor-individual-inventory-grid">
               <div><span className="vendor-individual-inventory-icon"><Store aria-hidden="true" size={18} /></span><span><small>Total products</small><strong>{metrics?.totalProducts ?? 0}</strong></span></div>
@@ -454,7 +462,7 @@ export function IndividualVendorDashboard({
                       : "Review product details and stock levels regularly to keep your store ready for customers."}
               </p>
             </div>
-            <Link href={verificationStatus === "approved" ? "/vendor/products" : "/support"}>
+            <Link href={verificationStatus === "approved" ? "/vendor/products/manage" : "/support"}>
               {verificationStatus === "approved" ? "Review products" : "Get help"} <ArrowRight aria-hidden="true" size={15} />
             </Link>
           </section>

@@ -110,6 +110,7 @@ export async function createProductAction(
   );
 
   revalidatePath("/vendor/products");
+  revalidatePath("/vendor/products/manage");
   if (imageResult.errors.length > 0) {
     return { error: `The product was saved, but ${imageResult.errors.length} image${imageResult.errors.length === 1 ? "" : "s"} could not be uploaded: ${imageResult.errors.join("; ")}` };
   }
@@ -164,6 +165,7 @@ export async function addLiveProductImageAction(
   }
 
   revalidatePath("/vendor/products");
+  revalidatePath("/vendor/products/manage");
   revalidatePath(`/products/${productId}`);
   return { done: "Product image added.", nonce: Date.now() };
 }
@@ -201,8 +203,8 @@ export async function updateProductAction(
     .eq("vendor_id", vendor.userId)
     .maybeSingle();
   if (productError) return { error: "The product could not be loaded. Please try again." };
-  if (!product || (product.status !== "draft" && product.status !== "rejected")) {
-    return { error: "Only draft or rejected products can be edited." };
+  if (!product || !["draft", "rejected", "live"].includes(product.status)) {
+    return { error: "Only draft, rejected, or live products can be edited." };
   }
 
   const { data: existingImages, error: imagesError } = await vendor.supabase
@@ -228,14 +230,14 @@ export async function updateProductAction(
       description: input.description,
       price_kobo: input.priceKobo,
       stock_quantity: input.stockQuantity,
-      status: input.submitForReview ? "pending" : "draft",
+      status: product.status === "live" || input.submitForReview ? "pending" : "draft",
       review_note: null,
       reviewed_by: null,
       reviewed_at: null,
     })
     .eq("id", productId)
     .eq("vendor_id", vendor.userId)
-    .in("status", ["draft", "rejected"])
+    .in("status", ["draft", "rejected", "live"])
     .select("id")
     .maybeSingle();
   if (updateError || !updated) {
@@ -251,6 +253,7 @@ export async function updateProductAction(
       .select("id");
     if (deleteRowsError || deletedImages?.length !== uniqueRemoveImageIds.length) {
       revalidatePath("/vendor/products");
+      revalidatePath("/vendor/products/manage");
       return { error: "Product details were saved, but selected images could not be removed." };
     }
     const { error: storageDeleteError } = await vendor.supabase.storage
@@ -258,6 +261,7 @@ export async function updateProductAction(
       .remove(imagesToRemove.map(({ storage_path }) => storage_path));
     if (storageDeleteError) {
       revalidatePath("/vendor/products");
+      revalidatePath("/vendor/products/manage");
       revalidatePath(`/vendor/products/${productId}/edit`);
       return { error: `The image records were removed, but image cleanup failed: ${storageDeleteError.message}` };
     }
@@ -271,12 +275,15 @@ export async function updateProductAction(
     validatedImages.imageUploads,
   );
   revalidatePath("/vendor/products");
+  revalidatePath("/vendor/products/manage");
   revalidatePath(`/vendor/products/${productId}/edit`);
   if (imageResult.errors.length > 0) {
     return { error: `Product details were saved, but ${imageResult.errors.length} image${imageResult.errors.length === 1 ? "" : "s"} could not be uploaded: ${imageResult.errors.join("; ")}` };
   }
   return {
-    done: input.submitForReview ? "Updated and submitted for review." : "Product updated.",
+    done: product.status === "live"
+      ? "Updated and submitted for review. The live listing is temporarily unavailable until approval."
+      : input.submitForReview ? "Updated and submitted for review." : "Product updated.",
     nonce: Date.now(),
   };
 }
@@ -314,6 +321,7 @@ export async function productStatusAction(
   }
 
   revalidatePath("/vendor/products");
+  revalidatePath("/vendor/products/manage");
   revalidatePath(`/vendor/products/${productId}/edit`);
   return { done: intent === "submit" ? "Submitted for review." : "Deleted." };
 }
@@ -347,6 +355,7 @@ export async function updateProductStockAction(
   }
 
   revalidatePath("/vendor/products");
+  revalidatePath("/vendor/products/manage");
   revalidatePath(`/vendor/products/${productId}/edit`);
   return { done: "Stock updated." };
 }

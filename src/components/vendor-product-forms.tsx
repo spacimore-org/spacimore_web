@@ -146,17 +146,19 @@ export function ProductForm({
 
 export function ProductRowActions({ productId, status }: { productId: string; status: string }) {
   const [state, action, pending] = useActionState(productStatusAction, initialState);
-  if (status !== "draft" && status !== "rejected") return null;
+  if (status !== "draft" && status !== "rejected" && status !== "live") return null;
 
   return (
     <div className="vendor-product-row-actions">
       <Link href={`/vendor/products/${productId}/edit`}>Edit</Link>
-      <form action={action}>
-        <input name="productId" type="hidden" value={productId} />
-        <button disabled={pending} name="intent" type="submit" value="submit">Submit</button>
-        <button disabled={pending} name="intent" type="submit" value="delete">Delete</button>
-        {state.error ? <small role="alert">{state.error}</small> : null}
-      </form>
+      {status !== "live" ? (
+        <form action={action}>
+          <input name="productId" type="hidden" value={productId} />
+          <button disabled={pending} name="intent" type="submit" value="submit">Submit</button>
+          <button disabled={pending} name="intent" type="submit" value="delete">Delete</button>
+          {state.error ? <small role="alert">{state.error}</small> : null}
+        </form>
+      ) : null}
     </div>
   );
 }
@@ -185,6 +187,7 @@ type EditableProduct = {
   priceKobo: number;
   stockQuantity: number;
   categoryId: string | null;
+  requiresReview: boolean;
 };
 
 type EditableProductImage = { id: string; url: string };
@@ -232,8 +235,16 @@ export function ProductEditForm({
       {state.error ? <p className="vendor-product-error" role="alert">{state.error}</p> : null}
       {state.done ? <p className="vendor-product-done" role="status">{state.done}</p> : null}
       <div className="vendor-product-actions">
-        <button disabled={pending} name="intent" type="submit" value="draft">Save changes</button>
-        <button className="primary" disabled={pending} name="intent" type="submit" value="submit">Update and submit for review</button>
+        {product.requiresReview ? (
+          <button className="primary" disabled={pending} name="intent" type="submit" value="submit">
+            {pending ? "Submitting…" : "Save and submit for review"}
+          </button>
+        ) : (
+          <>
+            <button disabled={pending} name="intent" type="submit" value="draft">Save changes</button>
+            <button className="primary" disabled={pending} name="intent" type="submit" value="submit">Update and submit for review</button>
+          </>
+        )}
       </div>
     </form>
   );
