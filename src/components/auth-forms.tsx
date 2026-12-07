@@ -1360,8 +1360,8 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
                         <span className="account-option-title">
                           {step === "option" && selectedAccount === "customer"
                             ? value === "buyer"
-                              ? "Register As A Customer"
-                              : "Register As A Vendor"
+                              ? "Shopper"
+                              : "Vendor"
                             : label}
                         </span>
                         <span className="account-option-description">

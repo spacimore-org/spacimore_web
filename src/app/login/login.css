@@ -455,6 +455,7 @@
 
 .signup-marketplace-illustration {
   height: auto;
+  margin-top: 100px;
   max-width: 247px;
   width: 100%;
 }
@@ -495,8 +496,8 @@
   gap: 12px;
 }
 
-.marketplace-account-options {
-  gap: 20px;
+.signup-flow .marketplace-account-options {
+  gap: 50px;
 }
 
 .marketplace-account-options .account-option {
@@ -530,8 +531,9 @@
 }
 
 .marketplace-account-options .account-option-title {
-  color: #15141a;
+  color: #8060FF;
   font-size: 20px;
+  font-weight: 600;
 }
 
 .marketplace-account-options .account-option-description {
