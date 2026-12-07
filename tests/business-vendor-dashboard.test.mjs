@@ -161,6 +161,16 @@ test("marketplace home retains signed-in vendor identity and dashboard destinati
 test("business vendors using the standard dashboard route are redirected", async () => {
   const business = load("../src/app/dashboard/page.tsx");
   await assert.rejects(business.page(), (error) => error.message === "redirect:/vendor/dashboard");
+  const individual = load("../src/app/dashboard/page.tsx", {
+    user: {
+      ...user,
+      user_metadata: { ...user.user_metadata, seller_type: "individual" },
+    },
+  });
+  const individualDashboard = await individual.page();
+  assert.equal(individualDashboard.props.signedInUser.dashboardHref, "/vendor/dashboard");
   const buyer = load("../src/app/dashboard/page.tsx", { user: { ...user, user_metadata: { account_role: "buyer", account_verified: true } } });
-  assert.equal((await buyer.page()).type, "MarketplaceHome");
+  const buyerDashboard = await buyer.page();
+  assert.equal(buyerDashboard.type, "MarketplaceHome");
+  assert.equal(buyerDashboard.props.signedInUser.dashboardHref, "/dashboard/account/overview");
 });

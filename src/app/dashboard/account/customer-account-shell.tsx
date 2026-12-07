@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   Clock3,
   Cookie,
+  Bell,
   Heart,
   LayoutDashboard,
   LogOut,
@@ -22,13 +23,15 @@ import {
   TicketPercent,
   ShoppingCart,
   X,
+  Wallet,
 } from "lucide-react";
 import { signOutAction } from "@/app/actions";
 import { BrandLink } from "@/components/brand-link";
 
 const navItems = [
-  { href: "/dashboard/account/overview", label: "My Account", Icon: LayoutDashboard },
+  { href: "/dashboard/account/overview", label: "Overview", Icon: LayoutDashboard },
   { href: "/dashboard/account/orders", label: "Orders", Icon: Package },
+  { href: "/dashboard/account/wallet", label: "Wallet", Icon: Wallet },
   { href: "/dashboard/account/messages", label: "Inbox", Icon: MessageCircle },
   { href: "/dashboard/account/reviews", label: "Pending Reviews", Icon: Star },
   { href: "/dashboard/account/vouchers", label: "Voucher", Icon: TicketPercent },
@@ -59,7 +62,7 @@ export default function CustomerAccountShell({
     .map((part) => part[0])
     .join("")
     .toUpperCase();
-  const currentPage = navItems.find(({ href }) => href === pathname)?.label ?? "My account";
+  const currentPage = navItems.find(({ href }) => href === pathname)?.label ?? "Overview";
 
   return (
     <div className="account-layout">
@@ -125,6 +128,9 @@ export default function CustomerAccountShell({
           <Link aria-label="Go to shopping cart" className="account-cart-link" href="/cart">
             <ShoppingCart aria-hidden="true" size={19} />
             <span>Cart</span>
+          </Link>
+          <Link aria-label="Notifications" className="account-header-notifications" href="/dashboard/account/messages" title="Notifications">
+            <Bell aria-hidden="true" size={19} />
           </Link>
           <span aria-label={`${displayName} account`} className="account-header-avatar">{initials}</span>
         </header>

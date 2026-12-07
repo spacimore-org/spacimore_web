@@ -36,9 +36,12 @@ export default async function DashboardPage() {
       fullName.split(/\s+/)[0] ||
       data.user.email?.split("@")[0] ||
       (metadata.account_role === "seller" ? "Vendor" : "Shopper");
+    const dashboardHref = metadata.account_role === "seller"
+      ? "/vendor/dashboard"
+      : "/dashboard/account/overview";
 
     const liveProducts = await getLiveProducts();
-    return <MarketplaceHome liveProducts={liveProducts} signedInUser={{ displayName }} />;
+    return <MarketplaceHome liveProducts={liveProducts} signedInUser={{ displayName, dashboardHref }} />;
   }
 
   return redirect("/login");
