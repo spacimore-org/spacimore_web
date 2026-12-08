@@ -7,10 +7,12 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 test("live product detail route validates UUID and renders a stock-aware detail", () => {
   const page = read("src/app/mp/products/[id]/page.tsx");
   const detail = read("src/components/product-detail.tsx");
+  const nextConfig = read("next.config.ts");
   assert.match(page, /export const instant = false/);
   assert.match(page, /!uuidPattern\.test\(id\)/);
   assert.match(page, /\.eq\("status", "live"\)/);
-  assert.match(read("src/app/products/[id]/page.tsx"), /permanentRedirect/);
+  assert.match(nextConfig, /source: "\/products\/:id"/);
+  assert.match(nextConfig, /destination: "\/mp\/products\/:id"/);
   assert.match(detail, /quantity/);
   assert.match(detail, /Decrease quantity/);
   assert.match(detail, /Increase quantity/);
@@ -51,8 +53,9 @@ test("marketplace cards link live products to the detail route", () => {
 
 test("legacy cart and checkout URLs redirect to the marketplace routes", () => {
   const cartPage = read("src/app/cart/page.tsx");
-  const checkoutPage = read("src/app/checkout/complete/page.tsx");
+  const nextConfig = read("next.config.ts");
   assert.match(cartPage, /permanentRedirect\("\/mp\/cart"\)/);
-  assert.match(checkoutPage, /\/mp\/checkout\/complete\?reference=/);
-  assert.match(checkoutPage, /encodeURIComponent\(reference\)/);
+  assert.match(nextConfig, /source: "\/checkout\/complete"/);
+  assert.match(nextConfig, /destination: "\/mp\/checkout\/complete"/);
+  assert.match(nextConfig, /permanent: true/);
 });
