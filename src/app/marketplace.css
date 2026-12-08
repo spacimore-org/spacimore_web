@@ -4044,6 +4044,13 @@
   margin: 18px 0;
 }
 
+.cart-summary .cart-total {
+  border-top: 1px solid #ebe7f4;
+  font-size: 16px;
+  font-weight: 700;
+  padding-top: 14px;
+}
+
 .cart-summary p {
   color: #777;
   font-size: 13px;

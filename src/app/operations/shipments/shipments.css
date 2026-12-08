@@ -1,0 +1,345 @@
+.operations-shipments {
+  display: grid;
+  gap: 20px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.operations-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 2px;
+}
+
+.operations-heading > div > span {
+  color: #77718d;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+}
+
+.operations-heading h1 {
+  margin: 7px 0 6px;
+  color: #211b36;
+  font-size: clamp(28px, 4vw, 36px);
+  letter-spacing: -0.035em;
+}
+
+.operations-heading p,
+.operations-panel-heading p {
+  margin: 0;
+  color: #77718d;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.operations-heading > a,
+.operations-back {
+  color: #5b3fd0;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.operations-panel {
+  overflow: hidden;
+  border: 1px solid #e8e4f0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgb(35 28 56 / 4%);
+}
+
+.operations-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 22px;
+  border-bottom: 1px solid #efedf4;
+}
+
+.operations-panel-heading h2 {
+  margin: 0 0 5px;
+  color: #282238;
+  font-size: 16px;
+}
+
+.operations-panel-heading > span {
+  display: inline-flex;
+  min-width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  background: #f0ebff;
+  color: #5b3fd0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.operations-order-list,
+.operations-shipment-list {
+  display: grid;
+  margin: 0;
+  padding: 0 22px;
+  list-style: none;
+}
+
+.operations-order-list > li,
+.operations-shipment-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 0;
+  border-bottom: 1px solid #f1f0f5;
+}
+
+.operations-order-list > li:last-child,
+.operations-shipment-list > li:last-child {
+  border-bottom: 0;
+}
+
+.operations-order-list li > div:first-child,
+.operations-order-total,
+.operations-shipment-list li > div:first-child {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.operations-order-list a,
+.operations-shipment-list a {
+  color: #30294a;
+  text-decoration: none;
+}
+
+.operations-order-list a:hover,
+.operations-shipment-list a:hover {
+  color: #5b3fd0;
+}
+
+.operations-order-list small,
+.operations-shipment-list small {
+  color: #77718d;
+  font-size: 11px;
+}
+
+.operations-action-link {
+  padding: 9px 13px;
+  border-radius: 8px;
+  background: #5b3fd0;
+  color: #fff !important;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.operations-status {
+  width: fit-content;
+  padding: 5px 9px;
+  border-radius: 20px;
+  background: #f1eff6;
+  color: #5f5a6e;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.operations-status.status-delivered {
+  background: #e9f8ef;
+  color: #287844;
+}
+
+.operations-empty {
+  margin: 0;
+  padding: 24px 22px;
+  color: #77718d;
+  font-size: 13px;
+}
+
+.operations-order-details {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 20px 22px;
+}
+
+.operations-order-details > div {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.35fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.operations-order-details dt {
+  color: #77718d;
+  font-size: 12px;
+}
+
+.operations-order-details dd {
+  margin: 0;
+  color: #30294a;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.operations-plan-form {
+  display: grid;
+  gap: 14px;
+  padding: 18px 22px 22px;
+}
+
+.operations-vendor-plan {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #e8e4f0;
+  border-radius: 11px;
+}
+
+.operations-vendor-plan legend {
+  padding: 0 6px;
+  color: #30294a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.operations-vendor-plan ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  color: #77718d;
+  font-size: 12px;
+}
+
+.operations-plan-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.operations-plan-fields label,
+.operations-form label {
+  display: grid;
+  gap: 6px;
+  color: #4a455c;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.operations-plan-fields input,
+.operations-plan-fields select,
+.operations-form input,
+.operations-form select,
+.operations-form textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #dcd7e8;
+  border-radius: 8px;
+  background: #fff;
+  color: #30294a;
+  font: inherit;
+}
+
+.operations-form textarea {
+  min-height: 78px;
+  resize: vertical;
+}
+
+.operations-primary-button {
+  justify-self: start;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #5b3fd0;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.operations-primary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.operations-error {
+  margin: 0;
+  color: #a12727;
+  font-size: 13px;
+}
+
+.operations-event-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 18px 22px;
+  list-style: none;
+}
+
+.operations-event-list > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.operations-event-list > li > div {
+  display: grid;
+  gap: 4px;
+}
+
+.operations-event-list strong {
+  color: #30294a;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.operations-event-list small {
+  color: #77718d;
+  font-size: 11px;
+}
+
+@media (max-width: 720px) {
+  .operations-order-list > li,
+  .operations-shipment-list > li {
+    align-items: flex-start;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .operations-order-total {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .operations-action-link {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .operations-shipment-list .operations-status {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .operations-plan-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .operations-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

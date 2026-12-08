@@ -10,11 +10,6 @@ import { getSiteUrl } from "@/lib/supabase/env";
 import { sessionOnlyCookie } from "@/lib/supabase/session-cookies";
 import { isValidResetPassword } from "@/lib/reset-password";
 import { isVendorProductType, vendorProductCategories } from "@/lib/vendor-product-categories";
-import {
-  getPaystackBanks,
-  PaystackApiError,
-  resolvePaystackAccount,
-} from "@/lib/payments/paystack";
 import { parseVendorPayoutDetails } from "@/lib/vendor-payout";
 import { meetsSignupPasswordRequirements } from "@/lib/signup-password";
 import {
@@ -936,29 +931,6 @@ export async function vendorSignUpAction(
   }
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return { error: "Vendor registration storage is not configured. Please contact support." };
-  }
-
-  try {
-    const banks = await getPaystackBanks();
-    const selectedBank = banks.find(({ code }) => code === payoutDetails.bankCode);
-    if (!selectedBank) {
-      return { error: "Select a valid bank and verify your account number." };
-    }
-    const resolvedAccount = await resolvePaystackAccount(
-      payoutDetails.accountNumber,
-      payoutDetails.bankCode,
-    );
-    payoutDetails.bankName = selectedBank.name;
-    payoutDetails.accountName = resolvedAccount.accountName;
-  } catch (error) {
-    if (error instanceof PaystackApiError) {
-      return {
-        error: error.definitive
-          ? "We could not verify this bank account. Check the bank and account number."
-          : "Account verification is temporarily unavailable. Please try again.",
-      };
-    }
-    throw error;
   }
 
   const admin = createAdminClient();

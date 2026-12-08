@@ -20,6 +20,7 @@ export default function CartPage() {
   const [items, setItems] = useState<(CartItem & { product?: CartProduct })[]>([]);
   const [loading, setLoading] = useState(true);
   const [cartError, setCartError] = useState("");
+  const [deliveryFeeKobo, setDeliveryFeeKobo] = useState<number | null>(null);
   const [checkoutState, checkoutAction, checkoutPending] = useActionState<CheckoutState, FormData>(
     startCheckoutAction,
     {},
@@ -29,22 +30,33 @@ export default function CartPage() {
     let active = true;
 
     async function loadCart() {
-      if (active) setCartError("");
+      if (active) {
+        setCartError("");
+        setDeliveryFeeKobo(null);
+        setLoading(true);
+      }
       const cart = readCart();
       if (!cart.length) {
-        if (active) { setItems([]); setLoading(false); }
+        if (active) {
+          setItems([]);
+          setDeliveryFeeKobo(null);
+          setLoading(false);
+        }
         return;
       }
 
       const supabase = createClient();
-      const { data, error } = await supabase
-        .from("products")
-        .select("id, name, price_kobo, stock_quantity, product_images(storage_path, position)")
-        .eq("status", "live")
-        .in("id", cart.map((item) => item.productId));
+      const [productsResult, feeResult] = await Promise.all([
+        supabase
+          .from("products")
+          .select("id, name, price_kobo, stock_quantity, product_images(storage_path, position)")
+          .eq("status", "live")
+          .in("id", cart.map((item) => item.productId)),
+        supabase.rpc("get_checkout_delivery_fee_kobo"),
+      ]);
 
       if (!active) return;
-      if (error) {
+      if (productsResult.error) {
         setCartError("Your cart could not be refreshed. Checkout is disabled until products can be checked.");
         setLoading(false);
         return;
@@ -52,8 +64,17 @@ export default function CartPage() {
 
       setItems(cart.map((item) => ({
         ...item,
-        product: (data ?? []).find((product) => product.id === item.productId),
+        product: (productsResult.data ?? []).find((product) => product.id === item.productId),
       })));
+
+      const feeKobo = Number(feeResult.data);
+      if (feeResult.error || !Number.isSafeInteger(feeKobo) || feeKobo < 0) {
+        setCartError("The delivery fee could not be confirmed. Checkout is disabled until pricing can be checked.");
+        setLoading(false);
+        return;
+      }
+
+      setDeliveryFeeKobo(feeKobo);
       setLoading(false);
     }
 
@@ -69,7 +90,8 @@ export default function CartPage() {
     }
   }, [checkoutState.authorizationUrl]);
 
-  const total = items.reduce((sum, item) => sum + (item.product ? Number(item.product.price_kobo) / 100 * item.quantity : 0), 0);
+  const subtotal = items.reduce((sum, item) => sum + (item.product ? Number(item.product.price_kobo) / 100 * item.quantity : 0), 0);
+  const total = deliveryFeeKobo === null ? null : subtotal + deliveryFeeKobo / 100;
   const hasUnavailableItems = items.some((item) => !item.product);
 
   return (
@@ -108,7 +130,9 @@ export default function CartPage() {
             </section>
             <aside className="cart-summary">
               <h2>Order summary</h2>
-              <div><span>Subtotal</span><strong>₦{total.toLocaleString("en-NG")}</strong></div>
+              <div><span>Items subtotal</span><strong>₦{subtotal.toLocaleString("en-NG")}</strong></div>
+              <div><span>Flat delivery fee</span><strong>{deliveryFeeKobo === null ? "Not confirmed" : `₦${(deliveryFeeKobo / 100).toLocaleString("en-NG")}`}</strong></div>
+              <div className="cart-total"><span>Total</span><strong>{total === null ? "Not confirmed" : `₦${total.toLocaleString("en-NG")}`}</strong></div>
               <form action={checkoutAction} className="checkout-form">
                 <h3>Delivery address</h3>
                 <input name="items" type="hidden" value={JSON.stringify(items.map(({ productId, quantity, color, size }) => ({ productId, quantity, color, size })))} />
@@ -126,8 +150,8 @@ export default function CartPage() {
                     {checkoutState.reference ? <> <Link href={`/mp/checkout/complete?reference=${encodeURIComponent(checkoutState.reference)}`}>Check payment status</Link>.</> : null}
                   </p>
                 ) : null}
-                <p className="checkout-payment-note">You’ll be redirected to Paystack to pay securely. Prices and stock are rechecked on the server.</p>
-                <button disabled={checkoutPending || loading || Boolean(cartError) || hasUnavailableItems || !items.length} type="submit">
+                <p className="checkout-payment-note">You’ll be redirected to Paystack to pay securely. Prices, stock and the delivery fee are rechecked on the server.</p>
+                <button disabled={checkoutPending || loading || deliveryFeeKobo === null || Boolean(cartError) || hasUnavailableItems || !items.length} type="submit">
                   {checkoutPending ? "Preparing secure checkout..." : "Continue to secure payment"}
                 </button>
               </form>

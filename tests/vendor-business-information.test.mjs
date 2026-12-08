@@ -21,7 +21,6 @@ function setup() {
   let profile;
   let payoutDetails;
   let signupParameters;
-  let accountResolutionInput;
   let uuid = 0;
   const uploads = [];
   const admin = {
@@ -52,19 +51,6 @@ function setup() {
     "@/lib/reset-password": {},
     "@/lib/signup-phone-otp": {},
     "@/lib/vendor-product-categories": vendorProductCategories,
-    "@/lib/payments/paystack": {
-      PaystackApiError: class PaystackApiError extends Error {
-        constructor(message, definitive) {
-          super(message);
-          this.definitive = definitive;
-        }
-      },
-      getPaystackBanks: async () => [{ name: "Test Bank", code: "058" }],
-      resolvePaystackAccount: async (accountNumber, bankCode) => {
-        accountResolutionInput = { accountNumber, bankCode };
-        return { accountNumber, accountName: "Ada Example" };
-      },
-    },
     "@/lib/vendor-payout": payoutExports,
     "@/lib/signup-password": signupPassword,
   };
@@ -84,7 +70,6 @@ function setup() {
     getProfile: () => profile,
     getPayoutDetails: () => payoutDetails,
     getSignupParameters: () => signupParameters,
-    getAccountResolutionInput: () => accountResolutionInput,
     uploads,
   };
 }
@@ -134,27 +119,35 @@ test("business documents are stored privately and associated with the profile", 
   assert.equal("accountNumber" in profile, false);
 });
 
-test("vendor registration re-verifies payout details and saves the Paystack account name", async () => {
+test("vendor registration saves manually entered 10-digit payout details without account resolution", async () => {
   const form = individualForm();
-  form.set("bankAccountName", "Name supplied by the browser");
-  const { action, getPayoutDetails, getAccountResolutionInput } = setup();
+  form.set("bankAccountNumber", "1234567890");
+  form.set("bankAccountName", "Name supplied by the vendor");
+  const { action, getPayoutDetails } = setup();
   await assert.rejects(action({}, form), /redirect:\/verify-account/);
-  assert.deepEqual(getAccountResolutionInput(), {
-    accountNumber: "1234567890",
-    bankCode: "058",
+  assert.deepEqual({ ...getPayoutDetails() }, {
+    vendor_id: "vendor",
+    bank_name: "Test Bank",
+    bank_code: "058",
+    account_number: "1234567890",
+    account_name: "Name supplied by the vendor",
   });
-  assert.equal(getPayoutDetails().account_name, "Ada Example");
 });
 
-test("vendor registration rejects a bank code not returned by Paystack", async () => {
-  const form = individualForm();
-  form.set("bankCode", "999");
-  const { action, getProfile, getSignupParameters, getAccountResolutionInput } = setup();
-  const result = await action({}, form);
-  assert.match(result.error, /Select a valid bank/);
-  assert.equal(getProfile(), undefined);
-  assert.equal(getSignupParameters(), undefined);
-  assert.equal(getAccountResolutionInput(), undefined);
+test("vendor registration does not require the Paystack API at form submission", () => {
+  assert.doesNotMatch(source, /@\/lib\/payments\/paystack/);
+});
+
+test("vendor payout form keeps the bank dropdown but accepts manual account details", () => {
+  const form = readFileSync(new URL("../src/components/vendor-store-bank.tsx", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../supabase/migrations/20261208130000_vendor_payout_manual_account_details.sql", import.meta.url), "utf8");
+
+  assert.match(form, /<select[\s\S]*banks\.map/);
+  assert.match(form, /maxLength=\{10\}/);
+  assert.match(form, /pattern="\[0-9\]\{10\}"/);
+  assert.match(form, /onChange=\{\(event\) => onChange\(\{ \.\.\.value, accountName: event\.target\.value \}\)\}/);
+  assert.doesNotMatch(form, /resolve-account|readOnly/);
+  assert.match(migration, /account_number ~ '\^\[0-9\]\{10\}\$'/);
 });
 
 test("new business document step requires ID and validates optional uploads and total size", async () => {

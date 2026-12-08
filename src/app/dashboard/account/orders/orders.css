@@ -2,3 +2,12 @@
   max-width: 1200px;
   margin: 0 auto;
 }
+
+.account-order-main > a {
+  color: var(--account-ink);
+  text-decoration: none;
+}
+
+.account-order-main > a:hover {
+  color: var(--account-purple);
+}

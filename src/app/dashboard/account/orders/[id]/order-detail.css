@@ -1,0 +1,224 @@
+.customer-order-detail {
+  display: grid;
+  gap: 18px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.customer-order-back {
+  color: var(--account-purple);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.customer-order-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 4px;
+}
+
+.customer-order-heading h1 {
+  margin: 7px 0 6px;
+  font-size: clamp(25px, 3vw, 32px);
+  letter-spacing: -0.035em;
+}
+
+.customer-order-heading p {
+  margin: 0;
+  color: var(--account-muted);
+  font-size: 13px;
+}
+
+.customer-order-panel {
+  min-width: 0;
+}
+
+.customer-order-items {
+  padding: 0 24px;
+}
+
+.customer-order-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 0;
+  border-bottom: 1px solid #f1f0f5;
+}
+
+.customer-order-item > div {
+  display: grid;
+  gap: 5px;
+}
+
+.customer-order-item small,
+.customer-order-item > strong {
+  color: var(--account-muted);
+  font-size: 12px;
+}
+
+.customer-order-item > strong {
+  color: var(--account-ink);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.customer-order-totals {
+  display: grid;
+  gap: 11px;
+  margin: 0;
+  padding: 18px 24px;
+}
+
+.customer-order-totals > div,
+.customer-shipment-details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.customer-order-totals dt,
+.customer-shipment-details dt {
+  color: var(--account-muted);
+  font-size: 13px;
+}
+
+.customer-order-totals dd,
+.customer-shipment-details dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: right;
+}
+
+.customer-order-totals .customer-order-grand-total {
+  padding-top: 12px;
+  border-top: 1px solid var(--account-border);
+  font-weight: 750;
+}
+
+.customer-order-address {
+  display: grid;
+  gap: 6px;
+  padding: 20px 24px;
+  font-size: 13px;
+}
+
+.customer-order-address span {
+  color: var(--account-muted);
+  line-height: 1.5;
+}
+
+.customer-order-pending {
+  margin: 0;
+  padding: 22px 24px;
+  color: var(--account-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.customer-shipment-list {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+
+.customer-shipment {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--account-border);
+  border-radius: 12px;
+}
+
+.customer-shipment-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.customer-shipment-heading > div {
+  display: grid;
+  gap: 5px;
+}
+
+.customer-shipment-heading small {
+  color: var(--account-muted);
+  font-size: 12px;
+}
+
+.customer-shipment-details {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--account-border);
+}
+
+.customer-shipment-details a {
+  color: var(--account-purple);
+}
+
+.customer-shipment-events {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.customer-shipment-events li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+
+.customer-shipment-event-dot {
+  width: 9px;
+  height: 9px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--account-purple);
+}
+
+.customer-shipment-events li > span:last-child {
+  display: grid;
+  gap: 4px;
+}
+
+.customer-shipment-events strong {
+  font-size: 12px;
+}
+
+.customer-shipment-events small {
+  color: var(--account-muted);
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .customer-order-heading,
+  .customer-shipment-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .customer-order-items,
+  .customer-order-totals,
+  .customer-order-address {
+    padding-right: 17px;
+    padding-left: 17px;
+  }
+
+  .customer-shipment-list {
+    padding: 12px;
+  }
+
+  .customer-shipment {
+    padding: 14px;
+  }
+}

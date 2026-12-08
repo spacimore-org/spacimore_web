@@ -23,7 +23,7 @@ export function parseVendorPayoutDetails(formData: FormData):
     !/^\d{10}$/.test(accountNumber) ||
     accountName.length < 2 || accountName.length > 120
   ) {
-    return { error: "Select a bank and enter a valid 10-digit account number." };
+    return { error: "Select a bank, enter a 10-digit account number, and provide the account name." };
   }
 
   return { details: { bankName, bankCode, accountNumber, accountName } };

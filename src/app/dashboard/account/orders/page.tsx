@@ -53,7 +53,9 @@ export default async function OrdersPage() {
                 <article className="account-order-row" key={order.id}>
                   <span className="overview-order-icon"><Package aria-hidden="true" size={19} /></span>
                   <span className="account-order-main">
-                    <strong>Order #{formatOrderId(order.id)}</strong>
+                    <Link href={`/dashboard/account/orders/${order.id}`}>
+                      <strong>Order #{formatOrderId(order.id)}</strong>
+                    </Link>
                     <small>
                       {new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" }).format(new Date(order.created_at))}
                     </small>
