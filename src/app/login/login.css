@@ -2117,11 +2117,11 @@
 
 .sign-in-page .login-content h1 {
   color: #171717;
-  font-family: var(--font-geist-sans), sans-serif;
+  font-family: var(--font-dm-sans), sans-serif;
   font-size: 33.6px;
-  font-weight: 800;
+  font-weight: 720;
   letter-spacing: -0.8px;
-  margin: 0 0 4px;
+  margin: -80px 0 4px;
   text-align: center;
 }
 
@@ -2148,7 +2148,7 @@
 .signin-method-toggle {
   align-self: center;
   background: #f0e9ff;
-  border-radius: 99px;
+  border-radius: 14px;
   display: flex;
   height: 36px;
   width: 100%;
@@ -2158,7 +2158,7 @@
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 99px;
+  border-radius: 12px;
   color: #8e60ff;
   cursor: pointer;
   display: inline-flex;
@@ -2298,7 +2298,8 @@
 .sign-in-page .signin-auth-form .auth-submit {
   border-radius: 13px;
   font-size: 17px;
-  min-height: 48px;
+  height: 37.5px;
+  min-height: 37.5px;
 }
 
 .signin-divider {
@@ -2337,7 +2338,7 @@
   font-size: 15px;
   font-weight: 650;
   gap: 7px;
-  height: 62px;
+  height: 37.5px;
   justify-content: center;
   padding: 0 7px;
 }
@@ -2645,11 +2646,12 @@
 
   .sign-in-page .signin-auth-form .auth-submit {
     font-size: 17px;
-    min-height: 48px;
+    height: 37.5px;
+    min-height: 37.5px;
   }
 
   .signin-social-button {
-    height: 62px;
+    height: 37.5px;
   }
 
   .sign-in-page .auth-switch {

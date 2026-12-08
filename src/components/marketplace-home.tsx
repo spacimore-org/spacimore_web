@@ -647,7 +647,7 @@ export function MarketplaceHome({
                   <Image
                     alt={slide.alt}
                     fill
-                    priority={index === 0}
+                    loading={index === activeHeroSlide ? "eager" : "lazy"}
                     sizes="(max-width: 1020px) 100vw, 48vw"
                     src={slide.image}
                   />

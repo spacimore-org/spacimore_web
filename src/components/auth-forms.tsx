@@ -222,7 +222,7 @@ export function SignInForm({ callbackError = false }: { callbackError?: boolean 
   return (
     <>
     <p className="login-description">
-      {loginRole === "seller" ? <>Sign in to access your account<br /> and manage your store</> : "Sign in to access your account <br /> and shop varieties of products"}
+      {loginRole === "seller" ? <>Sign in to access your account<br /> and manage your store</> : <>Sign in to access your account<br /> and shop varieties of products</>}
     </p>
     {callbackError && (
       <p className="form-message form-message-error" role="alert">

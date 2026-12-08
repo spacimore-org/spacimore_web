@@ -37,7 +37,6 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <SignInForm callbackError={error === "callback"} />
         </div>
 
-        <p className="login-copyright">© SPACIMORE</p>
       </section>
 
       <aside className="login-story" aria-label="preferred marketplace">
