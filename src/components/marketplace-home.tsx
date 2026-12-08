@@ -655,18 +655,6 @@ export function MarketplaceHome({
               </div>
             );
           })}
-          <button
-            aria-label="Previous hero slide"
-            className="promo-slide-arrow promo-slide-prev"
-            onClick={() => setActiveHeroSlide((current) => (current - 1 + heroSlides.length) % heroSlides.length)}
-            type="button"
-          ><ChevronRight aria-hidden="true" size={20} /></button>
-          <button
-            aria-label="Next hero slide"
-            className="promo-slide-arrow promo-slide-next"
-            onClick={() => setActiveHeroSlide((current) => (current + 1) % heroSlides.length)}
-            type="button"
-          ><ChevronRight aria-hidden="true" size={20} /></button>
           <div className="promo-slide-dots" aria-label="Choose hero slide">
             {heroSlides.map((slide, index) => (
               <button

@@ -46,7 +46,7 @@ export default function WelcomePage() {
 
       <footer className="landing-footer">
         <span>MADE FOR YOUR NEXT BIG THING</span>
-        <span>© SpaciMore</span>
+       
       </footer>
     </main>
   );

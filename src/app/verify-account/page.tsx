@@ -99,7 +99,7 @@ export default async function VerifyAccountPage() {
           )}
         </div>
 
-        <p className="login-copyright">© SPACIMORE</p>
+        
       </section>
 
       <aside className="login-story" aria-label="preferred marketplace">

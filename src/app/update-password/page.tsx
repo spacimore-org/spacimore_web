@@ -35,7 +35,7 @@ export default async function UpdatePasswordPage() {
             </p>
           </div>
 
-          <p className="login-copyright">© SPACIMORE</p>
+          
         </section>
 
         <aside className="login-story" aria-label="preferred marketplace">

@@ -29,7 +29,7 @@ export default async function SignupPage({
           )}
         </div>
 
-        {!isVendorSignup && <p className="login-copyright">© SPACIMORE</p>}
+       
       </section>
 
       <aside className="login-story" aria-label="A quieter kind of progress">
