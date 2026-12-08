@@ -4,11 +4,15 @@ export type ProductInput = {
   priceKobo: number;
   stockQuantity: number;
   categoryId: string | null;
+  colorOptions: string[];
+  sizeOptions: string[];
   submitForReview: boolean;
 };
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const nairaPattern = /^\d{1,9}(\.\d{1,2})?$/;
+const maxProductOptions = 20;
+const maxProductOptionLength = 40;
 
 export const maxProductImages = 3;
 export const maxProductImageBytes = 1_363_148;
@@ -45,18 +49,33 @@ export function nairaToKobo(value: string) {
   return kobo > 0 ? kobo : null;
 }
 
+function parseOptions(value: string, label: string): { options: string[] } | { error: string } {
+  const options = value.split(",").map((option) => option.trim()).filter(Boolean);
+  if (options.length > maxProductOptions || options.some((option) => option.length > maxProductOptionLength)) {
+    return { error: `Enter up to ${maxProductOptions} ${label.toLowerCase()} options, each ${maxProductOptionLength} characters or fewer.` };
+  }
+  if (new Set(options.map((option) => option.toLowerCase())).size !== options.length) {
+    return { error: `${label} options must be unique.` };
+  }
+  return { options };
+}
+
 export function parseProductForm(formData: FormData): { input: ProductInput } | { error: string } {
   const name = String(formData.get("name") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
   const priceKobo = nairaToKobo(String(formData.get("price") ?? ""));
   const stockText = String(formData.get("stock") ?? "").trim();
   const categoryId = String(formData.get("categoryId") ?? "");
+  const colorOptions = parseOptions(String(formData.get("colorOptions") ?? ""), "Color");
+  const sizeOptions = parseOptions(String(formData.get("sizeOptions") ?? ""), "Size");
 
   if (name.length < 2 || name.length > 160) return { error: "Enter a product name between 2 and 160 characters." };
   if (description.length > 5000) return { error: "Keep the description under 5,000 characters." };
   if (priceKobo === null) return { error: "Enter a valid price in naira, for example 18500 or 18500.50." };
   if (!/^\d{1,6}$/.test(stockText)) return { error: "Enter the stock quantity as a whole number." };
   if (categoryId && !uuidPattern.test(categoryId)) return { error: "Choose a valid category." };
+  if ("error" in colorOptions) return { error: colorOptions.error };
+  if ("error" in sizeOptions) return { error: sizeOptions.error };
 
   return {
     input: {
@@ -65,6 +84,8 @@ export function parseProductForm(formData: FormData): { input: ProductInput } | 
       priceKobo,
       stockQuantity: Number(stockText),
       categoryId: categoryId || null,
+      colorOptions: colorOptions.options,
+      sizeOptions: sizeOptions.options,
       submitForReview: formData.get("intent") === "submit",
     },
   };

@@ -41,7 +41,7 @@ export default async function EditVendorProductPage({
   const [{ data: product, error: productError }, { data: categories, error: categoriesError }] = await Promise.all([
     supabase
       .from("products")
-      .select("id, name, description, price_kobo, stock_quantity, category_id, status, review_note, product_images(id, storage_path, position)")
+      .select("id, name, description, price_kobo, stock_quantity, color_options, size_options, category_id, status, review_note, product_images(id, storage_path, position)")
       .eq("id", id)
       .eq("vendor_id", auth.user.id)
       .maybeSingle(),
@@ -91,6 +91,8 @@ export default async function EditVendorProductPage({
               description: product.description,
               priceKobo: Number(product.price_kobo),
               stockQuantity: product.stock_quantity,
+              colorOptions: product.color_options,
+              sizeOptions: product.size_options,
               categoryId: product.category_id,
               requiresReview: product.status === "live",
             }}

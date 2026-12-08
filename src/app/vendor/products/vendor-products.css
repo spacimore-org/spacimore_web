@@ -87,6 +87,7 @@
 .vendor-add-field > label { color: #15112e; display: block; font-size: 17px; font-weight: 700; }
 .vendor-add-field > label b { color: #6a35f0; }
 .vendor-add-row { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vendor-add-row > .vendor-add-note { grid-column: 1 / -1; }
 .vendor-field-control { align-items: center; display: flex; position: relative; }
 .vendor-field-control > svg:first-child, .vendor-naira { color: #6a35f0; left: 16px; pointer-events: none; position: absolute; }
 .vendor-naira { font-size: 22px; font-weight: 800; line-height: 1; }

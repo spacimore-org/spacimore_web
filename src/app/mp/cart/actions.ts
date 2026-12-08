@@ -72,7 +72,7 @@ export async function startCheckoutAction(
     return { error: "Your cart is empty or contains too many products." };
   }
 
-  const quantities = new Map<string, number>();
+  const quantities = new Map<string, { productId: string; quantity: number; color?: string; size?: string }>();
   for (const item of submittedItems) {
     if (
       !item ||
@@ -84,18 +84,29 @@ export async function startCheckoutAction(
       typeof item.quantity !== "number" ||
       !Number.isInteger(item.quantity) ||
       item.quantity < 1 ||
-      item.quantity > 100
+      item.quantity > 100 ||
+      ("color" in item && item.color !== undefined && (typeof item.color !== "string" || item.color.length > 40)) ||
+      ("size" in item && item.size !== undefined && (typeof item.size !== "string" || item.size.length > 40))
     ) {
       return { error: "Your cart contains an invalid product or quantity. Refresh and try again." };
     }
-    const quantity = (quantities.get(item.productId) ?? 0) + item.quantity;
+    const color = typeof item.color === "string" ? item.color : undefined;
+    const size = typeof item.size === "string" ? item.size : undefined;
+    const selectionKey = JSON.stringify([item.productId, color ?? null, size ?? null]);
+    const existing = quantities.get(selectionKey);
+    const quantity = (existing?.quantity ?? 0) + item.quantity;
     if (quantity > 100) return { error: "A product quantity cannot exceed 100." };
-    quantities.set(item.productId, quantity);
+    quantities.set(selectionKey, { productId: item.productId, quantity, color, size });
   }
 
   const reference = `spm_${randomUUID().replaceAll("-", "")}`;
   const { data: orderId, error: createError } = await supabase.rpc("create_checkout_order", {
-    p_items: [...quantities].map(([product_id, quantity]) => ({ product_id, quantity })),
+    p_items: [...quantities.values()].map(({ productId, quantity, color, size }) => ({
+      product_id: productId,
+      quantity,
+      ...(color ? { color } : {}),
+      ...(size ? { size } : {}),
+    })),
     p_delivery_address: {
       full_name: fullName,
       phone,
@@ -110,7 +121,7 @@ export async function startCheckoutAction(
 
   if (createError || typeof orderId !== "string") {
     if (createError?.code === "P0002") {
-      return { error: "One or more products are no longer available in the requested quantity. Review your cart." };
+      return { error: "One or more products or selected options are no longer available. Review your cart." };
     }
     console.error("Unable to create checkout order.", createError);
     return { error: "Your order could not be prepared. Please try again." };

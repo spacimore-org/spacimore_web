@@ -13,6 +13,7 @@ export type VendorOrderRow = {
   quantity: number;
   line_total_kobo: number;
   vendor_subtotal_kobo: number;
+  selected_options: { color?: string; size?: string };
 };
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;

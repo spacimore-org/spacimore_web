@@ -54,6 +54,13 @@ export default async function VendorOrderDetailsPage({
               <div>
                 <strong>{item.product_name}</strong>
                 <span>{naira.format(Number(item.unit_price_kobo) / 100)} × {item.quantity}</span>
+                {item.selected_options.color || item.selected_options.size ? (
+                  <span>
+                    {[item.selected_options.color && `Color: ${item.selected_options.color}`, item.selected_options.size && `Size: ${item.selected_options.size}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                ) : null}
               </div>
               <strong>{naira.format(Number(item.vendor_subtotal_kobo) / 100)}</strong>
             </li>

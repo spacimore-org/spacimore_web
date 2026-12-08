@@ -125,7 +125,7 @@ export default function CustomerAccountShell({
             <span>MY ACCOUNT</span>
             <strong>{currentPage}</strong>
           </div>
-          <Link aria-label="Go to shopping cart" className="account-cart-link" href="/cart">
+          <Link aria-label="Go to shopping cart" className="account-cart-link" href="/mp/cart">
             <ShoppingCart aria-hidden="true" size={19} />
             <span>Cart</span>
           </Link>

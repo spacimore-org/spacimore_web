@@ -4,6 +4,7 @@ import { ChevronDown, ChevronLeft, Globe, Home, Mail, Map, MapPin } from "lucide
 import Image from "next/image";
 import { useState } from "react";
 import { VendorBusinessProgress } from "./vendor-business-information";
+import { VendorLocationMapPicker } from "./vendor-location-map-picker";
 import "./vendor-business-information.css";
 
 export type VendorBusinessAddress = {
@@ -33,6 +34,7 @@ const nigerianStates = [
 
 export function VendorBusinessAddressForm({ value, onChange, onContinue, onBack }: VendorBusinessAddressProps) {
   const [showCoordinates, setShowCoordinates] = useState(Boolean(value.latitude || value.longitude));
+  const [mapPickerOpen, setMapPickerOpen] = useState(false);
   const [locationError, setLocationError] = useState("");
 
   function update(field: keyof VendorBusinessAddress, nextValue: string) {
@@ -119,13 +121,16 @@ export function VendorBusinessAddressForm({ value, onChange, onContinue, onBack 
           </div>
           <div className="vendor-business-field">
             <span className="vendor-address-location-label">Business Location on Map (Optional)</span>
-            <button aria-expanded={showCoordinates} aria-controls="business-location-coordinates" className="vendor-address-map-button" onClick={() => setShowCoordinates(!showCoordinates)} type="button">
-              <MapPin aria-hidden="true" size={20} /> Pick Location on Map
+            <button aria-expanded={mapPickerOpen} className="vendor-address-map-button" onClick={() => setMapPickerOpen(true)} type="button">
+              <MapPin aria-hidden="true" size={20} /> {value.latitude ? "Change location on map" : "Pick location on map"}
+            </button>
+            <button aria-expanded={showCoordinates} aria-controls="business-location-coordinates" className="vendor-address-coordinate-toggle" onClick={() => setShowCoordinates(!showCoordinates)} type="button">
+              {showCoordinates ? "Hide coordinates" : "Enter coordinates manually"}
             </button>
           </div>
           {showCoordinates && (
             <div className="vendor-address-coordinates" id="business-location-coordinates">
-              <p>Map selection is not configured. Enter coordinates to specify a location.</p>
+              <p>Coordinates are optional. A map selection can fill these in automatically.</p>
               {locationError && <p role="alert">{locationError}</p>}
               <div className="vendor-address-coordinate-fields">
                 <div className="vendor-business-field">
@@ -146,6 +151,29 @@ export function VendorBusinessAddressForm({ value, onChange, onContinue, onBack 
           <button className="vendor-business-next" type="submit">Continue</button>
           <button className="vendor-business-back-link" onClick={onBack} type="button">Back</button>
         </form>
+        {mapPickerOpen && (
+          <VendorLocationMapPicker
+            initialPosition={
+              value.latitude && value.longitude
+                ? { latitude: Number(value.latitude), longitude: Number(value.longitude) }
+                : undefined
+            }
+            onClose={() => setMapPickerOpen(false)}
+            onSelect={(selection) => {
+              onChange({
+                ...value,
+                ...selection,
+                street: selection.street || value.street,
+                city: selection.city || value.city,
+                state: selection.state || value.state,
+                country: selection.country || value.country,
+                postalCode: selection.postalCode || value.postalCode,
+              });
+              setShowCoordinates(true);
+              setLocationError("");
+            }}
+          />
+        )}
       </div>
     </div>
   );

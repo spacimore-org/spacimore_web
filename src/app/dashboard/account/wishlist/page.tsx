@@ -1,16 +1,21 @@
-import { Heart } from "lucide-react";
-import { CustomerFeaturePage } from "../customer-feature-page";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { WishlistContent } from "@/components/wishlist-content";
 
 export default function WishlistPage() {
   return (
-    <CustomerFeaturePage
-      title="Wishlist"
-      eyebrow="SAVED PRODUCTS"
-      description="Keep the products you love together."
-      emptyTitle="Wishlist isn’t available yet"
-      emptyDescription="Saved products will appear here when wishlist support is added to SpaciMore."
-      Icon={Heart}
-      actionLabel="Browse products"
-    />
+    <div>
+      <header className="account-page-heading">
+        <div>
+          <span className="account-page-eyebrow">SAVED PRODUCTS</span>
+          <h1>Wishlist</h1>
+          <p>Keep the products you love together.</p>
+        </div>
+        <Link className="overview-shop-button" href="/mp">Browse products <ArrowRight aria-hidden="true" size={16} /></Link>
+      </header>
+      <section aria-label="Saved products" className="account-panel">
+        <WishlistContent />
+      </section>
+    </div>
   );
 }

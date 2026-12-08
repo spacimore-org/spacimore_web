@@ -202,7 +202,7 @@ function NearbyProductCard({
           <span className="nearby-verified">Verified</span>
         </div>
         <p className="nearby-product-name">
-          {product.live ? <Link href={`/products/${product.id}`}>{product.name}</Link> : product.name}
+          {product.live ? <Link href={`/mp/products/${product.id}`}>{product.name}</Link> : product.name}
         </p>
         <div className="nearby-product-bottom">
           <div>
@@ -571,7 +571,7 @@ export function MarketplaceHome({
               <Search aria-hidden="true" size={19} />
             </button>
             {signedInUser && (
-              <Link aria-label={`Cart, ${cartCount} items`} className="market-cart-button" href="/cart">
+              <Link aria-label={`Cart, ${cartCount} items`} className="market-cart-button" href="/mp/cart">
                 <ShoppingCart aria-hidden="true" size={20} />
                 <span className="market-cart-count">{cartCount}</span>
               </Link>

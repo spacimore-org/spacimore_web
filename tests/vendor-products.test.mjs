@@ -32,8 +32,24 @@ test("parses a valid product and maps the intent to review submission", () => {
   assert.equal(draft.input.name, "Sneakers");
   assert.equal(draft.input.priceKobo, 1850000);
   assert.equal(draft.input.categoryId, null);
+  assert.deepEqual(Array.from(draft.input.colorOptions), []);
+  assert.deepEqual(Array.from(draft.input.sizeOptions), []);
   assert.equal(draft.input.submitForReview, false);
   assert.equal(helper.parseProductForm(form({ ...base, intent: "submit" })).input.submitForReview, true);
+});
+
+test("parses optional color and size labels and rejects invalid option lists", () => {
+  const base = { name: "Sneakers", price: "100", stock: "1" };
+  const parsed = helper.parseProductForm(form({
+    ...base,
+    colorOptions: " Burgundy, Black ",
+    sizeOptions: " S, M, L ",
+  }));
+  assert.deepEqual(Array.from(parsed.input.colorOptions), ["Burgundy", "Black"]);
+  assert.deepEqual(Array.from(parsed.input.sizeOptions), ["S", "M", "L"]);
+  assert.match(helper.parseProductForm(form({ ...base, colorOptions: "Black, black" })).error, /unique/);
+  assert.ok(helper.parseProductForm(form({ ...base, sizeOptions: Array(21).fill("M").join(",") })).error);
+  assert.ok(helper.parseProductForm(form({ ...base, colorOptions: "x".repeat(41) })).error);
 });
 
 test("rejects invalid product input", () => {

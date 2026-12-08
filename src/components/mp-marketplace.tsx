@@ -116,7 +116,7 @@ export function MpMarketplace({
             ) : (
               <><Link href="/login">Log In</Link><Link className="mp-get-started" href="/signup">Get Started</Link></>
             )}
-            <Link className="mp-cart" href="/cart" aria-label={`Cart with ${cartCount} items`}>
+            <Link className="mp-cart" href="/mp/cart" aria-label={`Cart with ${cartCount} items`}>
               <ShoppingCart size={20} /><span>{cartCount}</span>
             </Link>
           </div>
@@ -136,7 +136,7 @@ export function MpMarketplace({
           <a href={signedInUser ? signedInUser.dashboardHref ?? "/dashboard" : "/login"}>MY SPACIMORE ACCOUNT <ChevronRight size={18} /></a>
         </nav>
         <nav className="mp-drawer-account-links" aria-label="Account links">
-          <Link href="/cart"><ShoppingCart size={20} />Orders</Link>
+          <Link href="/mp/cart"><ShoppingCart size={20} />Orders</Link>
           <Link href="/dashboard/account/wishlist"><Heart size={20} />Wishlist</Link>
           <Link href="/signup"><Store size={20} />Sell on SpaciMore</Link>
         </nav>
@@ -214,7 +214,7 @@ export function MpMarketplace({
                 </button>
                 {product.badge && <span className="mp-badge">{product.badge}</span>}
                 <div className="mp-product-image" style={{ backgroundImage: `url(${product.image.startsWith("/") || product.image.startsWith("http") ? product.image : `https://images.unsplash.com/${product.image}?auto=format&fit=crop&w=600&q=80`})` }} />
-                <div className="mp-product-copy"><small>{product.category}</small><h3>{product.name}</h3><strong>₦{product.price.toLocaleString("en-NG")}</strong><del>₦{product.previousPrice.toLocaleString("en-NG")}</del><button type="button" onClick={() => addToCart(product.id)}>Add to cart</button></div>
+                <div className="mp-product-copy"><small>{product.category}</small><h3>{product.live ? <Link href={`/mp/products/${product.id}`}>{product.name}</Link> : product.name}</h3><strong>₦{product.price.toLocaleString("en-NG")}</strong><del>₦{product.previousPrice.toLocaleString("en-NG")}</del><button type="button" onClick={() => addToCart(product.id)}>Add to cart</button></div>
               </article>
             ))}
           </div>
@@ -236,7 +236,7 @@ export function MpMarketplace({
               <article className="mp-product" key={product.id}>
                 <button className={`mp-save${saved.has(product.id) ? " is-saved" : ""}`} type="button" onClick={() => toggleSaved(product.id)} aria-label={`Save ${product.name}`}><Heart size={16} fill={saved.has(product.id) ? "currentColor" : "none"} /></button>
                 <div className="mp-product-image" style={{ backgroundImage: `url(${product.image.startsWith("/") || product.image.startsWith("http") ? product.image : `https://images.unsplash.com/${product.image}?auto=format&fit=crop&w=600&q=80`})` }} />
-                <div className="mp-product-copy"><small>{product.category}</small><h3>{product.name}</h3><strong>₦{product.price.toLocaleString("en-NG")}</strong><del>₦{product.previousPrice.toLocaleString("en-NG")}</del><button type="button" onClick={() => addToCart(product.id)}>Add to cart</button></div>
+                <div className="mp-product-copy"><small>{product.category}</small><h3>{product.live ? <Link href={`/mp/products/${product.id}`}>{product.name}</Link> : product.name}</h3><strong>₦{product.price.toLocaleString("en-NG")}</strong><del>₦{product.previousPrice.toLocaleString("en-NG")}</del><button type="button" onClick={() => addToCart(product.id)}>Add to cart</button></div>
               </article>
             ))}
           </div>
@@ -255,7 +255,7 @@ export function MpMarketplace({
       </footer>
 
       <nav className="mobile-market-nav" aria-label="Mobile navigation">
-        <Link href="/"><House size={19} />Home</Link><Link href="/mp" className="mobile-nav-active"><LayoutGrid size={19} />Categories</Link><Link href="/cart"><ShoppingCart size={19} />Cart</Link><Link href="/dashboard/account/wishlist"><Heart size={19} />Wishlist</Link><Link href={signedInUser ? signedInUser.dashboardHref ?? "/dashboard" : "/login"}><UserRound size={19} />Account</Link>
+        <Link href="/"><House size={19} />Home</Link><Link href="/mp" className="mobile-nav-active"><LayoutGrid size={19} />Categories</Link><Link href="/mp/cart"><ShoppingCart size={19} />Cart</Link><Link href="/dashboard/account/wishlist"><Heart size={19} />Wishlist</Link><Link href={signedInUser ? signedInUser.dashboardHref ?? "/dashboard" : "/login"}><UserRound size={19} />Account</Link>
       </nav>
     </div>
   );

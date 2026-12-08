@@ -5,12 +5,17 @@ import test from "node:test";
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("live product detail route validates UUID and renders a stock-aware detail", () => {
-  const page = read("src/app/products/[id]/page.tsx");
+  const page = read("src/app/mp/products/[id]/page.tsx");
   const detail = read("src/components/product-detail.tsx");
   assert.match(page, /export const instant = false/);
   assert.match(page, /!uuidPattern\.test\(id\)/);
   assert.match(page, /\.eq\("status", "live"\)/);
+  assert.match(read("src/app/products/[id]/page.tsx"), /permanentRedirect/);
   assert.match(detail, /quantity/);
+  assert.match(detail, /Decrease quantity/);
+  assert.match(detail, /Increase quantity/);
+  assert.match(detail, /Add to wishlist/);
+  assert.match(detail, /Share product/);
   assert.match(detail, /Out of stock/);
 });
 
@@ -22,8 +27,32 @@ test("cart stores product ids and quantities in local storage", () => {
   assert.match(cart, /removeFromCart/);
 });
 
+test("selected product options are checked and saved with checkout items", () => {
+  const checkout = read("src/app/mp/cart/actions.ts");
+  const migration = read("supabase/migrations/20261208040000_product_options_and_checkout_selections.sql");
+  assert.match(checkout, /selectionKey/);
+  assert.match(checkout, /\.\.\.\(color \? \{ color \} : \{\}\)/);
+  assert.match(checkout, /\.\.\.\(size \? \{ size \} : \{\}\)/);
+  assert.match(migration, /selected_options jsonb/);
+  assert.match(migration, /v_color = any\(v_product\.color_options\)/);
+  assert.match(migration, /v_size = any\(v_product\.size_options\)/);
+});
+
 test("marketplace cards link live products to the detail route", () => {
   const home = read("src/components/marketplace-home.tsx");
-  assert.match(home, /href=\{`\/products\/\$\{product\.id\}`\}/);
-  assert.match(home, /href="\/cart"/);
+  const marketplace = read("src/components/mp-marketplace.tsx");
+  const cartPage = read("src/app/mp/cart/page.tsx");
+  assert.match(home, /href=\{`\/mp\/products\/\$\{product\.id\}`\}/);
+  assert.match(home, /href="\/mp\/cart"/);
+  assert.match(marketplace, /product\.live \? <Link href=\{`\/mp\/products\/\$\{product\.id\}`\}/);
+  assert.match(cartPage, /href=\{`\/mp\/products\/\$\{product\.id\}`\}/);
+  assert.match(cartPage, /href=\{`\/mp\/checkout\/complete\?reference=/);
+});
+
+test("legacy cart and checkout URLs redirect to the marketplace routes", () => {
+  const cartPage = read("src/app/cart/page.tsx");
+  const checkoutPage = read("src/app/checkout/complete/page.tsx");
+  assert.match(cartPage, /permanentRedirect\("\/mp\/cart"\)/);
+  assert.match(checkoutPage, /\/mp\/checkout\/complete\?reference=/);
+  assert.match(checkoutPage, /encodeURIComponent\(reference\)/);
 });

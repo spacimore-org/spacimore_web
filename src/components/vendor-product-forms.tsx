@@ -124,6 +124,22 @@ export function ProductForm({
         </div>
       </div>
 
+      <div className="vendor-add-row">
+        <div className="vendor-add-field">
+          <label htmlFor="product-colors">Colors (optional)</label>
+          <div className="vendor-field-control">
+            <input id="product-colors" name="colorOptions" placeholder="Black, White, Navy" />
+          </div>
+        </div>
+        <div className="vendor-add-field">
+          <label htmlFor="product-sizes">Sizes (optional)</label>
+          <div className="vendor-field-control">
+            <input id="product-sizes" name="sizeOptions" placeholder="S, M, L, XL" />
+          </div>
+        </div>
+        <p className="vendor-add-note">Separate options with commas. All choices share this product’s price and stock.</p>
+      </div>
+
       <div className="vendor-add-field">
         <label htmlFor="product-description">Product Description</label>
         <DescriptionField />
@@ -187,6 +203,8 @@ type EditableProduct = {
   priceKobo: number;
   stockQuantity: number;
   categoryId: string | null;
+  colorOptions: string[];
+  sizeOptions: string[];
   requiresReview: boolean;
 };
 
@@ -218,6 +236,11 @@ export function ProductEditForm({
           </select>
         </label>
       </div>
+      <div className="vendor-product-row">
+        <label>Colors (comma-separated)<input defaultValue={product.colorOptions.join(", ")} maxLength={819} name="colorOptions" placeholder="Black, White, Navy" /></label>
+        <label>Sizes (comma-separated)<input defaultValue={product.sizeOptions.join(", ")} maxLength={819} name="sizeOptions" placeholder="S, M, L, XL" /></label>
+      </div>
+      <p className="vendor-products-note">All choices share this product’s price and stock.</p>
       {images.length > 0 ? (
         <fieldset className="vendor-product-existing-images">
           <legend>Current images — check any to remove</legend>

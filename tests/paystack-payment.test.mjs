@@ -14,6 +14,7 @@ const context = {
   exports: helper.exports,
   require: (name) => {
     if (name === "node:crypto") return awaitImportCrypto;
+    if (name === "server-only") return {};
     if (name === "@/lib/supabase/env") return { getSiteUrl: () => "http://localhost:3000" };
     throw new Error(`Unexpected module: ${name}`);
   },
@@ -52,11 +53,40 @@ test("verifies the Paystack transaction reference and required payment fields", 
   await assert.rejects(helper.exports.verifyPaystackTransaction("spm_test-reference"), /mismatched payment reference/);
 });
 
+test("classifies only account-related Paystack responses as definitive", async () => {
+  for (const [status, definitive] of [
+    [400, true],
+    [404, true],
+    [422, true],
+    [401, false],
+    [403, false],
+    [429, false],
+    [500, false],
+  ]) {
+    context.fetch = async () => Response.json(
+      { status: false, message: "Paystack test error" },
+      { status },
+    );
+
+    await assert.rejects(
+      helper.exports.getPaystackBanks(),
+      (error) =>
+        error instanceof helper.exports.PaystackApiError &&
+        error.definitive === definitive,
+      `HTTP ${status} should be ${definitive ? "definitive" : "transient"}`,
+    );
+  }
+});
+
 test("only returns a Paystack-hosted HTTPS authorization URL", async () => {
-  context.fetch = async () => Response.json({
-    status: true,
-    data: { authorization_url: "https://checkout.paystack.com/session", reference: "spm_test-reference" },
-  });
+  let requestBody;
+  context.fetch = async (_url, init) => {
+    requestBody = JSON.parse(init.body);
+    return Response.json({
+      status: true,
+      data: { authorization_url: "https://checkout.paystack.com/session", reference: "spm_test-reference" },
+    });
+  };
   const url = await helper.exports.initializePaystackTransaction({
     email: "shopper@example.com",
     amountKobo: 12500,
@@ -64,6 +94,7 @@ test("only returns a Paystack-hosted HTTPS authorization URL", async () => {
     orderId: "order-id",
   });
   assert.equal(url, "https://checkout.paystack.com/session");
+  assert.equal(new URL(requestBody.callback_url).pathname, "/mp/checkout/complete");
 
   context.fetch = async () => Response.json({
     status: true,
@@ -75,6 +106,27 @@ test("only returns a Paystack-hosted HTTPS authorization URL", async () => {
     reference: "spm_test-reference",
     orderId: "order-id",
   }), /invalid checkout URL/);
+});
+
+test("returns only one bank option per normalized Paystack bank code", async () => {
+  context.fetch = async (url) => {
+    assert.match(url, /\/bank\?country=nigeria&currency=NGN$/);
+    return Response.json({
+      status: true,
+      data: [
+        { name: "First Alias", code: "001", active: true },
+        { name: "Second Alias", code: " 001 ", active: true },
+        { name: "Distinct Bank", code: "002", active: true },
+        { name: "Inactive Bank", code: "003", active: false },
+      ],
+    });
+  };
+
+  const banks = await helper.exports.getPaystackBanks();
+  assert.deepEqual(JSON.parse(JSON.stringify(banks)), [
+    { name: "First Alias", code: "001" },
+    { name: "Distinct Bank", code: "002" },
+  ]);
 });
 
 test("the order RPC snapshots items without reserving stock until payment verification", () => {

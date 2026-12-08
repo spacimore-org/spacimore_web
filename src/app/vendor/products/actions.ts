@@ -96,6 +96,8 @@ export async function createProductAction(
     description: input.description,
     price_kobo: input.priceKobo,
     stock_quantity: input.stockQuantity,
+    color_options: input.colorOptions,
+    size_options: input.sizeOptions,
     status: input.submitForReview ? "pending" : "draft",
   }).select("id").single();
 
@@ -169,7 +171,7 @@ export async function addLiveProductImageAction(
 
   revalidatePath("/vendor/products");
   revalidatePath("/vendor/products/manage");
-  revalidatePath(`/products/${productId}`);
+  revalidatePath(`/mp/products/${productId}`);
   return { done: "Product image added.", nonce: (previousState.nonce ?? 0) + 1 };
 }
 
@@ -233,6 +235,8 @@ export async function updateProductAction(
       description: input.description,
       price_kobo: input.priceKobo,
       stock_quantity: input.stockQuantity,
+      color_options: input.colorOptions,
+      size_options: input.sizeOptions,
       status: product.status === "live" || input.submitForReview ? "pending" : "draft",
       review_note: null,
       reviewed_by: null,

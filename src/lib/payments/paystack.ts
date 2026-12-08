@@ -41,6 +41,10 @@ function getSecretKey() {
   return secretKey;
 }
 
+function isDefinitivePaystackResponse(status: number) {
+  return status === 400 || status === 404 || status === 422;
+}
+
 async function paystackRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const secretKey = getSecretKey();
   let response: Response;
@@ -63,13 +67,16 @@ async function paystackRequest<T>(path: string, init?: RequestInit): Promise<T> 
   try {
     envelope = await response.json() as PaystackEnvelope<T>;
   } catch {
-    throw new PaystackApiError("Paystack returned an unreadable response.", response.status < 500);
+    throw new PaystackApiError(
+      "Paystack returned an unreadable response.",
+      isDefinitivePaystackResponse(response.status),
+    );
   }
 
   if (!response.ok || !envelope.status || !envelope.data) {
     throw new PaystackApiError(
       typeof envelope.message === "string" ? envelope.message : "Paystack could not process the request.",
-      response.status < 500,
+      isDefinitivePaystackResponse(response.status),
     );
   }
   return envelope.data;
@@ -85,6 +92,7 @@ export async function getPaystackBanks(): Promise<PaystackBank[]> {
     throw new PaystackApiError("Paystack returned an invalid bank list.", false);
   }
 
+  const seenCodes = new Set<string>();
   const banks = data.flatMap((bank): PaystackBank[] => {
     if (
       !isRecord(bank) ||
@@ -96,7 +104,11 @@ export async function getPaystackBanks(): Promise<PaystackBank[]> {
     ) {
       return [];
     }
-    return [{ name: bank.name.trim(), code: bank.code.trim() }];
+
+    const code = bank.code.trim();
+    if (seenCodes.has(code)) return [];
+    seenCodes.add(code);
+    return [{ name: bank.name.trim(), code }];
   });
   if (!banks.length) {
     throw new PaystackApiError("Paystack returned an empty bank list.", false);
@@ -145,7 +157,7 @@ export async function initializePaystackTransaction(input: {
         amount: input.amountKobo,
         currency: "NGN",
         reference: input.reference,
-        callback_url: `${siteUrl}/checkout/complete`,
+        callback_url: `${siteUrl}/mp/checkout/complete`,
         metadata: { order_id: input.orderId },
       }),
     },

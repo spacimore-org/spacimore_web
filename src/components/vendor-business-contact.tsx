@@ -26,6 +26,10 @@ export function VendorBusinessContactForm({ value, onChange, onContinue, onBack 
   function update(field: keyof Omit<VendorBusinessContact, "preferredMethod">, nextValue: string) {
     onChange({ ...value, [field]: nextValue });
   }
+  function updateWebsite(input: string) {
+    const domain = input.replace(/^https?:\/\//i, "");
+    update("website", domain ? `https://${domain}` : "");
+  }
 
   return (
     <div className="vendor-business-container">
@@ -42,10 +46,21 @@ export function VendorBusinessContactForm({ value, onChange, onContinue, onBack 
         <form className="vendor-business-form" onSubmit={(event) => {
           event.preventDefault();
           const website = event.currentTarget.elements.namedItem("businessWebsite");
-          if (website instanceof HTMLInputElement && website.value) {
-            const url = new URL(website.value);
-            if (url.username || url.password) {
-              website.setCustomValidity("Enter a website URL without a username or password.");
+          if (website instanceof HTMLInputElement && value.website) {
+            let url: URL;
+            try {
+              url = new URL(value.website);
+            } catch {
+              website.setCustomValidity("Enter a valid website address.");
+              website.reportValidity();
+              return;
+            }
+            if (!url.hostname || url.username || url.password) {
+              website.setCustomValidity(
+                url.username || url.password
+                  ? "Enter a website URL without a username or password."
+                  : "Enter a valid website address.",
+              );
               website.reportValidity();
               return;
             }
@@ -80,7 +95,8 @@ export function VendorBusinessContactForm({ value, onChange, onContinue, onBack 
             <label htmlFor="business-website">Website (Optional)</label>
             <div className="vendor-business-input">
               <Globe aria-hidden="true" />
-              <input autoComplete="url" id="business-website" maxLength={2048} name="businessWebsite" onChange={(event) => { event.currentTarget.setCustomValidity(""); update("website", event.target.value); }} pattern="https?://.+" placeholder="Enter website URL (e.g. https://yourbusiness.com)" ref={websiteRef} title="Enter a URL beginning with http:// or https://." type="url" value={value.website} />
+              <span aria-hidden="true" className="vendor-business-url-prefix">https://</span>
+              <input autoComplete="url" id="business-website" inputMode="url" maxLength={2040} name="businessWebsite" onChange={(event) => { event.currentTarget.setCustomValidity(""); updateWebsite(event.currentTarget.value); }} placeholder="jolomi.com" ref={websiteRef} type="text" value={value.website.replace(/^https?:\/\//i, "")} />
               {value.website && <button aria-label="Clear website" className="vendor-business-clear" onClick={() => { websiteRef.current?.setCustomValidity(""); update("website", ""); }} type="button"><X aria-hidden="true" size={15} /></button>}
             </div>
           </div>
