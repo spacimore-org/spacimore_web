@@ -3,9 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ChevronRight, Heart, Minus, PackageCheck, Plus, Share2, ShieldCheck, ShoppingCart } from "lucide-react";
+import { Check, ChevronRight, Heart, Minus, PackageCheck, Plus, Share2, ShieldCheck, ShoppingCart, X } from "lucide-react";
 import { BrandLink } from "@/components/brand-link";
-import { addToCart } from "@/lib/cart";
+import { addToCart, cartCount } from "@/lib/cart";
 import { addToWishlist, isWishlisted, removeFromWishlist } from "@/lib/wishlist";
 
 export type ProductDetailData = {
@@ -50,6 +50,7 @@ function getColorSwatch(color: string) {
 export function ProductDetail({ product }: { product: ProductDetailData }) {
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const [cartItemCount, setCartItemCount] = useState(0);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedColor, setSelectedColor] = useState("");
   const [selectedSize, setSelectedSize] = useState("");
@@ -66,6 +67,17 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
     window.addEventListener("spacimore-wishlist-change", refreshWishlistState);
     return () => window.removeEventListener("spacimore-wishlist-change", refreshWishlistState);
   }, [product.id]);
+
+  useEffect(() => {
+    const refreshCartCount = () => setCartItemCount(cartCount());
+    refreshCartCount();
+    window.addEventListener("spacimore-cart-change", refreshCartCount);
+    window.addEventListener("storage", refreshCartCount);
+    return () => {
+      window.removeEventListener("spacimore-cart-change", refreshCartCount);
+      window.removeEventListener("storage", refreshCartCount);
+    };
+  }, []);
 
   function toggleWishlist() {
     setWishlistStatus("");
@@ -113,9 +125,17 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
           <Link href="/mp#popular">Deals</Link>
           <Link href="/about">About us</Link>
         </nav>
-        <Link aria-label="Open shopping cart" className="product-detail-cart-link" href="/mp/cart">
+        <Link
+          aria-label={`Open shopping cart${cartItemCount > 0 ? `, ${cartItemCount} ${cartItemCount === 1 ? "item" : "items"}` : ""}`}
+          className="product-detail-cart-link"
+          href="/mp/cart"
+        >
           <ShoppingCart aria-hidden="true" size={20} />
-          <span>Cart</span>
+          {cartItemCount > 0 && (
+            <span aria-hidden="true" className="product-detail-cart-count">
+              {cartItemCount > 99 ? "99+" : cartItemCount}
+            </span>
+          )}
         </Link>
       </header>
 
@@ -284,7 +304,6 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
                   <Link href="/mp/cart">View cart</Link>
                 </div>
                 {!hasRequiredOptions && <p className="product-detail-option-hint" role="status">Choose the available options before adding to cart.</p>}
-                {added && <p className="product-detail-added" role="status">Added to cart.</p>}
               </div>
             )}
 
@@ -312,6 +331,27 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
           <p>Product reviews aren’t available yet.</p>
         </section>
       </div>
+      {added && (
+        <div aria-atomic="true" aria-live="polite" className="product-detail-cart-alert" role="status">
+          <span aria-hidden="true" className="product-detail-cart-alert-icon">
+            <Check size={20} />
+          </span>
+          <div className="product-detail-cart-alert-copy">
+            <strong>Added to cart</strong>
+            <span>{product.name}</span>
+            <small>Quantity: {quantity}</small>
+          </div>
+          <Link className="product-detail-cart-alert-link" href="/mp/cart">View cart</Link>
+          <button
+            aria-label="Dismiss added to cart message"
+            className="product-detail-cart-alert-close"
+            onClick={() => setAdded(false)}
+            type="button"
+          >
+            <X aria-hidden="true" size={18} />
+          </button>
+        </div>
+      )}
     </main>
   );
 }

@@ -1,15 +1,24 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { verifyPaystackTransaction } from "@/lib/payments/paystack";
+import { PaystackApiError, verifyPaystackTransaction } from "@/lib/payments/paystack";
 import { CheckoutResultActions } from "./result-actions";
 import "../../../marketplace.css";
 
 export const instant = false;
 
-type CheckoutResult = "paid" | "stock-conflict" | "failed" | "pending" | "unavailable";
+type CheckoutResult = "paid" | "stock-conflict" | "failed" | "pending" | "unavailable" | "configuration-error";
 
 const referencePattern = /^spm_[a-f0-9]{32}$/i;
+
+function isDefinitivePaystackTransactionFailure(error: unknown) {
+  return error instanceof PaystackApiError
+    ? error.definitive
+    : typeof error === "object" &&
+      error !== null &&
+      "statusCode" in error &&
+      (error.statusCode === 400 || error.statusCode === 404 || error.statusCode === 422);
+}
 
 export default async function CheckoutCompletePage({
   searchParams,
@@ -100,7 +109,22 @@ export default async function CheckoutCompletePage({
       }
     } catch (error) {
       console.error("Unable to verify Paystack payment on the return page.", error);
-      result = "unavailable";
+      if (isDefinitivePaystackTransactionFailure(error)) {
+        const { error: failError } = await supabase.rpc("fail_checkout_payment", {
+          p_reference: reference,
+          p_reason: "Paystack could not find a transaction for this reference.",
+        });
+        if (failError) {
+          console.error("Unable to close checkout with no Paystack transaction.", failError);
+          result = "unavailable";
+        } else {
+          result = "failed";
+        }
+      } else if (error instanceof PaystackApiError && error.configurationError) {
+        result = "configuration-error";
+      } else {
+        result = "unavailable";
+      }
     }
   }
 
@@ -146,6 +170,10 @@ function CheckoutResultView({
       title: "We could not confirm payment yet",
       message: "Your order is preserved. Refresh this page shortly before trying to pay again.",
     },
+    "configuration-error": {
+      title: "Payment status cannot be checked yet",
+      message: "Paystack is not configured in this environment. Add the Paystack secret for this environment, restart the app, and check this reference again before retrying.",
+    },
   }[result];
 
   return (
@@ -157,7 +185,7 @@ function CheckoutResultView({
       {orderId ? <p>Order reference: <code>{orderId.slice(0, 8)}</code></p> : null}
       {total ? <p>Order total: <strong>{total}</strong></p> : null}
       <div className="checkout-result-links">
-        {(result === "pending" || result === "unavailable") && reference
+        {(result === "pending" || result === "unavailable" || result === "configuration-error") && reference
           ? <Link href={`/mp/checkout/complete?reference=${encodeURIComponent(reference)}`}>Check payment status</Link>
           : null}
         <Link href="/mp">Continue shopping</Link>

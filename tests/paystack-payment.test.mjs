@@ -35,6 +35,31 @@ test("validates Paystack webhook signatures against the raw body", () => {
   assert.equal(helper.exports.isValidPaystackSignature(body, null), false);
 });
 
+test("classifies missing Paystack credentials before making an API request", async () => {
+  const originalKey = context.process.env.PAYSTACK_SECRET_KEY;
+  let fetchCalled = false;
+  delete context.process.env.PAYSTACK_SECRET_KEY;
+  context.fetch = async () => {
+    fetchCalled = true;
+    throw new Error("Paystack should not be called without a key.");
+  };
+
+  try {
+    await assert.rejects(
+      helper.exports.initializePaystackTransaction({
+        email: "shopper@example.com",
+        amountKobo: 12500,
+        reference: "spm_test-reference",
+        orderId: "order-id",
+      }),
+      (error) => error.configurationError === true && error.definitive === false,
+    );
+    assert.equal(fetchCalled, false);
+  } finally {
+    context.process.env.PAYSTACK_SECRET_KEY = originalKey;
+  }
+});
+
 test("verifies the Paystack transaction reference and required payment fields", async () => {
   context.fetch = async (url) => {
     assert.match(url, /\/transaction\/verify\/spm_test-reference$/);
@@ -72,7 +97,8 @@ test("classifies only account-related Paystack responses as definitive", async (
       helper.exports.getPaystackBanks(),
       (error) =>
         error instanceof helper.exports.PaystackApiError &&
-        error.definitive === definitive,
+        error.definitive === definitive &&
+        error.statusCode === status,
       `HTTP ${status} should be ${definitive ? "definitive" : "transient"}`,
     );
   }
@@ -143,6 +169,15 @@ test("the order RPC snapshots items without reserving stock until payment verifi
   assert.match(createOrder, /auth\.users as u[\s\S]*email_confirmed_at is not null/);
   assert.match(createOrder, /order by \(value ->> 'product_id'\)::uuid/);
   assert.doesNotMatch(createOrder, /update public\.products\s+set stock_quantity/i);
+});
+
+test("checkout status closes an order only when Paystack definitively cannot find its reference", () => {
+  const checkoutPage = readFileSync(new URL("../src/app/mp/checkout/complete/page.tsx", import.meta.url), "utf8");
+  assert.match(checkoutPage, /isDefinitivePaystackTransactionFailure/);
+  assert.match(checkoutPage, /error\.definitive/);
+  assert.match(checkoutPage, /error\.statusCode === 400 \|\| error\.statusCode === 404 \|\| error\.statusCode === 422/);
+  assert.match(checkoutPage, /fail_checkout_payment/);
+  assert.match(checkoutPage, /error\.configurationError/);
   assert.match(confirmPayment, /p_amount_kobo/);
   assert.match(confirmPayment, /p_currency/);
   assert.match(confirmPayment, /stock_quantity = stock_quantity - v_item\.quantity/);

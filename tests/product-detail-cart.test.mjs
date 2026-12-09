@@ -48,7 +48,19 @@ test("marketplace cards link live products to the detail route", () => {
   assert.match(home, /href="\/mp\/cart"/);
   assert.match(marketplace, /product\.live \? <Link href=\{`\/mp\/products\/\$\{product\.id\}`\}/);
   assert.match(cartPage, /href=\{`\/mp\/products\/\$\{product\.id\}`\}/);
+  assert.match(cartPage, /aria-label=\{`Decrease quantity of \$\{product\.name\}`\}/);
+  assert.match(cartPage, /Math\.max\(1, quantity - 1\)/);
+  assert.match(cartPage, /aria-label=\{`Increase quantity of \$\{product\.name\}`\}/);
+  assert.match(cartPage, /Math\.min\(product\.stock_quantity, quantity \+ 1\)/);
   assert.match(cartPage, /href=\{`\/mp\/checkout\/complete\?reference=/);
+});
+
+test("cart deletion requires confirmation", () => {
+  const cartPage = read("src/app/mp/cart/page.tsx");
+  assert.match(cartPage, /aria-label=\{`Delete \$\{product\.name\} from cart`\}/);
+  assert.match(cartPage, /role="alertdialog"/);
+  assert.match(cartPage, /Keep item/);
+  assert.match(cartPage, /removeFromCart\(pendingRemoval\.productId/);
 });
 
 test("legacy cart and checkout URLs redirect to the marketplace routes", () => {

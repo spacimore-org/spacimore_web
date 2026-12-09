@@ -26,7 +26,12 @@ export type PaystackResolvedAccount = {
 };
 
 export class PaystackApiError extends Error {
-  constructor(message: string, readonly definitive: boolean) {
+  constructor(
+    message: string,
+    readonly definitive: boolean,
+    readonly configurationError = false,
+    readonly statusCode?: number,
+  ) {
     super(message);
     this.name = "PaystackApiError";
   }
@@ -34,9 +39,9 @@ export class PaystackApiError extends Error {
 
 function getSecretKey() {
   const secretKey = process.env.PAYSTACK_SECRET_KEY;
-  if (!secretKey) throw new PaystackApiError("PAYSTACK_SECRET_KEY is not configured.", false);
+  if (!secretKey) throw new PaystackApiError("PAYSTACK_SECRET_KEY is not configured.", false, true);
   if (process.env.NODE_ENV !== "production" && !secretKey.startsWith("sk_test_")) {
-    throw new PaystackApiError("Use a Paystack test secret key for local development.", false);
+    throw new PaystackApiError("Use a Paystack test secret key for local development.", false, true);
   }
   return secretKey;
 }
@@ -70,6 +75,8 @@ async function paystackRequest<T>(path: string, init?: RequestInit): Promise<T> 
     throw new PaystackApiError(
       "Paystack returned an unreadable response.",
       isDefinitivePaystackResponse(response.status),
+      false,
+      response.status,
     );
   }
 
@@ -77,6 +84,8 @@ async function paystackRequest<T>(path: string, init?: RequestInit): Promise<T> 
     throw new PaystackApiError(
       typeof envelope.message === "string" ? envelope.message : "Paystack could not process the request.",
       isDefinitivePaystackResponse(response.status),
+      false,
+      response.status,
     );
   }
   return envelope.data;

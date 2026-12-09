@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
+import { Minus, Plus, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { readCart, removeFromCart, setCartQuantity, type CartItem } from "@/lib/cart";
 import { startCheckoutAction, type CheckoutState } from "./actions";
@@ -16,15 +17,23 @@ type CartProduct = {
   product_images: { storage_path: string; position: number }[];
 };
 
+type PendingRemoval = Pick<CartItem, "productId" | "color" | "size"> & { name: string };
+
 export default function CartPage() {
   const [items, setItems] = useState<(CartItem & { product?: CartProduct })[]>([]);
   const [loading, setLoading] = useState(true);
   const [cartError, setCartError] = useState("");
   const [deliveryFeeKobo, setDeliveryFeeKobo] = useState<number | null>(null);
+  const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(null);
+  const [phone, setPhone] = useState("");
+  const [signInPromptDismissed, setSignInPromptDismissed] = useState(false);
   const [checkoutState, checkoutAction, checkoutPending] = useActionState<CheckoutState, FormData>(
     startCheckoutAction,
     {},
   );
+  const showSignInPrompt = checkoutState.errorCode === "authentication_required" &&
+    !signInPromptDismissed &&
+    !checkoutPending;
 
   useEffect(() => {
     let active = true;
@@ -68,7 +77,15 @@ export default function CartPage() {
       })));
 
       const feeKobo = Number(feeResult.data);
-      if (feeResult.error || !Number.isSafeInteger(feeKobo) || feeKobo < 0) {
+      if (feeResult.error) {
+        console.error("Unable to load checkout delivery pricing. Confirm the checkout delivery migration is applied.", feeResult.error);
+        setCartError("Delivery pricing is unavailable. Confirm the checkout delivery migration has been applied to Supabase, then refresh. Checkout remains disabled until pricing is confirmed.");
+        setLoading(false);
+        return;
+      }
+
+      if (feeResult.data === null || !Number.isSafeInteger(feeKobo) || feeKobo < 0) {
+        console.error("Checkout delivery pricing returned an invalid fee.", feeResult.data);
         setCartError("The delivery fee could not be confirmed. Checkout is disabled until pricing can be checked.");
         setLoading(false);
         return;
@@ -89,6 +106,32 @@ export default function CartPage() {
       window.location.assign(checkoutState.authorizationUrl);
     }
   }, [checkoutState.authorizationUrl]);
+
+  useEffect(() => {
+    const supabase = createClient();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSignInPromptDismissed(Boolean(session?.user));
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!pendingRemoval) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPendingRemoval(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [pendingRemoval]);
+
+  useEffect(() => {
+    if (!showSignInPrompt) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSignInPromptDismissed(true);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showSignInPrompt]);
 
   const subtotal = items.reduce((sum, item) => sum + (item.product ? Number(item.product.price_kobo) / 100 * item.quantity : 0), 0);
   const total = deliveryFeeKobo === null ? null : subtotal + deliveryFeeKobo / 100;
@@ -111,10 +154,39 @@ export default function CartPage() {
                     <Link href={`/mp/products/${product.id}`}><strong>{product.name}</strong></Link>
                     <span>₦{(Number(product.price_kobo) / 100).toLocaleString("en-NG")}</span>
                     {color || size ? <span>{[color && `Color: ${color}`, size && `Size: ${size}`].filter(Boolean).join(" · ")}</span> : null}
-                    <label>Quantity
-                      <input max={product.stock_quantity} min={1} onChange={(event) => setCartQuantity(product.id, Math.max(1, Math.min(product.stock_quantity, Number(event.target.value) || 1)), { color, size })} type="number" value={quantity} />
-                    </label>
-                    <button onClick={() => removeFromCart(product.id, { color, size })} type="button">Remove</button>
+                    <div className="cart-item-quantity">
+                      <span>Quantity</span>
+                      <div aria-label={`Quantity for ${product.name}`} className="cart-item-quantity-control" role="group">
+                        <button
+                          aria-label={`Decrease quantity of ${product.name}`}
+                          className="cart-item-quantity-button"
+                          disabled={quantity <= 1}
+                          onClick={() => setCartQuantity(product.id, Math.max(1, quantity - 1), { color, size })}
+                          type="button"
+                        >
+                          <Minus aria-hidden="true" size={16} />
+                        </button>
+                        <output aria-label={`Quantity: ${quantity}`} className="cart-item-quantity-value">{quantity}</output>
+                        <button
+                          aria-label={`Increase quantity of ${product.name}`}
+                          className="cart-item-quantity-button"
+                          disabled={quantity >= product.stock_quantity}
+                          onClick={() => setCartQuantity(product.id, Math.min(product.stock_quantity, quantity + 1), { color, size })}
+                          type="button"
+                        >
+                          <Plus aria-hidden="true" size={16} />
+                        </button>
+                      </div>
+                    </div>
+                    <button
+                      aria-label={`Delete ${product.name} from cart`}
+                      className="cart-item-remove-button"
+                      onClick={() => setPendingRemoval({ productId: product.id, name: product.name, color, size })}
+                      title="Delete from cart"
+                      type="button"
+                    >
+                      <Trash2 aria-hidden="true" size={18} />
+                    </button>
                   </div>
                 </article>
               ) : (
@@ -123,7 +195,15 @@ export default function CartPage() {
                   <div className="cart-item-info">
                     <strong>This product is no longer available</strong>
                     {color || size ? <span>{[color && `Color: ${color}`, size && `Size: ${size}`].filter(Boolean).join(" · ")}</span> : null}
-                    <button onClick={() => removeFromCart(productId, { color, size })} type="button">Remove from cart</button>
+                    <button
+                      aria-label="Delete unavailable product from cart"
+                      className="cart-item-remove-button"
+                      onClick={() => setPendingRemoval({ productId, name: "This unavailable product", color, size })}
+                      title="Delete from cart"
+                      type="button"
+                    >
+                      <Trash2 aria-hidden="true" size={18} />
+                    </button>
                   </div>
                 </article>
               ))}
@@ -133,24 +213,43 @@ export default function CartPage() {
               <div><span>Items subtotal</span><strong>₦{subtotal.toLocaleString("en-NG")}</strong></div>
               <div><span>Flat delivery fee</span><strong>{deliveryFeeKobo === null ? "Not confirmed" : `₦${(deliveryFeeKobo / 100).toLocaleString("en-NG")}`}</strong></div>
               <div className="cart-total"><span>Total</span><strong>{total === null ? "Not confirmed" : `₦${total.toLocaleString("en-NG")}`}</strong></div>
-              <form action={checkoutAction} className="checkout-form">
+              <form
+                action={checkoutAction}
+                className="checkout-form"
+                onSubmit={() => setSignInPromptDismissed(false)}
+              >
                 <h3>Delivery address</h3>
                 <input name="items" type="hidden" value={JSON.stringify(items.map(({ productId, quantity, color, size }) => ({ productId, quantity, color, size })))} />
-                <label>Recipient name<input autoComplete="name" maxLength={120} name="full_name" required /></label>
-                <label>Phone<input autoComplete="tel" maxLength={24} name="phone" required type="tel" /></label>
-                <label>Address line 1<input autoComplete="address-line1" maxLength={160} name="address_line_1" required /></label>
-                <label>Address line 2 (optional)<input autoComplete="address-line2" maxLength={160} name="address_line_2" /></label>
-                <label>City<input autoComplete="address-level2" maxLength={100} name="city" required /></label>
-                <label>State<input autoComplete="address-level1" maxLength={100} name="state" required /></label>
+                <label>Recipient name<input autoComplete="name" maxLength={120} name="full_name" placeholder="e.g. Jane Doe" required /></label>
+                <label>Phone
+                  <input
+                    autoComplete="tel-national"
+                    inputMode="numeric"
+                    maxLength={11}
+                    minLength={11}
+                    name="phone"
+                    onChange={(event) => setPhone(event.currentTarget.value.replace(/\D/g, "").slice(0, 11))}
+                    pattern="[0-9]{11}"
+                    placeholder="08122025500"
+                    required
+                    title="Enter exactly 11 digits, for example 08122025500."
+                    type="tel"
+                    value={phone}
+                  />
+                </label>
+                <label>Address line 1<input autoComplete="address-line1" maxLength={160} name="address_line_1" placeholder="House number and street" required /></label>
+                <label>Address line 2 (optional)<input autoComplete="address-line2" maxLength={160} name="address_line_2" placeholder="Apartment, suite, or landmark" /></label>
+                <label>City<input autoComplete="address-level2" maxLength={100} name="city" placeholder="e.g. Lagos" required /></label>
+                <label>State<input autoComplete="address-level1" maxLength={100} name="state" placeholder="e.g. Lagos" required /></label>
                 <p className="checkout-country">Delivery country: Nigeria</p>
                 {cartError ? <p className="checkout-error" role="alert">{cartError}</p> : null}
-                {checkoutState.error ? (
+                {checkoutState.error && checkoutState.errorCode !== "authentication_required" ? (
                   <p className="checkout-error" role="alert">
                     {checkoutState.error}
                     {checkoutState.reference ? <> <Link href={`/mp/checkout/complete?reference=${encodeURIComponent(checkoutState.reference)}`}>Check payment status</Link>.</> : null}
                   </p>
                 ) : null}
-                <p className="checkout-payment-note">You’ll be redirected to Paystack to pay securely. Prices, stock and the delivery fee are rechecked on the server.</p>
+                <p className="checkout-payment-note">You’ll be redirected to Paystack to pay securely.</p>
                 <button disabled={checkoutPending || loading || deliveryFeeKobo === null || Boolean(cartError) || hasUnavailableItems || !items.length} type="submit">
                   {checkoutPending ? "Preparing secure checkout..." : "Continue to secure payment"}
                 </button>
@@ -162,6 +261,77 @@ export default function CartPage() {
         <div className="cart-empty">
           {cartError ? <p className="checkout-error" role="alert">{cartError}</p> : null}
           <h2>Your cart is empty</h2><Link href="/mp">Browse products</Link>
+        </div>
+      )}
+      {pendingRemoval && (
+        <div
+          className="cart-delete-overlay"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setPendingRemoval(null);
+          }}
+        >
+          <section
+            aria-describedby="cart-delete-description"
+            aria-labelledby="cart-delete-title"
+            aria-modal="true"
+            className="cart-delete-dialog"
+            role="alertdialog"
+          >
+            <h2 id="cart-delete-title">Delete this item?</h2>
+            <p id="cart-delete-description">
+              Remove <strong>{pendingRemoval.name}</strong> from your cart?
+            </p>
+            <div className="cart-delete-actions">
+              <button autoFocus className="cart-delete-cancel" onClick={() => setPendingRemoval(null)} type="button">
+                Keep item
+              </button>
+              <button
+                className="cart-delete-confirm"
+                onClick={() => {
+                  removeFromCart(pendingRemoval.productId, {
+                    color: pendingRemoval.color,
+                    size: pendingRemoval.size,
+                  });
+                  setPendingRemoval(null);
+                }}
+                type="button"
+              >
+                Delete item
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {showSignInPrompt && (
+        <div
+          className="checkout-auth-overlay"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setSignInPromptDismissed(true);
+          }}
+        >
+          <section
+            aria-describedby="checkout-auth-description"
+            aria-labelledby="checkout-auth-title"
+            aria-modal="true"
+            className="checkout-auth-dialog"
+            role="dialog"
+          >
+            <h2 id="checkout-auth-title">Sign in to check out</h2>
+            <p id="checkout-auth-description">
+              Sign in with a verified shopper account to continue. Your cart is saved in this browser, so you can come back whenever you’re ready.
+            </p>
+            <div className="checkout-auth-actions">
+              <Link className="checkout-auth-sign-in" href="/login">Sign in</Link>
+              <button
+                autoFocus
+                className="checkout-auth-later"
+                onClick={() => setSignInPromptDismissed(true)}
+                type="button"
+              >
+                Continue later
+              </button>
+            </div>
+          </section>
         </div>
       )}
     </main>

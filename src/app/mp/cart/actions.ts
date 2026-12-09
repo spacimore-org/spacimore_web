@@ -7,6 +7,7 @@ import { initializePaystackTransaction, PaystackApiError } from "@/lib/payments/
 
 export type CheckoutState = {
   error?: string;
+  errorCode?: "authentication_required";
   authorizationUrl?: string;
   reference?: string;
 };
@@ -34,14 +35,20 @@ export async function startCheckoutAction(
   if (authError && !isAuthSessionMissingError(authError)) throw authError;
   const user = authData.user;
 
-  if (
-    !user ||
-    user.user_metadata.account_role !== "buyer" ||
-    user.user_metadata.account_verified !== true ||
-    !user.email_confirmed_at ||
-    !user.email
-  ) {
-    return { error: "Sign in with a verified shopper account before checking out." };
+  if (!user) {
+    return {
+      error: "Sign in with a verified shopper account before checking out.",
+      errorCode: "authentication_required",
+    };
+  }
+  if (user.user_metadata.account_role !== "buyer") {
+    return { error: "Checkout is only available to shopper accounts." };
+  }
+  if (user.user_metadata.account_verified !== true || !user.email_confirmed_at) {
+    return { error: "Verify your shopper account before checking out." };
+  }
+  if (!user.email) {
+    return { error: "Add a confirmed email address to your shopper account before checking out." };
   }
 
   const fullName = readText(formData, "full_name", 120);
@@ -53,12 +60,14 @@ export async function startCheckoutAction(
   const country = "Nigeria";
   if (
     fullName.length < 2 ||
-    !/^\+?[0-9\s()-]{7,24}$/.test(phone) ||
     addressLine1.length < 4 ||
     !city ||
     !state
   ) {
     return { error: "Enter a valid recipient name, phone number, street address, city and state." };
+  }
+  if (!/^[0-9]{11}$/.test(phone)) {
+    return { error: "Enter an 11-digit Nigerian phone number, for example 08122025500." };
   }
 
   const rawItems = readText(formData, "items", 30000);
@@ -158,9 +167,14 @@ export async function startCheckoutAction(
     return { authorizationUrl };
   } catch (error) {
     console.error("Unable to initialize Paystack checkout.", error);
-    if (error instanceof PaystackApiError && error.definitive) {
+    if (error instanceof PaystackApiError && (error.definitive || error.configurationError)) {
       const { error: failError } = await failCheckout(supabase, reference, "Paystack could not initialize payment.");
       if (failError) console.error("Unable to record Paystack initialization failure.", failError);
+      if (error.configurationError) {
+        return {
+          error: "Paystack checkout is not configured. Add your Paystack test secret to .env.local and restart the dev server. Your cart is unchanged.",
+        };
+      }
       return { error: "Paystack could not start the payment. Your cart is unchanged; please try again." };
     }
     return {

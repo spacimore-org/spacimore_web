@@ -17,14 +17,18 @@ test("checkout quotes the configured flat fee and includes it in the server-calc
     checkoutMigration.indexOf("create or replace function public.get_customer_order_tracking"),
   );
   const cartPage = readFileSync(new URL("../src/app/mp/cart/page.tsx", import.meta.url), "utf8");
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
 
   assert.match(checkoutMigration, /'flat_delivery_fee_kobo', '250000'/);
   assert.match(createOrder, /delivery_fee_kobo = v_delivery_fee/);
   assert.match(createOrder, /total_kobo = v_subtotal \+ v_delivery_fee/);
   assert.match(checkoutMigration, /grant execute on function public\.get_checkout_delivery_fee_kobo\(\) to anon, authenticated/);
   assert.match(cartPage, /rpc\("get_checkout_delivery_fee_kobo"\)/);
+  assert.match(cartPage, /Unable to load checkout delivery pricing/);
+  assert.match(cartPage, /feeResult\.data === null/);
   assert.match(cartPage, /Flat delivery fee/);
   assert.match(cartPage, /deliveryFeeKobo === null/);
+  assert.match(readme, /20261208110000_checkout_delivery_and_customer_tracking\.sql/);
 });
 
 test("cart items remain visible when delivery pricing cannot be confirmed", () => {
@@ -35,6 +39,46 @@ test("cart items remain visible when delivery pricing cannot be confirmed", () =
   assert.ok(renderItems >= 0 && renderItems < feeFailure);
   assert.match(cartPage, /deliveryFeeKobo === null \? "Not confirmed"/);
   assert.match(cartPage, /disabled=\{checkoutPending \|\| loading \|\| deliveryFeeKobo === null/);
+});
+
+test("checkout phone input accepts exactly 11 digits and guides delivery address entry", () => {
+  const cartPage = readFileSync(new URL("../src/app/mp/cart/page.tsx", import.meta.url), "utf8");
+  const checkoutAction = readFileSync(new URL("../src/app/mp/cart/actions.ts", import.meta.url), "utf8");
+
+  assert.match(cartPage, /inputMode="numeric"/);
+  assert.match(cartPage, /maxLength=\{11\}/);
+  assert.match(cartPage, /minLength=\{11\}/);
+  assert.match(cartPage, /pattern="\[0-9\]\{11\}"/);
+  assert.match(cartPage, /placeholder="08122025500"/);
+  assert.match(cartPage, /value\.replace\(\/\\D\/g, ""\)\.slice\(0, 11\)/);
+  assert.match(checkoutAction, /readText\(formData, "phone", 24\)/);
+  assert.match(checkoutAction, /!\/\^\[0-9\]\{11\}\$\/\.test\(phone\)/);
+  assert.match(cartPage, /placeholder="House number and street"/);
+  assert.match(cartPage, /placeholder="Apartment, suite, or landmark"/);
+  assert.match(cartPage, /placeholder="e\.g\. Lagos"/);
+});
+
+test("unauthenticated checkout offers sign-in or keeps the saved cart for later", () => {
+  const cartPage = readFileSync(new URL("../src/app/mp/cart/page.tsx", import.meta.url), "utf8");
+  const checkoutAction = readFileSync(new URL("../src/app/mp/cart/actions.ts", import.meta.url), "utf8");
+  const cartStorage = readFileSync(new URL("../src/lib/cart.ts", import.meta.url), "utf8");
+  const signInPrompt = cartPage.slice(cartPage.indexOf("{showSignInPrompt &&"), cartPage.indexOf("</main>"));
+  const signedInChecks = checkoutAction.slice(
+    checkoutAction.indexOf('if (user.user_metadata.account_role'),
+    checkoutAction.indexOf("const fullName"),
+  );
+
+  assert.match(checkoutAction, /errorCode: "authentication_required"/);
+  assert.match(checkoutAction, /if \(!user\)/);
+  assert.match(checkoutAction, /if \(user\.user_metadata\.account_role !== "buyer"\)/);
+  assert.match(checkoutAction, /if \(user\.user_metadata\.account_verified !== true \|\| !user\.email_confirmed_at\)/);
+  assert.doesNotMatch(signedInChecks, /errorCode/);
+  assert.match(cartPage, /checkoutState\.errorCode === "authentication_required"/);
+  assert.match(cartPage, /onAuthStateChange/);
+  assert.match(signInPrompt, /href="\/login"/);
+  assert.match(signInPrompt, /Continue later/);
+  assert.doesNotMatch(signInPrompt, /removeFromCart/);
+  assert.match(cartStorage, /localStorage\.setItem\(cartKey/);
 });
 
 test("customer tracking RPC returns only the authenticated buyer's order and omits internal event notes", () => {
