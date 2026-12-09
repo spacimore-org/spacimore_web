@@ -1,6 +1,7 @@
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getVendorOrders } from "@/lib/vendor-orders";
 import "../../products/vendor-products.css";
@@ -18,6 +19,7 @@ export default async function VendorOrderDetailsPage({
   const { id } = await params;
   if (!uuidPattern.test(id)) notFound();
 
+  await connection();
   const supabase = await createClient();
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError && !isAuthSessionMissingError(authError)) throw authError;

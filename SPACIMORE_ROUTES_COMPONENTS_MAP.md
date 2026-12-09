@@ -2,12 +2,19 @@
 
 ## VENDOR ROUTES
 
+### Business Seller Workspace
+- **Layout:** [src/app/vendor/layout.tsx](../src/app/vendor/layout.tsx)
+- **Components:** `BusinessVendorWorkspace`, `BusinessVendorNavigation`
+- **Purpose:** Provide business sellers with a consistent desktop and mobile workspace around existing vendor pages.
+- **Scope:** Applies only to business vendor profiles; individual seller screens retain their existing layout.
+- **Navigation:** Groups existing routes under the business dashboard, product catalogue, orders, store management, and support. Features without a working route are labeled “Coming soon.”
+
 ### Dashboard
 - **Route:** `/vendor/dashboard`
 - **Page:** [src/app/vendor/dashboard/page.tsx](../src/app/vendor/dashboard/page.tsx:1)
 - **Components:** `IndividualVendorDashboard`, `BusinessVendorDashboard`
 - **Purpose:** Main vendor dashboard showing metrics, recent orders
-- **Requirements:** Seller account, verified email, approved status
+- **Requirements:** Seller account and verified email
 - **Displays:**
   - Total products, live products, pending, rejected
   - Total stock (live products only)
@@ -69,6 +76,12 @@
   - Order status and payment status
   - Commission breakdown per item
   - Total vendor earning for this order
+
+### Vendor Support
+- **Route:** `/vendor/support`
+- **Page:** [src/app/vendor/support/page.tsx](../src/app/vendor/support/page.tsx:1)
+- **Component:** Existing help center page
+- **Purpose:** Keep the existing support content inside the business seller workspace.
 
 ---
 
