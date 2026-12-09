@@ -114,3 +114,18 @@ test("operations shipment updates are permission-guarded and synchronize order p
   assert.match(fulfillmentMigration, /create or replace function public\.mark_order_processing_after_shipment/);
   assert.match(fulfillmentMigration, /create or replace function public\.admin_update_shipment_eta/);
 });
+
+test("customer order history separates payment from fulfillment status and exposes carrier tracking", () => {
+  const customerAccount = readFileSync(new URL("../src/lib/customer-account.ts", import.meta.url), "utf8");
+  const ordersPage = readFileSync(new URL("../src/app/dashboard/account/orders/page.tsx", import.meta.url), "utf8");
+  const overviewPage = readFileSync(new URL("../src/app/dashboard/account/overview/page.tsx", import.meta.url), "utf8");
+  const orderDetail = readFileSync(new URL("../src/app/dashboard/account/orders/[id]/page.tsx", import.meta.url), "utf8");
+
+  assert.match(customerAccount, /select\("id, status, payment_status, total_kobo/);
+  for (const page of [ordersPage, overviewPage]) {
+    assert.match(page, /Order: \{formatStatus\(order\.status\)\}/);
+    assert.match(page, /Payment: \{formatStatus\(order\.payment_status\)\}/);
+  }
+  assert.match(orderDetail, /shipment\.carrier_tracking_number \|\| shipment\.tracking_url/);
+  assert.match(orderDetail, /"Track shipment"/);
+});

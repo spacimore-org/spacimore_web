@@ -89,6 +89,7 @@
 .customer-order-totals dd,
 .customer-shipment-details dd {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: 13px;
   font-weight: 650;
   text-align: right;

@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { getCustomerAccount } from "@/lib/customer-account";
 import "./order-detail.css";
 
-export const instant = false;
-
 type JsonRecord = Record<string, unknown>;
+type CustomerOrderDetailPageProps = {
+  params: Promise<{ id: string }>;
+};
 
 type OrderItem = {
   product_name: string;
@@ -167,11 +170,16 @@ function addressLine(address: JsonRecord) {
   ].filter((part): part is string => typeof part === "string" && Boolean(part.trim())).join(", ");
 }
 
-export default async function CustomerOrderDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default function CustomerOrderDetailPage(props: CustomerOrderDetailPageProps) {
+  return (
+    <Suspense fallback={<main className="customer-order-detail"><p role="status">Loading order details…</p></main>}>
+      <CustomerOrderDetailContent {...props} />
+    </Suspense>
+  );
+}
+
+async function CustomerOrderDetailContent({ params }: CustomerOrderDetailPageProps) {
+  await connection();
   const { id } = await params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound();
 
@@ -257,12 +265,12 @@ export default async function CustomerOrderDetailPage({
                 </div>
                 <dl className="customer-shipment-details">
                   <div><dt>SpaciMore reference</dt><dd>{shipment.tracking_number}</dd></div>
-                  {shipment.carrier_tracking_number ? (
+                  {shipment.carrier_tracking_number || shipment.tracking_url ? (
                     <div>
                       <dt>Carrier tracking</dt>
                       <dd>
                         {shipment.tracking_url
-                          ? <a href={shipment.tracking_url} rel="noopener noreferrer" target="_blank">{shipment.carrier_tracking_number}</a>
+                          ? <a href={shipment.tracking_url} rel="noopener noreferrer" target="_blank">{shipment.carrier_tracking_number ?? "Track shipment"}</a>
                           : shipment.carrier_tracking_number}
                       </dd>
                     </div>

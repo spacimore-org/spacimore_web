@@ -30,7 +30,7 @@ export async function getCustomerOrders(
 ) {
   const { data, error, count } = await supabase
     .from("orders")
-    .select("id, status, total_kobo, currency, created_at", { count: "exact" })
+    .select("id, status, payment_status, total_kobo, currency, created_at", { count: "exact" })
     .eq("buyer_id", userId)
     .order("created_at", { ascending: false })
     .limit(limit);

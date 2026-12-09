@@ -1,13 +1,16 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PaystackApiError, verifyPaystackTransaction } from "@/lib/payments/paystack";
 import { CheckoutResultActions } from "./result-actions";
 import "../../../marketplace.css";
 
-export const instant = false;
-
 type CheckoutResult = "paid" | "stock-conflict" | "failed" | "pending" | "unavailable" | "configuration-error";
+type CheckoutCompletePageProps = {
+  searchParams: Promise<{ reference?: string }>;
+};
 
 const referencePattern = /^spm_[a-f0-9]{32}$/i;
 
@@ -20,11 +23,16 @@ function isDefinitivePaystackTransactionFailure(error: unknown) {
       (error.statusCode === 400 || error.statusCode === 404 || error.statusCode === 422);
 }
 
-export default async function CheckoutCompletePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ reference?: string }>;
-}) {
+export default function CheckoutCompletePage(props: CheckoutCompletePageProps) {
+  return (
+    <Suspense fallback={<main className="checkout-result-page"><p role="status">Checking payment status…</p></main>}>
+      <CheckoutCompleteContent {...props} />
+    </Suspense>
+  );
+}
+
+async function CheckoutCompleteContent({ searchParams }: CheckoutCompletePageProps) {
+  await connection();
   const { reference } = await searchParams;
   const supabase = await createClient();
   const { data: authData, error: authError } = await supabase.auth.getUser();

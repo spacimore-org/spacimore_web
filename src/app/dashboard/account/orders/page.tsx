@@ -60,7 +60,14 @@ export default async function OrdersPage() {
                       {new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" }).format(new Date(order.created_at))}
                     </small>
                   </span>
-                  <span className={`overview-order-status status-${order.status}`}>{formatStatus(order.status)}</span>
+                  <span className="account-order-statuses">
+                    <span className={`overview-order-status status-${order.status}`}>
+                      Order: {formatStatus(order.status)}
+                    </span>
+                    <span className={`overview-order-status payment-status-${order.payment_status}`}>
+                      Payment: {formatStatus(order.payment_status)}
+                    </span>
+                  </span>
                   <strong className="overview-order-total">
                     {currencyFormatter.format(Number(order.total_kobo) / 100)}
                   </strong>

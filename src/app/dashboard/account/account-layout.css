@@ -510,6 +510,28 @@
   white-space: nowrap;
 }
 
+.account-order-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.payment-status-paid {
+  background: #e9f8ef;
+  color: #287844;
+}
+
+.payment-status-pending {
+  background: #fff5df;
+  color: #9a6a0a;
+}
+
+.payment-status-failed {
+  background: #fff0f1;
+  color: #a63e4b;
+}
+
 .status-paid,
 .status-delivered,
 .status-completed {
@@ -674,7 +696,7 @@
     padding: 12px 0;
   }
 
-  .account-order-row .overview-order-status {
+  .account-order-row .account-order-statuses {
     grid-column: 2;
     grid-row: 2;
   }
