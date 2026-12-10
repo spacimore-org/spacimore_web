@@ -67,7 +67,9 @@ export default async function BusinessVendorDashboardPage() {
       outOfStockProducts: products?.filter((product) => product.status === "live" && product.stock_quantity === 0).length ?? 0,
       totalOrders: allOrders.length,
       grossSalesKobo: orderRows.reduce((total, row) => (
-        row.payment_status === "paid" && row.order_status !== "cancelled" && row.order_status !== "refunded"
+        ["paid", "partially_refunded"].includes(row.payment_status)
+          && row.order_status !== "cancelled"
+          && row.order_status !== "refunded"
           ? total + Number(row.line_total_kobo)
           : total
       ), 0),

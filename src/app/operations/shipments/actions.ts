@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { dispatchCustomerNotifications } from "@/lib/customer-notifications";
 import { requireOperationsPermission } from "@/lib/operations-access";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -57,6 +58,14 @@ function parseFeeKobo(value: string) {
   return feeKobo;
 }
 
+async function dispatchQueuedCustomerNotifications() {
+  try {
+    await dispatchCustomerNotifications();
+  } catch (error) {
+    console.error("Shipment change was saved, but customer email dispatch failed.", error);
+  }
+}
+
 export async function createOrderShipments(orderId: string, formData: FormData) {
   if (!uuidPattern.test(orderId)) throw new Error("Invalid order.");
   const supabase = await requireOperationsPermission("shipments.manage");
@@ -97,6 +106,7 @@ export async function createOrderShipments(orderId: string, formData: FormData) 
   });
   if (error) throw error;
 
+  await dispatchQueuedCustomerNotifications();
   revalidatePath("/operations/shipments");
   revalidatePath(`/operations/shipments/orders/${orderId}`);
   revalidatePath("/dashboard/account/orders/[id]", "page");
@@ -118,6 +128,7 @@ export async function updateShipmentStatus(shipmentId: string, formData: FormDat
   });
   if (error) throw error;
 
+  await dispatchQueuedCustomerNotifications();
   revalidatePath("/operations/shipments");
   revalidatePath(`/operations/shipments/${shipmentId}`);
   revalidatePath("/dashboard/account/orders/[id]", "page");
@@ -150,6 +161,7 @@ export async function updateShipmentTracking(shipmentId: string, formData: FormD
   });
   if (error) throw error;
 
+  await dispatchQueuedCustomerNotifications();
   revalidatePath(`/operations/shipments/${shipmentId}`);
   revalidatePath("/dashboard/account/orders/[id]", "page");
 }
@@ -175,6 +187,7 @@ export async function updateShipmentEta(shipmentId: string, formData: FormData) 
   });
   if (error) throw error;
 
+  await dispatchQueuedCustomerNotifications();
   revalidatePath(`/operations/shipments/${shipmentId}`);
   revalidatePath("/dashboard/account/orders/[id]", "page");
 }
