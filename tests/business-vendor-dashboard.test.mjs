@@ -26,6 +26,7 @@ function load(path, options = {}) {
     "next/server": { connection: async () => {} },
     "@supabase/supabase-js": { isAuthSessionMissingError: (error) => error?.message === "session missing" },
     "@/components/business-vendor-dashboard": { BusinessVendorDashboard: "BusinessVendorDashboard" },
+    "@/components/business-vendor-workspace": { BusinessVendorWorkspace: "BusinessVendorWorkspace" },
     "@/components/individual-vendor-dashboard": { IndividualVendorDashboard: "IndividualVendorDashboard" },
     "@/components/marketplace-home": { MarketplaceHome: "MarketplaceHome" },
     "@/lib/live-products-server": { getLiveProducts: async () => options.liveProducts ?? [] },
@@ -134,6 +135,23 @@ test("individual vendor dashboard summarizes stock and paid sales", async () => 
     totalOrders: 3,
     grossSalesKobo: 12500,
   });
+});
+
+test("business workspace layout wraps business sellers without changing individual seller pages", async () => {
+  const content = jsx("div", { children: "seller page" });
+  const businessLayout = load("../src/app/vendor/layout.tsx").page({ children: content });
+  const businessGate = businessLayout.props.children;
+  const businessResult = await businessGate.type(businessGate.props);
+  assert.equal(businessResult.type, "BusinessVendorWorkspace");
+  assert.equal(businessResult.props.businessName, "Example Shop");
+  assert.equal(businessResult.props.children, content);
+
+  const individualLayout = load("../src/app/vendor/layout.tsx", {
+    profile: { seller_type: "individual", business_name: null },
+  }).page({ children: content });
+  const individualGate = individualLayout.props.children;
+  const individualResult = await individualGate.type(individualGate.props);
+  assert.equal(individualResult, content);
 });
 
 test("marketplace home retains signed-in vendor identity and dashboard destination", async () => {

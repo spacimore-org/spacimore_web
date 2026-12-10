@@ -2,6 +2,7 @@ import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getVendorOrders, summarizeVendorOrders } from "@/lib/vendor-orders";
 import "../products/vendor-products.css";
@@ -11,6 +12,7 @@ const naira = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN
 export const instant = false;
 
 export default async function VendorOrdersPage() {
+  await connection();
   const supabase = await createClient();
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError && !isAuthSessionMissingError(authError)) throw authError;

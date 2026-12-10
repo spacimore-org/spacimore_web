@@ -2,6 +2,7 @@ import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { VendorProfileForm } from "@/components/vendor-profile-form";
 import { createClient } from "@/lib/supabase/server";
 import "../products/vendor-products.css";
@@ -9,6 +10,7 @@ import "../products/vendor-products.css";
 export const instant = false;
 
 export default async function VendorProfilePage() {
+  await connection();
   const supabase = await createClient();
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError && !isAuthSessionMissingError(authError)) throw authError;

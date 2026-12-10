@@ -1,12 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowRight, BadgeCheck, BarChart3, CircleUserRound, ClipboardList, Eye, Headphones,
-  House, LogOut, Package, ShoppingBag, ShoppingCart, Store, Tag, TrendingUp,
+  ArrowRight, BadgeCheck, BarChart3, Bell, ClipboardList, Eye, Headphones,
+  Package, ShoppingBag, ShoppingCart, Store, Tag,
 } from "lucide-react";
-import { signOutAction } from "@/app/actions";
 import type { VendorOrderSummary } from "@/lib/vendor-orders";
-import "./business-vendor-dashboard.css";
 
 type BusinessVendorDashboardProps = {
   businessName: string;
@@ -37,113 +34,128 @@ const metricDefinitions = [
 ];
 
 const actions: { label: string; icon: typeof Package; href?: string }[] = [
-  { label: "Add Products", icon: Package, href: "/vendor/products" },
+  { label: "Add Products", icon: Package, href: "/vendor/products#add-product" },
   { label: "Manage Orders", icon: ClipboardList, href: "/vendor/orders" },
   { label: "Manage Promotions", icon: Tag },
   { label: "View Analytics", icon: BarChart3 },
 ];
 
 export function BusinessVendorDashboard({ businessName, verificationStatus, metrics, recentOrders }: BusinessVendorDashboardProps) {
+  const statusHeading = verificationStatus === "approved"
+    ? "Your business account is approved"
+    : verificationStatus === "rejected"
+      ? "Your business application needs attention"
+      : "Your business application is under review";
+  const statusDescription = verificationStatus === "approved"
+    ? "Your store is ready. Keep your catalogue and stock up to date."
+    : verificationStatus === "rejected"
+      ? "Review your application status and contact seller support for next steps."
+      : "You can explore your business workspace while the verification review is in progress.";
+
   return (
-    <main className="vendor-dashboard">
-      <header className="vendor-dashboard-header">
-        <Link aria-label="Go to marketplace home" href="/"><Image alt="MarketPlace: Shop, Sell, Grow" height={110} src="/header.png" width={344} priority /></Link>
-        <div className="vendor-dashboard-header-actions">
-          <Link className="vendor-dashboard-market-link" href="/">Explore Marketplace <ArrowRight aria-hidden="true" size={16} /></Link>
-          <form action={signOutAction}><button type="submit"><LogOut aria-hidden="true" size={18} /> Sign out</button></form>
+    <main className="business-dashboard-page">
+      <section aria-label="Business overview" className="business-dashboard-welcome">
+        <div>
+          <span className="business-dashboard-eyebrow">YOUR BUSINESS OVERVIEW</span>
+          <h1>Welcome back, {businessName}</h1>
+          <p>Keep track of your catalogue, orders, and store activity in one place.</p>
         </div>
-      </header>
+        <Link className="business-dashboard-primary-link" href="/vendor/products#add-product">
+          <Package aria-hidden="true" size={18} /> Add a product
+        </Link>
+      </section>
 
-      <div className="vendor-dashboard-layout">
-        <aside aria-label="Vendor dashboard navigation" className="vendor-dashboard-sidebar">
-          <span className="vendor-dashboard-side-label">YOUR BUSINESS</span>
-          <span aria-current="page" className="vendor-dashboard-side-active"><House aria-hidden="true" size={19} /> Dashboard</span>
-          <Link href="/vendor/products/manage"><Package aria-hidden="true" size={19} /> Products</Link>
-          <Link href="/vendor/orders"><ShoppingCart aria-hidden="true" size={19} /> Orders</Link>
-          <Link href="/vendor/profile"><CircleUserRound aria-hidden="true" size={19} /> Store profile</Link>
-          <Link href="/"><ShoppingBag aria-hidden="true" size={19} /> Marketplace</Link>
-          <Link href="/support"><Headphones aria-hidden="true" size={19} /> Support</Link>
-        </aside>
+      <section
+        aria-labelledby="business-status-title"
+        className={`business-dashboard-status status-${verificationStatus}`}
+        id="vendor-notifications"
+      >
+        <span className="business-dashboard-status-icon">
+          {verificationStatus === "approved" ? <BadgeCheck aria-hidden="true" size={19} /> : <Bell aria-hidden="true" size={19} />}
+        </span>
+        <div className="business-dashboard-status-copy">
+          <h2 id="business-status-title">{statusHeading}</h2>
+          <p>{statusDescription}</p>
+        </div>
+        <span className="business-dashboard-status-pill">{verificationStatus}</span>
+      </section>
 
-        <div className="vendor-dashboard-content">
-          <div className="vendor-dashboard-heading">
-            <div><p>BUSINESS VENDOR</p><h1>Dashboard</h1></div>
-            <span>Welcome back</span>
-          </div>
-          <section aria-label="Your business" className="vendor-dashboard-welcome">
-            <span className="vendor-dashboard-store-icon"><Store aria-hidden="true" size={35} /></span>
-            <div>
-              <h2>Welcome, <strong>{businessName}</strong> {verificationStatus === "approved" && <BadgeCheck aria-label="Business verified" size={20} />}</h2>
-              <p>Business verification: <span>{verificationStatus}</span></p>
-            </div>
-          </section>
-
-          <section aria-label="Store performance" className="vendor-dashboard-metrics">
-            {metricDefinitions.map(({ label, icon: Icon, key }) => (
-              <div className="vendor-dashboard-metric" key={label}>
-                <Icon aria-hidden="true" size={27} />
+      <section aria-label="Store performance" className="business-dashboard-metrics" id="vendor-performance">
+        {metricDefinitions.map(({ label, icon: Icon, key }) => {
+          const href = key === "liveProducts"
+            ? "/vendor/products/manage?status=live"
+            : key === "pendingProducts"
+              ? "/vendor/products/manage?status=pending"
+              : key === "rejectedProducts"
+                ? "/vendor/products/manage?status=rejected"
+                : "/vendor/products/manage";
+          return (
+            <Link className="business-dashboard-metric" href={href} key={label}>
+              <span className="business-dashboard-metric-icon"><Icon aria-hidden="true" size={19} /></span>
+              <span className="business-dashboard-metric-copy">
+                <small>{label}</small>
                 <strong>{metrics?.[key] ?? "—"}</strong>
-                <span>{label}</span>
-              </div>
-            ))}
-          </section>
-          {metrics && (
-            <p className="vendor-dashboard-data-note">
-              Your store has <strong>{metrics.totalProducts}</strong> product{metrics.totalProducts !== 1 ? "s" : ""} with <strong>{metrics.totalStock}</strong> item{metrics.totalStock !== 1 ? "s" : ""} in stock.
-            </p>
-          )}
+              </span>
+            </Link>
+          );
+        })}
+      </section>
 
-          <section className="vendor-dashboard-promo">
-            <div><h2>Grow Your Store</h2><p>Marketing tools and promotions are coming soon.</p></div>
-            <TrendingUp aria-hidden="true" className="vendor-dashboard-promo-icon" size={100} strokeWidth={1.4} />
-          </section>
-
-          <section aria-labelledby="vendor-quick-actions">
-            <div className="vendor-dashboard-section-title"><h2 id="vendor-quick-actions">Quick Actions</h2><span>Coming soon</span></div>
-            <div className="vendor-dashboard-actions">
-              {actions.map(({ label, icon: Icon, href }) => href ? (
-                <Link className="vendor-dashboard-action" href={href} key={label}>
-                  <Icon aria-hidden="true" size={28} /><span>{label}</span><small>Open</small>
-                </Link>
-              ) : (
-                <div className="vendor-dashboard-action" key={label}>
-                  <Icon aria-hidden="true" size={28} /><span>{label}</span><small>Coming soon</small>
-                </div>
-              ))}
-              <Link className="vendor-dashboard-action" href="/vendor/profile">
-                <CircleUserRound aria-hidden="true" size={28} /><span>Store Profile</span><small>Edit</small>
-              </Link>
-            </div>
-          </section>
-
-          <section aria-labelledby="vendor-recent-orders">
-            <div className="vendor-dashboard-section-title"><h2 id="vendor-recent-orders">Recent Orders</h2></div>
-            {recentOrders?.length ? (
-              <div className="vendor-dashboard-orders vendor-dashboard-orders-list">
-                {recentOrders.map((order) => (
-                  <Link href={`/vendor/orders/${order.id}`} key={order.id}>
-                    <strong>Order {order.id.slice(0, 8)}</strong>
-                    <span>{order.itemCount} item{order.itemCount === 1 ? "" : "s"} · {order.paymentStatus} · {order.status}</span>
-                  </Link>
-                ))}
-              </div>
-            ) : <div className="vendor-dashboard-orders"><ClipboardList aria-hidden="true" size={27} /><p>No orders yet.</p></div>}
-            <Link href="/vendor/orders">View all orders <ArrowRight aria-hidden="true" size={16} /></Link>
-          </section>
-
-          <section className="vendor-dashboard-support">
-            <Headphones aria-hidden="true" size={32} />
-            <div><h2>Need Help?</h2><p>Our support team is here for you.</p></div>
-            <Link href="/support">Contact Support <ArrowRight aria-hidden="true" size={17} /></Link>
-          </section>
+      <section aria-labelledby="business-quick-actions" className="business-dashboard-section">
+        <div className="business-dashboard-section-heading">
+          <h2 id="business-quick-actions">Quick actions</h2>
         </div>
-      </div>
-      <nav aria-label="Vendor navigation" className="vendor-dashboard-mobile-nav">
-        <span aria-current="page"><House aria-hidden="true" size={20} /> Dashboard</span>
-        <Link href="/"><ShoppingBag aria-hidden="true" size={20} /> Marketplace</Link>
-        <Link href="/vendor/profile"><CircleUserRound aria-hidden="true" size={20} /> Profile</Link>
-        <Link href="/support"><Headphones aria-hidden="true" size={20} /> Support</Link>
-      </nav>
+        <div className="business-dashboard-actions">
+          {actions.map(({ label, icon: Icon, href }) => href ? (
+            <Link className="business-dashboard-action" href={href} key={label}>
+              <Icon aria-hidden="true" size={19} /><span>{label}</span><small>Open</small>
+            </Link>
+          ) : (
+            <div className="business-dashboard-action" key={label}>
+              <Icon aria-hidden="true" size={19} /><span>{label}</span><small>Coming soon</small>
+            </div>
+          ))}
+          <Link className="business-dashboard-action" href="/vendor/profile">
+            <Store aria-hidden="true" size={19} /><span>Store profile</span><small>Edit</small>
+          </Link>
+        </div>
+      </section>
+
+      <section aria-labelledby="vendor-recent-orders" className="business-dashboard-section">
+        <div className="business-dashboard-section-heading">
+          <h2 id="vendor-recent-orders">Recent orders</h2>
+          <Link href="/vendor/orders">View all <ArrowRight aria-hidden="true" size={15} /></Link>
+        </div>
+        {recentOrders?.length ? (
+          <div className="business-dashboard-orders business-dashboard-orders-list">
+            {recentOrders.map((order) => (
+              <Link href={`/vendor/orders/${order.id}`} key={order.id}>
+                <span className="business-dashboard-orders-empty-icon"><ClipboardList aria-hidden="true" size={18} /></span>
+                <span className="business-dashboard-order-copy">
+                  <strong>Order #{order.id.slice(0, 8).toUpperCase()}</strong>
+                  <small>{order.itemCount} item{order.itemCount === 1 ? "" : "s"} · {order.paymentStatus} · {order.status}</small>
+                </span>
+                <span className="business-dashboard-order-date">{order.status}</span>
+                <ArrowRight aria-hidden="true" size={16} />
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="business-dashboard-orders business-dashboard-orders-empty">
+            <span className="business-dashboard-empty-icon"><ShoppingCart aria-hidden="true" size={20} /></span>
+            <div><strong>No orders yet</strong><p>New customer orders will appear here.</p></div>
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="vendor-recommendations-title" className="business-dashboard-support" id="vendor-recommendations">
+        <Headphones aria-hidden="true" size={22} />
+        <div>
+          <h2 id="vendor-recommendations-title">Need help growing your business?</h2>
+          <p>{verificationStatus === "approved" ? "Explore your catalogue and keep your store information current." : "Check your business status or contact seller support if you need assistance."}</p>
+        </div>
+        <Link href="/vendor/support">Business support <ArrowRight aria-hidden="true" size={15} /></Link>
+      </section>
     </main>
   );
 }
