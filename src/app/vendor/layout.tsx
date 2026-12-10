@@ -2,6 +2,7 @@ import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
 import { BusinessVendorWorkspace } from "@/components/business-vendor-workspace";
+import { getUnreadNotificationCount } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
 
 async function BusinessVendorWorkspaceGate({ children }: { children: ReactNode }) {
@@ -17,11 +18,18 @@ async function BusinessVendorWorkspaceGate({ children }: { children: ReactNode }
     .eq("user_id", auth.user.id)
     .maybeSingle();
   if (profileError) throw profileError;
-
   const businessName = profile?.business_name?.trim();
   if (profile?.seller_type !== "business" || !businessName) return children;
 
-  return <BusinessVendorWorkspace businessName={businessName}>{children}</BusinessVendorWorkspace>;
+  const unreadNotifications = await getUnreadNotificationCount(supabase, auth.user.id);
+  return (
+    <BusinessVendorWorkspace
+      businessName={businessName}
+      unreadNotifications={unreadNotifications}
+    >
+      {children}
+    </BusinessVendorWorkspace>
+  );
 }
 
 export default function VendorLayout({ children }: { children: ReactNode }) {

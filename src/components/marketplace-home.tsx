@@ -35,6 +35,8 @@ import {
   marketplaceProducts,
   type MarketplaceProduct,
 } from "@/lib/marketplace-products";
+import { storageSpaces } from "@/lib/storage-spaces";
+import { DiscoveryVerticals } from "@/components/discovery-verticals";
 
 const productCategories = ["All", "Groceries", "Fashion", "Electronics", "Home", "Beauty"];
 
@@ -54,13 +56,6 @@ const nearbyProducts: MarketplaceProduct[] = [
   marketplaceProducts[11],
 ];
 
-const storageSpaces = [
-  { name: "Bodija stock room", location: "Ibadan, Oyo", detail: "48 sqm available", price: 2200 },
-  { name: "GRA fulfilment space", location: "Port Harcourt, Rivers", detail: "34 sqm available", price: 3000 },
-  { name: "Yaba secure hub", location: "Yaba, Lagos", detail: "48 sqm available", price: 3500 },
-  { name: "Wuse merchant store", location: "Wuse, FCT", detail: "22 pallets available", price: 2200 },
-];
-
 const serviceListings = [
   "Plumbing call-out",
   "Electrical repairs",
@@ -73,6 +68,58 @@ const serviceListings = [
 const searchableProducts = [nearbyProducts[0], ...marketplaceProducts];
 const popularSearches = ["Groceries", "Fashion", "Electronics", "Storage", "Plumbing"];
 
+const featuredPromotions = [
+  {
+    title: "Shop",
+    subtitle: "Great Local Products",
+    href: "/mp",
+    image: "https://images.pexels.com/photos/7990381/pexels-photo-7990381.jpeg?auto=compress&cs=tinysrgb&w=600",
+    imagePosition: "center",
+  },
+  {
+    title: "Book A Pro",
+    subtitle: "Trusted local artisans",
+    href: "/services",
+    image: "https://images.pexels.com/photos/4625626/pexels-photo-4625626.jpeg?auto=compress&cs=tinysrgb&w=600",
+    imagePosition: "center 42%",
+  },
+  {
+    title: "Order Food",
+    subtitle: "Restaurants across Nigeria",
+    href: "/food",
+    image: "https://images.pexels.com/photos/9461790/pexels-photo-9461790.jpeg?auto=compress&cs=tinysrgb&w=600",
+    imagePosition: "center",
+  },
+  {
+    title: "Find Storage",
+    subtitle: "Space when you need it",
+    href: "/storage",
+    image: "https://images.pexels.com/photos/4483938/pexels-photo-4483938.jpeg?auto=compress&cs=tinysrgb&w=600",
+    imagePosition: "center",
+  },
+  {
+    title: "Agents",
+    subtitle: "Products and inspections",
+    href: "#earn-with-us",
+    image: "https://images.pexels.com/photos/8815820/pexels-photo-8815820.jpeg?auto=compress&cs=tinysrgb&w=600",
+    imagePosition: "center 42%",
+  },
+  {
+    title: "Earn Rewards",
+    subtitle: "Share & Get Paid",
+    href: "#earn-with-us",
+    image: "https://images.pexels.com/photos/5486778/pexels-photo-5486778.jpeg?auto=compress&cs=tinysrgb&w=600",
+    imagePosition: "center",
+  },
+  {
+    title: "Spacekoins",
+    subtitle: "Vouchers and coins",
+    href: "#popular",
+    image: "https://images.pexels.com/photos/6771899/pexels-photo-6771899.jpeg?auto=compress&cs=tinysrgb&w=600",
+    imagePosition: "center",
+  },
+] as const;
+
 const heroSlides = [
   {
     kicker: "One Marketplace, Every Opportunity",
@@ -80,8 +127,8 @@ const heroSlides = [
     description: "Discover trusted products and services, store goods nearby, and earn from every connection you make",
     primary: "Shop Now",
     secondary: "Be a Vendor",
-    primaryHref: "#popular",
-    secondaryHref: "/signup",
+    primaryHref: "/mp",
+    secondaryHref: "/signup?role=seller",
     image: "/shopping 1.svg",
     alt: "People shopping in a busy store",
     KickerIcon: Store,
@@ -92,8 +139,8 @@ const heroSlides = [
     description: "Find reliable artisans for repairs, installations and everyday jobs, or offer the skills you already have",
     primary: "Book a Service",
     secondary: "Be an Artisan",
-    primaryHref: "#services",
-    secondaryHref: "/signup",
+    primaryHref: "/services",
+    secondaryHref: "/services",
     image: "/construction 1.svg",
     alt: "An artisan working on a service",
     KickerIcon: HardHat,
@@ -104,7 +151,7 @@ const heroSlides = [
     description: "Find secure nearby storage for your goods, or list available space and turn unused rooms into income",
     primary: "Find Storage",
     secondary: "List Your Space",
-    primaryHref: "#storage",
+    primaryHref: "/storage",
     secondaryHref: "/signup",
     image: "/storage.png",
     alt: "Secure storage space",
@@ -114,9 +161,9 @@ const heroSlides = [
     kicker: "Connect People, Properties and Opportunity",
     title: <>Become a trusted<br /><span>agent.</span></>,
     description: "Help people find landlords, properties and vehicle dealers while earning on every successful connection",
-    primary: "Find Opportunities",
+    primary: null,
     secondary: "Become an Agent",
-    primaryHref: "#earn-with-us",
+    primaryHref: "/signup",
     secondaryHref: "/signup",
     image: "/agent 1.svg",
     alt: "Agent connecting people to property opportunities",
@@ -425,8 +472,9 @@ function MobileMarketplaceMenu({
     >
       <nav aria-label="Mobile main navigation" className="mobile-market-menu-links">
         <Link href="/" onClick={onClose}>Marketplace</Link>
-        <a href="#services" onClick={onClose}>Services</a>
-        <a href="#storage" onClick={onClose}>Storage</a>
+        <Link href="/services" onClick={onClose}>Services</Link>
+        <Link href="/food" onClick={onClose}>Food</Link>
+        <Link href="/storage" onClick={onClose}>Storage</Link>
         <a href="#earn-with-us" onClick={onClose}>Earnings</a>
       </nav>
       <div className="mobile-market-menu-actions">
@@ -556,9 +604,9 @@ export function MarketplaceHome({
           </div>
           <nav className="market-primary-nav" aria-label="Main navigation">
             <Link href="/mp">Marketplace</Link>
-            <a href="#services">Services</a>
-            <a href="#popular">Food</a>
-            <a href="#storage">Storage</a>
+            <Link href="/services">Services</Link>
+            <Link href="/food">Food</Link>
+            <Link href="/storage">Storage</Link>
             <a href="#earn-with-us">Earn With Us</a>
           </nav>
           <nav className="market-account-actions" aria-label="Account">
@@ -633,7 +681,11 @@ export function MarketplaceHome({
                   <h1>{slide.title}</h1>
                   <h3>{slide.description}</h3>
                   <div className="promo-actions">
-                    <a className="promo-primary-action" href={slide.primaryHref}>{slide.primary}</a>
+                    {slide.primary && (
+                      <Link className="promo-primary-action" href={slide.primaryHref}>
+                        {slide.primary}
+                      </Link>
+                    )}
                     <Link className="promo-secondary-action" href={slide.secondaryHref}>{slide.secondary}</Link>
                   </div>
                   <ul className="promo-highlights" aria-label="Marketplace benefits">
@@ -675,36 +727,31 @@ export function MarketplaceHome({
         </div>
 
         <nav className="market-quick-links" aria-label="Featured promotions">
-          <a className="deal-tile deal-tile-shop" href="#popular">
-            <span className="deal-tile-icon"><Store aria-hidden="true" size={42} /></span>
-            <span className="deal-tile-copy"><strong>Shop</strong><small>Great Local Products</small></span>
-          </a>
-          <a className="deal-tile deal-tile-shop" href="#popular">
-            <span className="deal-tile-icon"><HardHat aria-hidden="true" size={42} /></span>
-            <span className="deal-tile-copy"><strong>Book A Pro</strong><small>Great Local Products</small></span>
-          </a>
-          <a className="deal-tile deal-tile-shop" href="#popular">
-            <span className="deal-tile-icon"><Warehouse aria-hidden="true" size={42} /></span>
-            <span className="deal-tile-copy"><strong>Find Storage</strong><small>Space when you need it</small></span>
-          </a>
-          <a className="deal-tile deal-tile-shop" href="#popular">
-            <span className="deal-tile-icon"><UsersRound aria-hidden="true" size={42} /></span>
-            <span className="deal-tile-copy"><strong>Agents</strong><small>Products and inspections</small></span>
-          </a>
-          <a className="deal-tile deal-tile-shop" href="#popular">
-            <span className="deal-tile-icon"><Link2 aria-hidden="true" size={42} /></span>
-            <span className="deal-tile-copy"><strong>Earn Rewards</strong><small>Share &amp; Get Paid</small></span>
-          </a>
-          <a className="deal-tile deal-tile-shop" href="#popular">
-            <span className="deal-tile-icon"><Coins aria-hidden="true" size={42} /></span>
-            <span className="deal-tile-copy"><strong>Spacekoins</strong><small>Vouchers and coins</small></span>
-          </a>
+          {featuredPromotions.map((promotion) => (
+            <Link className="deal-tile deal-tile-shop" href={promotion.href} key={promotion.title}>
+              <span
+                aria-hidden="true"
+                className="deal-tile-icon"
+                style={{
+                  backgroundImage: `url("${promotion.image}")`,
+                  backgroundPosition: promotion.imagePosition,
+                }}
+              />
+              <span className="deal-tile-copy">
+                <strong>{promotion.title}</strong>
+                <small>{promotion.subtitle}</small>
+              </span>
+            </Link>
+          ))}
         </nav>
 
         <section className="curated-section" id="popular" aria-labelledby="curated-title">
           <div className="curated-heading">
-            <span>CURATED FOR YOU</span>
-            <h2 id="curated-title">Popular Near you</h2>
+            <div>
+              <span>CURATED FOR YOU</span>
+              <h2 id="curated-title">Popular Near you</h2>
+            </div>
+            <Link href="/mp">See all products</Link>
           </div>
           <div className="product-category-filters" aria-label="Filter products by category" role="group">
             {categoryFilters.map((category) => (
@@ -726,7 +773,7 @@ export function MarketplaceHome({
           )}
           {filteredProducts.length ? (
             <div aria-live="polite" className="nearby-product-grid">
-              {filteredProducts.map((product) => (
+              {filteredProducts.slice(0, 4).map((product) => (
                 <NearbyProductCard
                   isSaved={savedItems.has(product.id)}
                   key={product.id}
@@ -741,12 +788,14 @@ export function MarketplaceHome({
           )}
         </section>
 
+        <DiscoveryVerticals />
+
         <section className="nearby-storage" id="storage" aria-labelledby="storage-title">
           <div className="nearby-storage-copy">
             <span className="storage-label"><Warehouse aria-hidden="true" size={14} /> NEIGHBORHOOD STORAGE</span>
             <h2 id="storage-title">Store Closer<br />Deliver Faster</h2>
             <p>Verified spaces near your customers help vendors reduce delivery time and keep inventory secure.</p>
-            <Link href="/signup">Explore Storage <ChevronRight aria-hidden="true" size={15} /></Link>
+            <Link href="/storage">Explore Storage <ChevronRight aria-hidden="true" size={15} /></Link>
           </div>
           <div className="storage-listings">
             {storageSpaces.map((space) => (
@@ -827,32 +876,32 @@ export function MarketplaceHome({
 
           <nav className="footer-link-column" aria-label="Company">
             <b>Company</b>
-            <Link href="/signup">About Us</Link>
+            <Link href="/about">About Us</Link>
             <Link href="/signup">Careers</Link>
             <Link href="/signup">Press</Link>
             <Link href="/signup">Blog</Link>
           </nav>
           <nav className="footer-link-column" aria-label="Resources">
             <b>Resources</b>
-            <Link href="#popular">How It Works</Link>
+            <Link href="/about">How It Works</Link>
             <Link href="/signup">Become an Agent</Link>
-            <Link href="/signup">Sell on SpaciMore</Link>
+            <Link href="/sell-on-spacimore">Sell on SpaciMore</Link>
             <Link href="#storage">Locations</Link>
           </nav>
           <nav className="footer-link-column" aria-label="Support">
             <b>Support</b>
-            <Link href="/support">Help Center</Link>
-            <Link href="/support">Contact Us</Link>
-            <Link href="/support">Safety</Link>
-            <Link href="/support">FAQs</Link>
+            <Link href="/service-center">Help Center</Link>
+            <Link href="/contact">Contact Us</Link>
+            <Link href="/service-center">Safety</Link>
+            <Link href="/service-center">FAQs</Link>
           </nav>
           <nav className="footer-link-column" aria-label="Legal">
             <b>Legal</b>
-            <Link href="/support">Terms of Service</Link>
-            <Link href="/support">Privacy Policy</Link>
-            <Link href="/support">Cookie Policy</Link>
-            <Link href="/support">Refund Policy</Link>
-            <Link href="/support">Delete Account</Link>
+            <Link href="/terms">Terms of Service</Link>
+            <Link href="/privacy-policy">Privacy Policy</Link>
+            <Link href="/privacy-policy#cookies-and-security">Cookie Policy</Link>
+            <Link href="/return-policy">Refund Policy</Link>
+            <Link href="/dashboard/account/close-account">Delete Account</Link>
           </nav>
         </div>
 
@@ -860,23 +909,23 @@ export function MarketplaceHome({
           <div className="market-container footer-info-grid">
             <nav aria-label="Help and useful links">
               <b>NEED HELP?</b>
-              <Link href="/support">Chat with us</Link>
-              <Link href="/support">Help Center</Link>
-              <Link href="/support">Contact Us</Link>
+              <Link href="/contact">Chat with us</Link>
+              <Link href="/service-center">Help Center</Link>
+              <Link href="/contact">Contact Us</Link>
             </nav>
             <nav aria-label="Useful links">
               <b>USEFUL LINKS</b>
-              <Link href="/support">Service Center</Link>
-              <Link href="/signup">Sell on SpaciMore</Link>
-              <Link href="/signup">Vendor Hub</Link>
-              <Link href="/support">Return Policy</Link>
+              <Link href="/service-center">Service Center</Link>
+              <Link href="/sell-on-spacimore">Sell on SpaciMore</Link>
+              <Link href="/sell-on-spacimore">Vendor Hub</Link>
+              <Link href="/return-policy">Return Policy</Link>
             </nav>
             <nav aria-label="About SpaciMore">
               <b>ABOUT SPACIMORE</b>
-              <Link href="/signup">About us</Link>
+              <Link href="/about">About us</Link>
               <Link href="/signup">Careers</Link>
-              <Link href="/support">Terms and Conditions</Link>
-              <Link href="/support">Privacy Notice</Link>
+              <Link href="/terms">Terms and Conditions</Link>
+              <Link href="/privacy-policy">Privacy Notice</Link>
             </nav>
             <nav aria-label="Payment methods">
               <b>PAYMENT METHODS</b>

@@ -132,32 +132,32 @@ export default function AboutPage() {
 
           <nav className="footer-link-column" aria-label="Company">
             <b>Company</b>
-            <Link href="/signup">About Us</Link>
+            <Link href="/about">About Us</Link>
             <Link href="/signup">Careers</Link>
             <Link href="/signup">Press</Link>
             <Link href="/signup">Blog</Link>
           </nav>
           <nav className="footer-link-column" aria-label="Resources">
             <b>Resources</b>
-            <Link href="#popular">How It Works</Link>
+            <Link href="/about">How It Works</Link>
             <Link href="/signup">Become an Agent</Link>
-            <Link href="/signup">Sell on SpaciMore</Link>
+            <Link href="/sell-on-spacimore">Sell on SpaciMore</Link>
             <Link href="#storage">Locations</Link>
           </nav>
           <nav className="footer-link-column" aria-label="Support">
             <b>Support</b>
-            <Link href="/support">Help Center</Link>
-            <Link href="/support">Contact Us</Link>
-            <Link href="/support">Safety</Link>
-            <Link href="/support">FAQs</Link>
+            <Link href="/service-center">Help Center</Link>
+            <Link href="/contact">Contact Us</Link>
+            <Link href="/service-center">Safety</Link>
+            <Link href="/service-center">FAQs</Link>
           </nav>
           <nav className="footer-link-column" aria-label="Legal">
             <b>Legal</b>
-            <Link href="/support">Terms of Service</Link>
-            <Link href="/support">Privacy Policy</Link>
-            <Link href="/support">Cookie Policy</Link>
-            <Link href="/support">Refund Policy</Link>
-            <Link href="/support">Delete Account</Link>
+            <Link href="/terms">Terms of Service</Link>
+            <Link href="/privacy-policy">Privacy Policy</Link>
+            <Link href="/privacy-policy#cookies-and-security">Cookie Policy</Link>
+            <Link href="/return-policy">Refund Policy</Link>
+            <Link href="/dashboard/account/close-account">Delete Account</Link>
           </nav>
         </div>
 
@@ -165,23 +165,23 @@ export default function AboutPage() {
           <div className="market-container footer-info-grid">
             <nav aria-label="Help and useful links">
               <b>NEED HELP?</b>
-              <Link href="/support">Chat with us</Link>
-              <Link href="/support">Help Center</Link>
-              <Link href="/support">Contact Us</Link>
+              <Link href="/contact">Chat with us</Link>
+              <Link href="/service-center">Help Center</Link>
+              <Link href="/contact">Contact Us</Link>
             </nav>
             <nav aria-label="Useful links">
               <b>USEFUL LINKS</b>
-              <Link href="/support">Service Center</Link>
-              <Link href="/signup">Sell on SpaciMore</Link>
-              <Link href="/signup">Vendor Hub</Link>
-              <Link href="/support">Return Policy</Link>
+              <Link href="/service-center">Service Center</Link>
+              <Link href="/sell-on-spacimore">Sell on SpaciMore</Link>
+              <Link href="/sell-on-spacimore">Vendor Hub</Link>
+              <Link href="/return-policy">Return Policy</Link>
             </nav>
             <nav aria-label="About SpaciMore">
               <b>ABOUT SPACIMORE</b>
-              <Link href="/signup">About us</Link>
+              <Link href="/about">About us</Link>
               <Link href="/signup">Careers</Link>
-              <Link href="/support">Terms and Conditions</Link>
-              <Link href="/support">Privacy Notice</Link>
+              <Link href="/terms">Terms and Conditions</Link>
+              <Link href="/privacy-policy">Privacy Notice</Link>
             </nav>
             <nav aria-label="Payment methods">
               <b>PAYMENT METHODS</b>

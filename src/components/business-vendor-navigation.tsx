@@ -47,7 +47,7 @@ const navigation: NavigationSection[] = [
       { label: "Sales performance" },
       { label: "Total orders", href: "/vendor/orders" },
       { label: "Product performance", href: "/vendor/dashboard#vendor-performance" },
-      { label: "Business notifications", href: "/vendor/dashboard#vendor-notifications" },
+      { label: "Business notifications", href: "/vendor/notifications" },
       { label: "Seller recommendations", href: "/vendor/dashboard#vendor-recommendations" },
     ],
   },
@@ -207,7 +207,7 @@ const navigation: NavigationSection[] = [
       { label: "Representative details", href: "/vendor/profile#vendor-business-contact" },
       { label: "Bank details" },
       { label: "Security" },
-      { label: "Notifications", href: "/vendor/dashboard#vendor-notifications" },
+      { label: "Notifications", href: "/vendor/notifications" },
     ],
   },
 ];

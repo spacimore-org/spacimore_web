@@ -56,7 +56,7 @@ const navigation: DashboardNavSection[] = [
       { label: "Orders summary", href: "/vendor/orders" },
       { label: "Product performance", href: "/vendor/dashboard#vendor-performance" },
       { label: "Seller performance" },
-      { label: "Notifications", href: "/vendor/dashboard#vendor-notifications" },
+      { label: "Notifications", href: "/vendor/notifications" },
       { label: "Seller recommendations", href: "/vendor/dashboard#vendor-recommendations" },
     ],
   },
@@ -199,7 +199,7 @@ const navigation: DashboardNavSection[] = [
       { label: "Verification details", href: "/vendor/profile" },
       { label: "Bank details" },
       { label: "Login and security" },
-      { label: "Notifications", href: "/vendor/dashboard#vendor-notifications" },
+      { label: "Notifications", href: "/vendor/notifications" },
       { label: "Logout", logout: true },
     ],
   },
@@ -208,6 +208,7 @@ const navigation: DashboardNavSection[] = [
 type IndividualVendorDashboardProps = {
   storeName: string;
   verificationStatus: "pending" | "approved" | "rejected";
+  unreadNotifications: number | null;
   metrics?: {
     totalProducts: number;
     liveProducts: number;
@@ -242,6 +243,7 @@ function getInitials(name: string) {
 export function IndividualVendorDashboard({
   storeName,
   verificationStatus,
+  unreadNotifications,
   metrics,
   recentOrders,
 }: IndividualVendorDashboardProps) {
@@ -325,12 +327,19 @@ export function IndividualVendorDashboard({
             Visit marketplace <ArrowRight aria-hidden="true" size={16} />
           </Link>
           <Link
-            aria-label="View notifications"
+            aria-label={unreadNotifications === null
+              ? "Notifications unavailable"
+              : unreadNotifications ? `View notifications, ${unreadNotifications} unread` : "View notifications"}
             className="vendor-individual-header-notifications"
-            href="#vendor-notifications"
+            href="/vendor/notifications"
             title="View notifications"
           >
             <Bell aria-hidden="true" size={19} />
+            {unreadNotifications === null ? (
+              <span className="vendor-individual-notification-count is-unavailable">!</span>
+            ) : unreadNotifications ? (
+              <span className="vendor-individual-notification-count">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>
+            ) : null}
           </Link>
           <span aria-label={`${storeName} store`} className="vendor-individual-header-avatar">{initials}</span>
         </header>

@@ -105,8 +105,8 @@ export function MpMarketplace({
           <BrandLink className="mp-brand" />
           <nav className="mp-nav" aria-label="Main navigation">
             <Link className="is-active" href="/mp">Marketplace</Link>
-            <Link href="/#services">Services</Link>
-            <Link href="/#popular">Food</Link>
+            <Link href="/services">Services</Link>
+            <Link href="/food">Food</Link>
             <Link href="/#storage">Storage</Link>
             <Link href="/#earn-with-us">Earn With Us</Link>
           </nav>

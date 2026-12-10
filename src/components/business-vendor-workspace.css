@@ -266,8 +266,31 @@
   height: 36px;
   justify-content: center;
   margin-left: auto;
+  position: relative;
   text-decoration: none;
   width: 36px;
+}
+
+.business-vendor-notification-count {
+  align-items: center;
+  background: #d83f58;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  color: #fff;
+  display: inline-flex;
+  font-size: 9px;
+  font-weight: 750;
+  height: 17px;
+  justify-content: center;
+  min-width: 17px;
+  padding: 0 3px;
+  position: absolute;
+  right: -5px;
+  top: -5px;
+}
+
+.business-vendor-notification-count.is-unavailable {
+  background: #8a6413;
 }
 
 .business-vendor-notifications:hover {

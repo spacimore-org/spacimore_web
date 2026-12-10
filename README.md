@@ -37,6 +37,8 @@ A Next.js App Router starter with Supabase email/password authentication, server
 
    For shopper checkout, apply [`supabase/migrations/20261201000000_orders_paystack_foundation.sql`](./supabase/migrations/20261201000000_orders_paystack_foundation.sql) followed by [`supabase/migrations/20261201101000_checkout_paystack_verification.sql`](./supabase/migrations/20261201101000_checkout_paystack_verification.sql). After the checkout tables exist, apply [`supabase/migrations/20261203030000_shipment_management.sql`](./supabase/migrations/20261203030000_shipment_management.sql), then [`supabase/migrations/20261208110000_checkout_delivery_and_customer_tracking.sql`](./supabase/migrations/20261208110000_checkout_delivery_and_customer_tracking.sql). The last migration creates the delivery-fee RPC and configures the default flat fee as 250,000 kobo (₦2,500); without it, cart checkout stays disabled because pricing cannot be confirmed. In Paystack's dashboard, configure the webhook URL as `https://your-site.example/api/paystack/webhook` (use your deployed origin). The app verifies each webhook and callback directly with Paystack before marking an order paid or reducing stock.
 
+   Apply [`supabase/migrations/20261210000000_in_app_notifications.sql`](./supabase/migrations/20261210000000_in_app_notifications.sql) after the order, vendor, catalog, and shipment migrations. It creates the shared in-app notification feed, recipient-only read access, and notifications for verified payments, shipment milestones, and vendor/product review events. This migration is the canonical shared-project migration for both the marketplace and admin apps.
+
 5. Start the application:
 
    ```bash
@@ -57,6 +59,7 @@ A Next.js App Router starter with Supabase email/password authentication, server
 - Individual vendors see an account success page after email verification. Storefront activation and payout setup are not yet available.
 - Private vendor verification uploads (PDF, PNG, or JPEG; max 4 MB combined; logos: PNG or JPEG, max 2 MB)
 - Shopper checkout with server-calculated order totals, Paystack transaction verification, and stock deduction only after confirmed payment
+- In-app shopper and vendor notifications for verified payments, shipment milestones, and seller/product review outcomes
 - Cookie-based Supabase sessions, refreshed in the Next.js proxy
 - Login sessions use browser-session cookies unless “Remember me” is selected; browsers that restore sessions may also restore session cookies.
 - Protected `/dashboard` route with a server-side user check
@@ -72,7 +75,7 @@ Email confirmation behavior is controlled in Supabase **Authentication → Provi
 
 ```bash
 npm run lint
-node --test tests/signup-email-otp.test.mjs tests/signup-phone-otp.test.mjs
+node --test tests/notification-system.test.mjs tests/signup-email-otp.test.mjs tests/signup-phone-otp.test.mjs
 npx tsc --noEmit
 npm run build
 ```

@@ -7,9 +7,11 @@ import "./business-vendor-workspace.css";
 
 export function BusinessVendorWorkspace({
   businessName,
+  unreadNotifications,
   children,
 }: {
   businessName: string;
+  unreadNotifications: number | null;
   children: ReactNode;
 }) {
   const initials = businessName
@@ -29,8 +31,19 @@ export function BusinessVendorWorkspace({
             <span>BUSINESS SELLER</span>
             <strong><BusinessVendorPageTitle /></strong>
           </div>
-          <Link aria-label="View business notifications" className="business-vendor-notifications" href="/vendor/dashboard#vendor-notifications">
+          <Link
+            aria-label={unreadNotifications === null
+              ? "Notifications unavailable"
+              : unreadNotifications ? `View notifications, ${unreadNotifications} unread` : "View notifications"}
+            className="business-vendor-notifications"
+            href="/vendor/notifications"
+          >
             <Bell aria-hidden="true" size={18} />
+            {unreadNotifications === null ? (
+              <span className="business-vendor-notification-count is-unavailable">!</span>
+            ) : unreadNotifications ? (
+              <span className="business-vendor-notification-count">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>
+            ) : null}
           </Link>
           <Link className="business-vendor-market-link" href="/">Explore marketplace</Link>
           <form action={signOutAction}>

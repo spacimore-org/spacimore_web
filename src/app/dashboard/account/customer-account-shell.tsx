@@ -31,6 +31,7 @@ import { BrandLink } from "@/components/brand-link";
 const navItems = [
   { href: "/dashboard/account/overview", label: "Overview", Icon: LayoutDashboard },
   { href: "/dashboard/account/orders", label: "Orders", Icon: Package },
+  { href: "/dashboard/account/notifications", label: "Notifications", Icon: Bell },
   { href: "/dashboard/account/wallet", label: "Wallet", Icon: Wallet },
   { href: "/dashboard/account/messages", label: "Inbox", Icon: MessageCircle },
   { href: "/dashboard/account/reviews", label: "Pending Reviews", Icon: Star },
@@ -49,10 +50,12 @@ export default function CustomerAccountShell({
   children,
   displayName,
   email,
+  unreadNotifications,
 }: {
   children: ReactNode;
   displayName: string;
   email: string;
+  unreadNotifications: number | null;
 }) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -129,8 +132,20 @@ export default function CustomerAccountShell({
             <ShoppingCart aria-hidden="true" size={19} />
             <span>Cart</span>
           </Link>
-          <Link aria-label="Notifications" className="account-header-notifications" href="/dashboard/account/messages" title="Notifications">
+          <Link
+            aria-label={unreadNotifications === null
+              ? "Notifications unavailable"
+              : unreadNotifications ? `Notifications, ${unreadNotifications} unread` : "Notifications"}
+            className="account-header-notifications"
+            href="/dashboard/account/notifications"
+            title="Notifications"
+          >
             <Bell aria-hidden="true" size={19} />
+            {unreadNotifications === null ? (
+              <span aria-hidden="true" className="account-notification-count is-unavailable">!</span>
+            ) : unreadNotifications ? (
+              <span className="account-notification-count">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>
+            ) : null}
           </Link>
           <span aria-label={`${displayName} account`} className="account-header-avatar">{initials}</span>
         </header>

@@ -855,6 +855,8 @@
 
 .deal-tile-icon {
   align-items: center;
+  background-color: #e9e3ef;
+  background-size: cover;
   color: #8060FF;
   display: flex;
   flex: 1;
@@ -1025,6 +1027,30 @@
   margin: 6px 0 12px;
 }
 
+.curated-heading {
+  align-items: end;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.curated-heading > div > span {
+  color: #242424;
+  display: block;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.3px;
+}
+
+.curated-heading > a {
+  color: #633c90;
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 750;
+  margin-bottom: 14px;
+  white-space: nowrap;
+}
+
 .product-category-filters {
   display: flex;
   flex-wrap: wrap;
@@ -1080,7 +1106,7 @@
 }
 
 .nearby-product-image {
-  aspect-ratio: 1 / 0.83;
+  aspect-ratio: 1.65 / 1;
   background-color: #e9e3da;
   background-position: center;
   background-size: cover;
@@ -2399,7 +2425,7 @@
   }
 
   .nearby-product-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .nearby-product-location {
@@ -2560,6 +2586,12 @@
 
   .market-quick-links::-webkit-scrollbar {
     display: none;
+  }
+
+  .deal-tile-shop {
+    aspect-ratio: auto;
+    min-height: 188px;
+    padding: 0;
   }
 
   .market-product-grid {
@@ -2878,7 +2910,7 @@
   }
 
   .nearby-product-image {
-    aspect-ratio: 1 / 0.9;
+    aspect-ratio: 1.2 / 1;
   }
 
   .nearby-product-info {
@@ -3056,7 +3088,9 @@
   }
 
   .deal-tile-shop {
-    aspect-ratio: 1 / 1.08;
+    aspect-ratio: auto;
+    min-height: 188px;
+    padding: 0;
   }
 
   .deal-tile-heading {
@@ -4557,5 +4591,509 @@
   .cart-item-placeholder {
     height: 92px;
     width: 92px;
+  }
+}
+
+.discovery-section {
+  margin: 34px 0 28px;
+  scroll-margin-top: 92px;
+}
+
+.discovery-food-section {
+  margin-top: 42px;
+}
+
+.discovery-heading,
+.vertical-heading {
+  align-items: end;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.discovery-heading > div > span,
+.vertical-heading > div > span {
+  color: #633c90;
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  margin-bottom: 5px;
+}
+
+.discovery-heading h2,
+.vertical-heading h2 {
+  color: #454545;
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 650;
+  margin: 0;
+}
+
+.discovery-heading > a {
+  color: #633c90;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.discovery-filters {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.discovery-filters button {
+  background: #e2e2e2;
+  border: 0;
+  border-radius: 999px;
+  color: #333;
+  cursor: pointer;
+  flex: 0 0 auto;
+  font-size: 10px;
+  font-weight: 650;
+  padding: 7px 15px;
+}
+
+.discovery-filters button.is-selected,
+.discovery-filters button:hover {
+  background: #633c90;
+  color: #fff;
+}
+
+.discovery-card-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.discovery-service-card,
+.discovery-food-card {
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 10px;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 8%);
+  min-width: 0;
+  overflow: hidden;
+  transition: box-shadow 150ms ease, transform 150ms ease;
+}
+
+.discovery-service-card:hover,
+.discovery-food-card:hover {
+  box-shadow: 0 8px 20px rgb(0 0 0 / 12%);
+  transform: translateY(-2px);
+}
+
+.discovery-card-image {
+  aspect-ratio: 1.65 / 1;
+  background-color: #ece7ef;
+  background-position: center;
+  background-size: cover;
+  position: relative;
+}
+
+.discovery-verified,
+.discovery-open {
+  align-items: center;
+  background: rgb(255 255 255 / 94%);
+  border-radius: 999px;
+  color: #633c90;
+  display: inline-flex;
+  font-size: 9px;
+  font-weight: 800;
+  gap: 4px;
+  left: 9px;
+  padding: 5px 8px;
+  position: absolute;
+  top: 9px;
+}
+
+.discovery-open {
+  color: #277a48;
+}
+
+.discovery-service-copy,
+.discovery-food-copy {
+  padding: 11px 12px 12px;
+}
+
+.discovery-service-copy > small,
+.discovery-food-copy > small {
+  color: #633c90;
+  display: block;
+  font-size: 9px;
+  font-weight: 800;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+
+.discovery-service-copy h3,
+.discovery-food-copy h3 {
+  color: #222;
+  font-size: 14px;
+  line-height: 1.25;
+  margin: 0 0 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discovery-service-copy p,
+.discovery-food-copy p {
+  align-items: center;
+  color: #777;
+  display: flex;
+  font-size: 10px;
+  gap: 3px;
+  margin: 0 0 9px;
+}
+
+.discovery-service-meta,
+.discovery-food-meta {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.discovery-service-meta span,
+.discovery-food-meta span {
+  align-items: center;
+  color: #555;
+  display: inline-flex;
+  font-size: 10px;
+  gap: 3px;
+}
+
+.discovery-service-meta span svg,
+.discovery-food-meta span svg {
+  color: #e3a817;
+}
+
+.discovery-service-meta strong,
+.discovery-food-meta strong {
+  color: #633c90;
+  font-size: 11px;
+}
+
+.discovery-service-copy > a,
+.discovery-food-copy > a {
+  align-items: center;
+  border: 1px solid #633c90;
+  border-radius: 7px;
+  color: #633c90;
+  display: flex;
+  font-size: 11px;
+  font-weight: 800;
+  justify-content: center;
+  min-height: 36px;
+  width: 100%;
+}
+
+.discovery-service-copy > a:hover,
+.discovery-food-copy > a:hover {
+  background: #633c90;
+  color: #fff;
+}
+
+.storage-space-card {
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 10px;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 8%);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.storage-space-art {
+  align-items: center;
+  aspect-ratio: 1.65 / 1;
+  background: linear-gradient(135deg, #e6dcef, #f8f4fc);
+  color: #633c90;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+}
+
+.storage-space-art span {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.storage-space-copy {
+  padding: 11px 12px 12px;
+}
+
+.storage-space-copy > small {
+  color: #633c90;
+  display: block;
+  font-size: 9px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.storage-space-copy h3 {
+  color: #222;
+  font-size: 14px;
+  line-height: 1.25;
+  margin: 0 0 7px;
+}
+
+.storage-space-copy > p {
+  align-items: center;
+  color: #777;
+  display: flex;
+  font-size: 10px;
+  gap: 3px;
+  margin: 0 0 12px;
+}
+
+.storage-space-details {
+  align-items: center;
+  border-top: 1px solid #eee;
+  color: #555;
+  display: flex;
+  font-size: 10px;
+  justify-content: space-between;
+  padding-top: 10px;
+}
+
+.storage-space-details strong {
+  color: #633c90;
+  font-size: 12px;
+}
+
+.storage-space-details small {
+  color: #777;
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.storage-space-copy > a {
+  align-items: center;
+  border: 1px solid #633c90;
+  border-radius: 7px;
+  color: #633c90;
+  display: flex;
+  font-size: 11px;
+  font-weight: 800;
+  justify-content: center;
+  margin-top: 12px;
+  min-height: 36px;
+}
+
+.storage-space-copy > a:hover {
+  background: #633c90;
+  color: #fff;
+}
+
+.storage-space-note,
+.storage-space-empty {
+  color: #777;
+  font-size: 12px;
+  margin: 18px 0 0;
+}
+
+.vertical-page {
+  background: #f9f1f8;
+  min-height: 100vh;
+  padding-bottom: 60px;
+}
+
+.market-primary-nav a.is-active {
+  color: #633c90;
+  font-weight: 800;
+}
+
+.vertical-main {
+  padding-top: 24px;
+}
+
+.vertical-hero {
+  border-radius: 18px;
+  color: #fff;
+  min-height: 260px;
+  overflow: hidden;
+  padding: 44px clamp(24px, 5vw, 72px);
+  position: relative;
+}
+
+.services-hero {
+  background:
+    linear-gradient(90deg, rgb(48 30 62 / 92%) 0%, rgb(48 30 62 / 72%) 48%, rgb(48 30 62 / 10%) 100%),
+    url("https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=1600&q=80") center 46% / cover;
+}
+
+.storage-hero {
+  background:
+    linear-gradient(90deg, rgb(48 30 62 / 92%) 0%, rgb(48 30 62 / 72%) 48%, rgb(48 30 62 / 10%) 100%),
+    url("/storage.png") center / cover;
+}
+
+.food-hero {
+  background:
+    linear-gradient(90deg, rgb(90 44 28 / 92%) 0%, rgb(90 44 28 / 68%) 48%, rgb(90 44 28 / 10%) 100%),
+    url("https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1600&q=80") center 55% / cover;
+}
+
+.vertical-hero > span {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  margin-bottom: 8px;
+}
+
+.vertical-hero h1 {
+  font-size: clamp(36px, 5vw, 58px);
+  line-height: 1;
+  margin: 0 0 24px;
+}
+
+.vertical-hero form {
+  align-items: center;
+  background: #fff;
+  border-radius: 9px;
+  display: flex;
+  max-width: 620px;
+  min-height: 52px;
+  padding: 5px 5px 5px 14px;
+}
+
+.vertical-hero form svg {
+  color: #777;
+  flex: 0 0 auto;
+}
+
+.vertical-hero input {
+  background: transparent;
+  border: 0;
+  color: #222;
+  flex: 1;
+  min-width: 0;
+  outline: 0;
+  padding: 10px;
+}
+
+.vertical-hero form button {
+  background: #633c90;
+  border: 0;
+  border-radius: 7px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 800;
+  min-height: 42px;
+  padding: 0 18px;
+}
+
+.vertical-content {
+  padding-top: 34px;
+}
+
+.vertical-heading strong {
+  color: #777;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.vertical-card-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.detail-placeholder {
+  background: #fff;
+  min-height: 70vh;
+  padding-top: 120px;
+  text-align: center;
+}
+
+.detail-placeholder > span {
+  color: #633c90;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.detail-placeholder h1 {
+  margin: 10px 0;
+}
+
+.detail-placeholder a {
+  color: #633c90;
+  font-weight: 800;
+}
+
+@media (max-width: 900px) {
+  .discovery-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vertical-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .discovery-section {
+    margin-top: 26px;
+  }
+
+  .discovery-heading,
+  .vertical-heading {
+    align-items: start;
+  }
+
+  .discovery-card-grid,
+  .vertical-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .discovery-card-image {
+    aspect-ratio: 1.2 / 1;
+  }
+
+  .discovery-service-copy,
+  .discovery-food-copy {
+    padding: 9px;
+  }
+
+  .discovery-service-copy h3,
+  .discovery-food-copy h3 {
+    font-size: 12px;
+  }
+
+  .discovery-service-meta strong,
+  .discovery-food-meta strong {
+    width: 100%;
+  }
+
+  .vertical-main {
+    padding-top: 12px;
+  }
+
+  .vertical-hero {
+    border-radius: 12px;
+    min-height: 220px;
+    padding: 32px 16px;
+  }
+
+  .vertical-hero h1 {
+    font-size: 34px;
+  }
+
+  .vertical-hero form button {
+    min-width: 82px;
+  }
+
+  .vertical-content {
+    padding-top: 24px;
   }
 }

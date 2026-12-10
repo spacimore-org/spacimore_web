@@ -1,0 +1,147 @@
+.notification-center {
+  display: grid;
+  gap: 14px;
+}
+
+.notification-center-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+}
+
+.notification-mark-all {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #e8e4f0;
+  border-radius: 9px;
+  color: #6949c5;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 12px;
+}
+
+.notification-mark-all:hover {
+  background: #f7f4ff;
+}
+
+.notification-list {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.notification-item {
+  align-items: flex-start;
+  background: #fff;
+  border: 1px solid #eeedf3;
+  border-radius: 12px;
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+}
+
+.notification-item.is-unread {
+  background: #fbf9ff;
+  border-color: #ded5f6;
+}
+
+.notification-item-icon {
+  align-items: center;
+  background: #f0ebff;
+  border-radius: 50%;
+  color: #6949c5;
+  display: inline-flex;
+  flex: 0 0 36px;
+  height: 36px;
+  justify-content: center;
+  width: 36px;
+}
+
+.notification-item-form {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+}
+
+.notification-open {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: grid;
+  font: inherit;
+  gap: 5px;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+}
+
+.notification-open:focus-visible,
+.notification-mark-all:focus-visible {
+  outline: 2px solid #6949c5;
+  outline-offset: 3px;
+}
+
+.notification-item-heading {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.notification-item-heading strong {
+  font-size: 14px;
+}
+
+.notification-unread-dot {
+  background: #6949c5;
+  border-radius: 50%;
+  flex: 0 0 8px;
+  height: 8px;
+}
+
+.notification-item-body {
+  color: #6f6b7b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.notification-open time {
+  color: #9995a8;
+  font-size: 11px;
+}
+
+.notification-empty {
+  align-items: center;
+  background: #fff;
+  border: 1px dashed #dedbe6;
+  border-radius: 12px;
+  color: #777487;
+  display: flex;
+  flex-direction: column;
+  padding: 48px 20px;
+  text-align: center;
+}
+
+.notification-empty > svg {
+  color: #8d78ce;
+  margin-bottom: 12px;
+}
+
+.notification-empty h2 {
+  color: #262238;
+  font-size: 17px;
+  margin: 0 0 6px;
+}
+
+.notification-empty p {
+  font-size: 13px;
+  margin: 0;
+}

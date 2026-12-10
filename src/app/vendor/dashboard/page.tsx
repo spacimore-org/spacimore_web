@@ -5,6 +5,7 @@ import { BusinessVendorDashboard } from "@/components/business-vendor-dashboard"
 import { IndividualVendorDashboard } from "@/components/individual-vendor-dashboard";
 import { createClient } from "@/lib/supabase/server";
 import { getVendorOrders, summarizeVendorOrders } from "@/lib/vendor-orders";
+import { getUnreadNotificationCount } from "@/lib/notifications";
 
 export const instant = false;
 
@@ -29,12 +30,19 @@ export default async function BusinessVendorDashboardPage() {
   const verificationStatus: "pending" | "approved" | "rejected" = profile.verification_status;
 
   // Fetch product metrics
-  const [{ data: products, error: productsError }, { rows: orderRows, error: ordersError }] = await Promise.all([
+  const [
+    { data: products, error: productsError },
+    { rows: orderRows, error: ordersError },
+    unreadNotifications,
+  ] = await Promise.all([
     supabase
       .from("products")
       .select("status, stock_quantity")
       .eq("vendor_id", data.user.id),
     getVendorOrders(supabase),
+    profile.seller_type === "individual"
+      ? getUnreadNotificationCount(supabase, data.user.id)
+      : Promise.resolve(0),
   ]);
   if (productsError) throw productsError;
   if (ordersError) console.error("Unable to load recent vendor orders.", ordersError);
@@ -72,7 +80,15 @@ export default async function BusinessVendorDashboardPage() {
           : total
       ), 0),
     };
-    return <IndividualVendorDashboard storeName={profile.store_name?.trim() || "Your Store"} verificationStatus={verificationStatus} metrics={individualMetrics} recentOrders={recentOrders} />;
+    return (
+      <IndividualVendorDashboard
+        storeName={profile.store_name?.trim() || "Your Store"}
+        verificationStatus={verificationStatus}
+        unreadNotifications={unreadNotifications}
+        metrics={individualMetrics}
+        recentOrders={recentOrders}
+      />
+    );
   }
   throw new Error("Vendor profile is missing a valid store or business name.");
 }
