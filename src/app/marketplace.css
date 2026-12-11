@@ -2896,6 +2896,7 @@
     border-bottom: 1px solid #e6e6e6;
     box-shadow: 0 12px 24px rgb(0 0 0 / 8%);
     display: block;
+    height: 0;
     left: 0;
     max-height: 0;
     overflow-y: auto;
@@ -2903,10 +2904,12 @@
     padding: 0 26px;
     pointer-events: none;
     position: absolute;
+    overscroll-behavior: contain;
     right: 0;
     top: 100%;
     transform: translateY(-10px);
     transition:
+      height 260ms ease,
       max-height 260ms ease,
       opacity 180ms ease,
       padding 260ms ease,
@@ -2917,12 +2920,16 @@
   }
 
   .mobile-market-menu.is-open {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 57px);
     max-height: calc(100dvh - 57px);
     opacity: 1;
     padding: 12px 26px max(24px, env(safe-area-inset-bottom));
     pointer-events: auto;
     transform: translateY(0);
     transition:
+      height 260ms ease,
       max-height 260ms ease,
       opacity 180ms ease,
       padding 260ms ease,
@@ -2939,13 +2946,18 @@
 
   .mobile-market-menu-links a {
     align-items: center;
-    color: #687f74;
+    color: #8E60FF;
     display: flex;
-    font-size: 20px;
-    font-weight: 550;
+    font-size: 16px;
+    font-weight: 600;
+    gap: 14px;
     justify-content: flex-start;
-    min-height: 72px;
+    min-height: 54px;
     text-decoration: none;
+  }
+
+  .mobile-market-menu-links a > svg {
+    flex: 0 0 20px;
   }
 
   .mobile-market-menu-links a:hover {
@@ -2956,7 +2968,7 @@
     border-top: 1px solid #d5e0dc;
     display: flex;
     flex-direction: column;
-    margin-top: 18px;
+    margin-top: auto;
     padding-top: 14px;
   }
 
@@ -2983,11 +2995,11 @@
 
   .mobile-market-menu-actions .mobile-market-get-started {
     background: #8e60ff;
-    border-radius: 18px;
+    border-radius: 14px;
     color: #fff;
     font-size: 19px;
     font-weight: 700;
-    min-height: 60px;
+    min-height: 42px;
   }
 
   .mobile-market-menu-actions .mobile-market-get-started:hover {

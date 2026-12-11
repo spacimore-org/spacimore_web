@@ -31,6 +31,7 @@ import {
   ShieldCheck,
   ShoppingCart,
   Store,
+  Utensils,
   UserRound,
   UsersRound,
   X,
@@ -562,11 +563,12 @@ function MobileMarketplaceMenu({
       className={`mobile-market-menu${isOpen ? " is-open" : ""}`}
     >
       <nav aria-label="Mobile main navigation" className="mobile-market-menu-links">
-        <Link href="/" onClick={onClose}>Marketplace</Link>
-        <Link href="/services" onClick={onClose}>Services</Link>
-        <Link href="/food" onClick={onClose}>Food</Link>
-        <Link href="/storage" onClick={onClose}>Storage</Link>
-        <a href="#earn-with-us" onClick={onClose}>Earnings</a>
+        <Link href="/mp" onClick={onClose}><Store aria-hidden="true" size={20} /><span>MarketPlace</span></Link>
+        <Link href="/services" onClick={onClose}><HardHat aria-hidden="true" size={20} /><span>Services</span></Link>
+        <Link href="/food" onClick={onClose}><Utensils aria-hidden="true" size={20} /><span>Order Food</span></Link>
+        <Link href="/storage" onClick={onClose}><Warehouse aria-hidden="true" size={20} /><span>Find Storage</span></Link>
+        <a href="#earn-with-us" onClick={onClose}><UsersRound aria-hidden="true" size={20} /><span>Agents</span></a>
+        <a href="#earn-with-us" onClick={onClose}><Gift aria-hidden="true" size={20} /><span>Earn Rewards</span></a>
       </nav>
       <div className="mobile-market-menu-actions">
         {signedInUser ? (
