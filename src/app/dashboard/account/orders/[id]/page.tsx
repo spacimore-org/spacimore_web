@@ -281,6 +281,8 @@ async function CustomerOrderDetailContent({ params, searchParams }: CustomerOrde
   const returnAvailable = ["paid", "partially_refunded"].includes(order.payment_status)
     && order.status === "delivered"
     && lastDeliveredAt !== null
+    // `connection()` above makes this an intentional request-time eligibility check.
+    // eslint-disable-next-line react-hooks/purity
     && Date.now() <= lastDeliveredAt + 7 * 24 * 60 * 60 * 1000;
   const returnQuantities = new Map<string, number>();
   for (const request of requests) {
