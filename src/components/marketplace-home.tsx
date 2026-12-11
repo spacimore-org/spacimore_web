@@ -7,13 +7,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { signOutAction } from "@/app/actions";
 import { addToCart, cartCount as getCartCount } from "@/lib/cart";
 import {
+  ArrowRight,
   BadgeCheck,
+  Bike,
   BriefcaseBusiness,
   ChartNoAxesColumnIncreasing,
+  ChevronDown,
   ChevronRight,
+  Clock3,
   Coins,
   Gift,
   HardHat,
+  Headphones,
   Heart,
   Link2,
   Camera,
@@ -23,13 +28,16 @@ import {
   Menu,
   MapPin,
   Search,
+  ShieldCheck,
   ShoppingCart,
-  Star,
   Store,
   UserRound,
   UsersRound,
   X,
+  Zap,
   Warehouse,
+  PackageCheck,
+  ReceiptText,
 } from "lucide-react";
 import {
   marketplaceProducts,
@@ -63,6 +71,89 @@ const serviceListings = [
   "Carpentry and fittings",
   "Appliance repairs",
   "Deep home cleaning",
+];
+
+const riderBenefits = [
+  {
+    title: "Local Deliveries",
+    description: "Help bring orders from nearby stores to customers in your city.",
+    icon: Bike,
+  },
+  {
+    title: "Clear Pickup Details",
+    description: "Get the information you need before taking on a delivery.",
+    icon: Zap,
+  },
+  {
+    title: "Choose Your Availability",
+    description: "Tell us when you are available and where you can ride.",
+    icon: Clock3,
+  },
+  {
+    title: "People-First Support",
+    description: "Talk with our team about delivery opportunities and requirements.",
+    icon: ShieldCheck,
+  },
+];
+
+const trustFeatures = [
+  {
+    title: "Clear Checkout Totals",
+    description: "Review item prices and applicable delivery fees before you pay.",
+    icon: ReceiptText,
+  },
+  {
+    title: "Verified Payments",
+    description: "Payments are checked before an order is marked as paid.",
+    icon: ShieldCheck,
+  },
+  {
+    title: "Order Updates",
+    description: "See order and shipment updates in your account as they arrive.",
+    icon: Clock3,
+  },
+  {
+    title: "Order Details in One Place",
+    description: "Keep your items, order status and delivery information together.",
+    icon: PackageCheck,
+  },
+  {
+    title: "Support for Your Order",
+    description: "Contact our team if you have a question about a purchase.",
+    icon: UsersRound,
+  },
+  {
+    title: "Help When You Need It",
+    description: "Reach our support team by email for account or order assistance.",
+    icon: Headphones,
+  },
+];
+
+const homeFaqs = [
+  {
+    question: "How does SpaciMore work?",
+    answer: "Browse products, services and storage listings. For eligible products, checkout shows your order total before you pay, and you can follow order updates from your account.",
+  },
+  {
+    question: "What areas do you deliver to?",
+    answer: "Delivery availability depends on the seller, your order and destination. Enter your delivery details at checkout to see the available options before paying.",
+  },
+  {
+    question: "How do I pay for my order?",
+    answer: "Pay for eligible orders through the secure Paystack checkout. SpaciMore verifies payment before an order is marked as paid. Never share your password or one-time verification code.",
+  },
+  {
+    question: "What if an item is unavailable?",
+    answer: "Availability can change. If a seller cannot fulfill an item in an order you have already placed, contact support with your order number for help.",
+  },
+  {
+    question: "How are delivery fees calculated?",
+    answer: "Any delivery fee for your order is shown in the checkout total before payment. The fee can vary depending on the order and delivery destination.",
+  },
+  {
+    question: "How can I ask about delivery or earning opportunities?",
+    answer: "Our team can share information about opportunities currently available. Contact support with your city and the kind of opportunity you are interested in.",
+  },
 ];
 
 const searchableProducts = [nearbyProducts[0], ...marketplaceProducts];
@@ -790,6 +881,28 @@ export function MarketplaceHome({
 
         <DiscoveryVerticals />
 
+        <section className="rider-invitation" aria-labelledby="rider-invitation-title">
+          <div className="rider-benefits">
+            {riderBenefits.map(({ title, description, icon: Icon }) => (
+              <article className="rider-benefit" key={title}>
+                <Icon aria-hidden="true" size={33} strokeWidth={2.2} />
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </article>
+            ))}
+          </div>
+          <div className="rider-invitation-copy">
+            <span className="rider-invitation-label">DELIVERY PARTNER OPPORTUNITIES</span>
+            <h2 id="rider-invitation-title">Deliver With <span>SpaciMore</span></h2>
+            <p>Own a bike, keke or car? Contact our team to learn about delivery opportunities and rider requirements in your city.</p>
+            <Link href="mailto:support@spacimore.com?subject=Delivery%20partner%20interest">
+              <Bike aria-hidden="true" size={20} />
+              Ask About Rider Roles
+              <ChevronRight aria-hidden="true" size={18} />
+            </Link>
+          </div>
+        </section>
+
         <section className="nearby-storage" id="storage" aria-labelledby="storage-title">
           <div className="nearby-storage-copy">
             <span className="storage-label"><Warehouse aria-hidden="true" size={14} /> NEIGHBORHOOD STORAGE</span>
@@ -815,25 +928,19 @@ export function MarketplaceHome({
           </div>
         </section>
 
-        <section className="nearby-services" id="services" aria-labelledby="services-title">
-          <div className="nearby-services-heading">
-            <div>
-              <span>SKILLED HANDS, CLOSE BY</span>
-              <h2 id="services-title">BOOK TRUSTED PRO</h2>
-            </div>
-            <Link href="/signup">Browse services <ChevronRight aria-hidden="true" size={14} /></Link>
+        <section className="trust-section" aria-labelledby="trust-title">
+          <div className="trust-heading">
+            <span>WHY SPACIMORE</span>
+            <h2 id="trust-title">Built on <strong>Trust &amp; Transparency</strong></h2>
+            <p>More clarity at every step, from discovering a product to receiving your order.</p>
           </div>
-          <div className="service-listings">
-            {serviceListings.map((service) => (
-              <Link className="service-listing" href="/signup" key={service}>
-                <span className="service-listing-icon"><BriefcaseBusiness aria-hidden="true" size={26} /></span>
-                <span className="service-listing-copy">
-                  <small>REPAIRS</small>
-                  <strong>{service}</strong>
-                  <span><Star aria-hidden="true" fill="currentColor" size={13} /> 4.6 <span>from ₦10,000</span></span>
-                </span>
-                <ChevronRight aria-hidden="true" className="service-listing-arrow" size={16} />
-              </Link>
+          <div className="trust-feature-grid">
+            {trustFeatures.map(({ title, description, icon: Icon }) => (
+              <article className="trust-feature" key={title}>
+                <span className="trust-feature-icon"><Icon aria-hidden="true" size={23} /></span>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </article>
             ))}
           </div>
         </section>
@@ -850,6 +957,28 @@ export function MarketplaceHome({
             <div className="weekly-earnings"><span>THIS WEEK</span><strong>₦48,500</strong></div>
             <div className="reward-rings"><Gift aria-hidden="true" size={35} /></div>
             <div className="reward-points"><span>REWARD POINTS</span><strong>2,840 pts</strong></div>
+          </div>
+        </section>
+
+        <section className="home-faq" aria-labelledby="home-faq-title">
+          <div className="home-faq-heading">
+            <span>FAQS</span>
+            <h2 id="home-faq-title">Got Questions?</h2>
+            <p>
+              Find answers to common questions about SpaciMore.{" "}
+              <Link href="/support#support-faq-title">View all FAQs <ArrowRight aria-hidden="true" size={16} /></Link>
+            </p>
+          </div>
+          <div className="home-faq-list">
+            {homeFaqs.map(({ question, answer }) => (
+              <details className="home-faq-item" key={question}>
+                <summary>
+                  {question}
+                  <ChevronDown aria-hidden="true" size={19} />
+                </summary>
+                <p>{answer}</p>
+              </details>
+            ))}
           </div>
         </section>
       </main>

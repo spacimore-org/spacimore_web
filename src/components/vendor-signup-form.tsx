@@ -64,7 +64,7 @@ export function VendorSignupForm({
         </div>
 
         <div className="vendor-signup-requirements">
-          <h2>What You'll Need</h2>
+          <h2>What You&apos;ll Need</h2>
           <ul>
             <li>
               <Check size={18} />
