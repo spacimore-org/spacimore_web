@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { dispatchCustomerNotifications } from "@/lib/customer-notifications";
 import { isValidPaystackSignature, verifyPaystackTransaction } from "@/lib/payments/paystack";
 
 const referencePattern = /^spm_[a-f0-9]{32}$/i;
@@ -53,6 +54,11 @@ export async function POST(request: Request) {
     if (error) {
       console.error("Unable to record verified Paystack webhook payment.", error);
       return NextResponse.json({ error: "Payment confirmation could not be recorded." }, { status: 500 });
+    }
+    try {
+      await dispatchCustomerNotifications();
+    } catch (notificationError) {
+      console.error("Payment was recorded, but customer email dispatch failed.", notificationError);
     }
   } catch (error) {
     console.error("Unable to process Paystack webhook.", error);

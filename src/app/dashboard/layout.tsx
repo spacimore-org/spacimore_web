@@ -1,10 +1,10 @@
 "use client";
 
-import { ReactNode } from "react";
+import { Suspense, useState } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, LogOut } from "lucide-react";
-import { useState } from "react";
 import { signOutAction } from "@/app/actions";
 import { BrandLink } from "@/components/brand-link";
 import "./dashboard.css";
@@ -14,6 +14,14 @@ interface DashboardLayoutProps {
 }
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
+  return (
+    <Suspense fallback={<main className="dashboard-main"><p role="status">Loading dashboard…</p></main>}>
+      <DashboardLayoutContent>{children}</DashboardLayoutContent>
+    </Suspense>
+  );
+}
+
+function DashboardLayoutContent({ children }: DashboardLayoutProps) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 

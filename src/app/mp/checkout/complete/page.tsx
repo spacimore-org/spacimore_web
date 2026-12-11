@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { dispatchCustomerNotifications } from "@/lib/customer-notifications";
 import { PaystackApiError, verifyPaystackTransaction } from "@/lib/payments/paystack";
 import { CheckoutResultActions } from "./result-actions";
 import "../../../marketplace.css";
@@ -101,6 +102,11 @@ async function CheckoutCompleteContent({ searchParams }: CheckoutCompletePagePro
             result = "unavailable";
           } else {
             result = confirmationData.stock_conflict ? "stock-conflict" : "paid";
+            try {
+              await dispatchCustomerNotifications();
+            } catch (notificationError) {
+              console.error("Payment was confirmed, but customer email dispatch failed.", notificationError);
+            }
           }
         }
       } else if (transaction.status === "failed" || transaction.status === "abandoned") {
