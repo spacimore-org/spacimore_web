@@ -29,8 +29,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { signOutAction } from "@/app/actions";
+import { MerchantStudio } from "@/components/merchant-studio";
 import type { VendorOrderSummary } from "@/lib/vendor-orders";
 import "./business-vendor-dashboard.css";
+
+type IndividualVendorPage = "dashboard" | "merchant-studio" | "wallet";
 
 type DashboardNavItem = {
   label: string;
@@ -65,7 +68,7 @@ const navigation: DashboardNavSection[] = [
     Icon: Package,
     items: [
       { label: "Manage products", href: "/vendor/products/manage", active: true },
-      { label: "Add a product", href: "/vendor/products#add-product" },
+      { label: "Add a product", href: "/vendor/products/addproduct" },
       { label: "Product catalogue", href: "/vendor/products/manage" },
       { label: "Product information" },
       { label: "Product variations" },
@@ -134,6 +137,7 @@ const navigation: DashboardNavSection[] = [
     label: "Finance & Payments",
     Icon: Wallet,
     items: [
+      { label: "Wallet", href: "/vendor/wallet" },
       { label: "Account statement" },
       { label: "Sales earnings" },
       { label: "Commission deductions" },
@@ -142,6 +146,13 @@ const navigation: DashboardNavSection[] = [
       { label: "Payment details" },
       { label: "Bank account information" },
       { label: "Settlement information" },
+    ],
+  },
+  {
+    label: "Merchant Studio",
+    Icon: Store,
+    items: [
+      { label: "Plans & subscriptions", href: "/vendor/merchant-studio" },
     ],
   },
   {
@@ -208,6 +219,7 @@ const navigation: DashboardNavSection[] = [
 type IndividualVendorDashboardProps = {
   storeName: string;
   verificationStatus: "pending" | "approved" | "rejected";
+  activePage?: IndividualVendorPage;
   unreadNotifications: number | null;
   metrics?: {
     totalProducts: number;
@@ -246,6 +258,7 @@ export function IndividualVendorDashboard({
   unreadNotifications,
   metrics,
   recentOrders,
+  activePage = "dashboard",
 }: IndividualVendorDashboardProps) {
   const initials = getInitials(storeName) || "S";
 
@@ -273,8 +286,12 @@ export function IndividualVendorDashboard({
         <nav aria-label="Seller workspace" className="vendor-individual-nav">
           <span className="vendor-individual-nav-label">SELLER WORKSPACE</span>
           {navigation.map(({ label, Icon, items }, index) => {
+            const isCurrentSection = items.some(({ href }) => (
+              (href === "/vendor/merchant-studio" && activePage === "merchant-studio")
+              || (href === "/vendor/wallet" && activePage === "wallet")
+            ));
             return (
-              <details className={`vendor-individual-nav-section${index === 0 ? " is-current" : ""}`} key={label} open={index === 0}>
+              <details className={`vendor-individual-nav-section${isCurrentSection || (index === 0 && activePage === "dashboard") ? " is-current" : ""}`} key={label} open={isCurrentSection || (index === 0 && activePage === "dashboard")}>
                 <summary>
                   <Icon aria-hidden="true" size={18} />
                   <span>{label}</span>
@@ -292,10 +309,13 @@ export function IndividualVendorDashboard({
                     if (!href) {
                       return <span aria-disabled="true" className="vendor-individual-nav-disabled" key={itemLabel}>{itemLabel}<small>Coming soon</small></span>;
                     }
+                    const isActive = (active && activePage === "dashboard")
+                      || (href === "/vendor/merchant-studio" && activePage === "merchant-studio")
+                      || (href === "/vendor/wallet" && activePage === "wallet");
                     return (
                       <Link
-                        aria-current={active ? "page" : undefined}
-                        className={`vendor-individual-nav-link${active ? " is-active" : ""}`}
+                        aria-current={isActive ? "page" : undefined}
+                        className={`vendor-individual-nav-link${isActive ? " is-active" : ""}`}
                         href={href}
                         key={itemLabel}
                       >
@@ -321,7 +341,7 @@ export function IndividualVendorDashboard({
           </label>
           <div className="vendor-individual-header-title">
             <span>SELLER WORKSPACE</span>
-            <strong>Dashboard overview</strong>
+            <strong>{activePage === "merchant-studio" ? "Merchant Studio" : activePage === "wallet" ? "Wallet" : "Dashboard overview"}</strong>
           </div>
           <Link className="vendor-individual-market-link" href="/">
             Visit marketplace <ArrowRight aria-hidden="true" size={16} />
@@ -345,18 +365,48 @@ export function IndividualVendorDashboard({
         </header>
 
         <div className="vendor-dashboard-content vendor-individual-content" id="vendor-overview">
-          <section aria-label="Dashboard welcome" className="vendor-individual-welcome">
-            <div>
-              <span className="vendor-individual-eyebrow">YOUR SPACIMORE STORE</span>
-              <h1>Welcome back, {storeName}</h1>
-              <p>Keep track of your products, orders, and store activity from one place.</p>
-            </div>
-            {verificationStatus === "approved" ? (
-              <Link className="vendor-individual-primary-button" href="/vendor/products#add-product">
-                <Package aria-hidden="true" size={18} /> Add a product
-              </Link>
-            ) : null}
-          </section>
+          {activePage === "merchant-studio" ? (
+            <>
+              <section aria-label="Merchant Studio overview" className="vendor-individual-welcome">
+                <div>
+                  <span className="vendor-individual-eyebrow">YOUR SPACIMORE STORE</span>
+                  <h1>Merchant Studio</h1>
+                  <p>Choose the fulfillment plan that works best for {storeName}.</p>
+                </div>
+              </section>
+              <MerchantStudio />
+            </>
+          ) : activePage === "wallet" ? (
+            <>
+              <section aria-label="Wallet overview" className="vendor-individual-welcome">
+                <div>
+                  <span className="vendor-individual-eyebrow">FINANCE &amp; PAYMENTS</span>
+                  <h1>Wallet</h1>
+                  <p>View your seller wallet and payment activity.</p>
+                </div>
+              </section>
+              <section aria-label="Seller wallet" className="vendor-individual-panel vendor-individual-wallet">
+                <span className="vendor-individual-summary-icon"><Wallet aria-hidden="true" size={22} /></span>
+                <div>
+                  <h2>Seller wallet coming soon</h2>
+                  <p>Your seller balance and transaction history will appear here when wallet services are available.</p>
+                </div>
+              </section>
+            </>
+          ) : (
+            <>
+              <section aria-label="Dashboard welcome" className="vendor-individual-welcome">
+                <div>
+                  <span className="vendor-individual-eyebrow">YOUR SPACIMORE STORE</span>
+                  <h1>Welcome back, {storeName}</h1>
+                  <p>Keep track of your products, orders, and store activity from one place.</p>
+                </div>
+                {verificationStatus === "approved" ? (
+                  <Link className="vendor-individual-primary-button" href="/vendor/merchant-studio">
+                    <Store aria-hidden="true" size={18} /> Merchant Studio
+                  </Link>
+                ) : null}
+              </section>
 
           <section
             aria-labelledby="vendor-notification-title"
@@ -481,6 +531,8 @@ export function IndividualVendorDashboard({
             <div><strong>Need a hand?</strong><p>Visit the help centre for answers about selling on SpaciMore.</p></div>
             <Link href="/support">Visit help centre <ArrowRight aria-hidden="true" size={15} /></Link>
           </section>
+            </>
+          )}
         </div>
       </div>
     </main>

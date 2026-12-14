@@ -15,12 +15,10 @@ import {
   ChevronDown,
   ChevronRight,
   Clock3,
-  Coins,
   Gift,
   HardHat,
   Headphones,
   Heart,
-  Link2,
   Camera,
   MessageCircle,
   Play,
@@ -44,6 +42,7 @@ import {
   marketplaceProducts,
   type MarketplaceProduct,
 } from "@/lib/marketplace-products";
+import { heroSlides } from "@/lib/marketplace-hero-slides";
 import { storageSpaces } from "@/lib/storage-spaces";
 import { DiscoveryVerticals } from "@/components/discovery-verticals";
 
@@ -211,81 +210,6 @@ const featuredPromotions = [
     imagePosition: "center",
   },
 ] as const;
-
-const heroSlides = [
-  {
-    kicker: "One Marketplace, Every Opportunity",
-    title: <>Buy, sell and grow<br /><span>together.</span></>,
-    description: "Discover trusted products and services, store goods nearby, and earn from every connection you make",
-    primary: "Shop Now",
-    secondary: "Be a Vendor",
-    primaryHref: "/mp",
-    secondaryHref: "/signup?role=seller",
-    image: "/shopping 1.svg",
-    alt: "People shopping in a busy store",
-    KickerIcon: Store,
-  },
-  {
-    kicker: "Local Skills, Trusted Professionals",
-    title: <>Book a service<br /><span>near you.</span></>,
-    description: "Find reliable artisans for repairs, installations and everyday jobs, or offer the skills you already have",
-    primary: "Book a Service",
-    secondary: "Be an Artisan",
-    primaryHref: "/services",
-    secondaryHref: "/services",
-    image: "/construction 1.svg",
-    alt: "An artisan working on a service",
-    KickerIcon: HardHat,
-  },
-  {
-    kicker: "Space When and Where You Need It",
-    title: <>Rent storage<br /><span>or earn from space.</span></>,
-    description: "Find secure nearby storage for your goods, or list available space and turn unused rooms into income",
-    primary: "Find Storage",
-    secondary: "List Your Space",
-    primaryHref: "/storage",
-    secondaryHref: "/signup",
-    image: "/storage.png",
-    alt: "Secure storage space",
-    KickerIcon: Warehouse,
-  },
-  {
-    kicker: "Connect People, Properties and Opportunity",
-    title: <>Become a trusted<br /><span>agent.</span></>,
-    description: "Help people find landlords, properties and vehicle dealers while earning on every successful connection",
-    primary: null,
-    secondary: "Become an Agent",
-    primaryHref: "/signup",
-    secondaryHref: "/signup",
-    image: "/agent 1.svg",
-    alt: "Agent connecting people to property opportunities",
-    KickerIcon: UsersRound,
-  },
-  {
-    kicker: "Share More, Earn Everywhere",
-    title: <>Grow with<br /><span>affiliate marketing.</span></>,
-    description: "Recommend products and services you trust, share your unique links and earn rewards from every conversion",
-    primary: "Start Sharing",
-    secondary: "Become an Affiliate",
-    primaryHref: "#earn-with-us",
-    secondaryHref: "/signup",
-    image: "/Affiliate 1.svg",
-    alt: "Affiliate marketer earning rewards",
-    KickerIcon: Link2,
-  },
-  {
-    kicker: "Every Order Counts",
-    title: <>Earn rewards<br /><span>and vouchers.</span></>,
-    description: "Shop, refer and complete everyday activities to unlock vouchers, rewards and more value from SpaciMore",
-    primary: "Explore Rewards",
-    secondary: "Get Started",
-    primaryHref: "#popular",
-    secondaryHref: "/signup",
-    image: "/spacikoin 1.svg",
-    alt: "Rewards, vouchers and coins",
-    KickerIcon: Coins,
-  },
-];
 
 function matchesSearchTerms(value: string, searchTerm: string) {
   const normalizedValue = value.toLowerCase();
@@ -589,6 +513,68 @@ function MobileMarketplaceMenu({
   );
 }
 
+function MarketplaceAccountMenu({
+  signedInUser,
+}: {
+  signedInUser: { displayName: string; dashboardHref?: string };
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const dashboardHref = signedInUser.dashboardHref ?? "/dashboard/account/overview";
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
+        setIsOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        menuRef.current?.querySelector<HTMLButtonElement>(".market-user-button")?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
+  return (
+    <div className="market-account-menu" ref={menuRef}>
+      <button
+        aria-controls="market-account-dropdown"
+        aria-expanded={isOpen}
+        className="market-join-button market-user-button"
+        onClick={() => setIsOpen((open) => !open)}
+        type="button"
+      >
+        <UserRound aria-hidden="true" size={18} />
+        <span>Hi, {signedInUser.displayName}</span>
+        <ChevronDown aria-hidden="true" className="market-account-chevron" size={16} />
+      </button>
+      <div
+        className="market-account-dropdown"
+        hidden={!isOpen}
+        id="market-account-dropdown"
+      >
+        <Link href={dashboardHref} onClick={() => setIsOpen(false)}>
+          My Dashboard
+        </Link>
+        <form action={signOutAction}>
+          <button type="submit">Sign out</button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 export function MarketplaceHome({
   signedInUser,
   liveProducts,
@@ -718,18 +704,7 @@ export function MarketplaceHome({
               </Link>
             )}
             {signedInUser ? (
-              <>
-                <Link className="market-join-button market-dashboard-button" href={signedInUser.dashboardHref ?? "/dashboard/account/overview"}>
-                  My Dashboard
-                </Link>
-                <Link className="market-join-button market-user-button" href={signedInUser.dashboardHref ?? "/dashboard"}>
-                  <UserRound aria-hidden="true" size={18} />
-                  <span>Hi, {signedInUser.displayName}</span>
-                </Link>
-                <form action={signOutAction} className="market-signout-form">
-                  <button className="market-signout-button" type="submit">Sign out</button>
-                </form>
-              </>
+              <MarketplaceAccountMenu signedInUser={signedInUser} />
             ) : (
               <>
                 <Link className="market-login-link" href="/login">Log In</Link>

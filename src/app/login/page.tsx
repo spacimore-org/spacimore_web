@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { SignInForm } from "@/components/auth-forms";
 import { BrandLink } from "@/components/brand-link";
+import { LoginServiceSlider } from "@/components/login-service-slider";
 import "./login.css";
 
 type LoginPageProps = {
@@ -16,6 +17,38 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <main className="login-page sign-in-page">
+      <aside className="login-story" aria-label="SpaciMore services and mobile apps">
+        <LoginServiceSlider />
+        <div className="login-story-downloads">
+          <p>Get the SpaciMore app</p>
+          <div className="login-download-badges">
+            <span className="login-download-badge">
+              <Image
+                alt="Get it on Google Play"
+                height={447}
+                src="/google-play-badge.png"
+                width={447}
+              />
+            </span>
+            <span className="login-download-badge">
+              <Image
+                alt="Download on the App Store"
+                height={400}
+                src="/app-store-badge.png"
+                width={400}
+              />
+            </span>
+          </div>
+          <Image
+            alt="Scan the QR code to access SpaciMore"
+            className="login-download-qr"
+            height={2048}
+            src="/spacimore-app-qr.png"
+            width={2048}
+          />
+        </div>
+      </aside>
+
       <section className="login-panel" aria-labelledby="login-title">
         <BrandLink className="login-brand" />
         <header className="signin-header">
@@ -25,34 +58,21 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         </header>
 
         <div className="login-content">
-          <Image
-            alt="MarketPlace: Shop, Sell, Grow"
-            className="signin-marketplace-logo"
-            height={363}
-            priority
-            src="/mpicon.png"
-            width={480}
-          />
+          <picture className="signin-marketplace-picture">
+            <source media="(min-width: 761px)" srcSet="/header%201.png" />
+            <Image
+              alt="MarketPlace: Shop, Sell, Grow"
+              className="signin-marketplace-logo"
+              height={363}
+              loading="eager"
+              src="/mpicon.png"
+              width={480}
+            />
+          </picture>
           <h1 id="login-title"><span>Welcome</span> Back</h1>
           <SignInForm callbackError={error === "callback"} />
         </div>
-
       </section>
-
-      <aside className="login-story" aria-label="preferred marketplace">
-        <span className="story-eyebrow">Your Preferred Marketplace</span>
-        <div className="story-copy">
-          <h2>Buy, sell and grow<br />together.</h2>
-          
-        </div>
-        <div className="story-art" aria-hidden="true">
-          <span className="story-orbit story-orbit-one" />
-          <span className="story-orbit story-orbit-two" />
-          {/* <span className="story-leaf" /> */}
-        </div>
-        {/* <span className="story-footer">TAKE IT AT YOUR PACE</span> */}
-        {/* <span className="story-index">01 — 01</span> */}
-      </aside>
     </main>
   );
 }

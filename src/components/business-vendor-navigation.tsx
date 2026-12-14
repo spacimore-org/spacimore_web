@@ -56,7 +56,7 @@ const navigation: NavigationSection[] = [
     Icon: Package,
     items: [
       { label: "Manage products", href: "/vendor/products/manage", primary: true },
-      { label: "Add products", href: "/vendor/products#add-product" },
+      { label: "Add products", href: "/vendor/products/addproduct" },
       { label: "Bulk product upload" },
       { label: "Bulk product editing" },
       { label: "Product catalogue", href: "/vendor/products/manage" },
@@ -128,6 +128,7 @@ const navigation: NavigationSection[] = [
     label: "Finance & Accounting",
     Icon: Wallet,
     items: [
+      { label: "Wallet", href: "/vendor/wallet", primary: true },
       { label: "Account statements" },
       { label: "Sales transactions" },
       { label: "Commission statements" },
@@ -136,6 +137,13 @@ const navigation: NavigationSection[] = [
       { label: "Bank account management" },
       { label: "Financial reports" },
       { label: "Download statements" },
+    ],
+  },
+  {
+    label: "Merchant Studio",
+    Icon: Store,
+    items: [
+      { label: "Plans & subscriptions", href: "/vendor/merchant-studio", primary: true },
     ],
   },
   {
@@ -314,6 +322,8 @@ export function BusinessVendorNavigation({ businessName }: { businessName: strin
 
 export function BusinessVendorPageTitle() {
   const pathname = usePathname();
+  if (pathname === "/vendor/merchant-studio") return <>Merchant Studio</>;
+  if (pathname === "/vendor/wallet") return <>Business wallet</>;
   if (pathname.startsWith("/vendor/products")) return <>Product catalogue</>;
   if (pathname.startsWith("/vendor/orders")) return <>Order management</>;
   if (pathname.startsWith("/vendor/profile")) return <>Business store management</>;

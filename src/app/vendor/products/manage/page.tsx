@@ -1,9 +1,10 @@
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
-import { ArrowLeft, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { VendorProductBackButton } from "@/components/vendor-product-back-button";
 import { LiveProductImageForm, ProductRowActions, ProductStockForm } from "@/components/vendor-product-forms";
 import { createClient } from "@/lib/supabase/server";
 import "../vendor-products.css";
@@ -41,7 +42,7 @@ export default async function ManageVendorProductsPage({
     .maybeSingle();
   if (profileError) throw profileError;
 
-  const backHref = data.user.user_metadata.seller_type === "business" ? "/vendor/dashboard" : "/";
+  const backHref = "/vendor/dashboard";
   if (profile?.verification_status !== "approved") {
     return (
       <main className="vendor-products vendor-manage-products">
@@ -69,9 +70,7 @@ export default async function ManageVendorProductsPage({
   return (
     <main className="vendor-products vendor-add-product vendor-manage-products">
       <header className="vendor-add-header">
-        <Link aria-label="Back to dashboard" className="vendor-add-back" href={backHref}>
-          <ArrowLeft aria-hidden="true" size={22} />
-        </Link>
+        <VendorProductBackButton fallbackHref={backHref} />
         <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-add-logo" height={110} priority src="/header.png" width={344} />
         <span aria-hidden="true" />
       </header>
@@ -81,7 +80,7 @@ export default async function ManageVendorProductsPage({
             <h1>Manage Products</h1>
             <p className="vendor-add-subtitle">Review your catalogue, update stock, and edit product details.</p>
           </div>
-          <Link className="vendor-manage-add-button" href="/vendor/products#add-product">
+          <Link className="vendor-manage-add-button" href="/vendor/products/addproduct">
             <Plus aria-hidden="true" size={18} />
             Add product
           </Link>
@@ -135,7 +134,7 @@ export default async function ManageVendorProductsPage({
             <div className="vendor-manage-empty">
               <h2>{activeFilter === "all" ? "No products yet" : `No ${activeFilter} products`}</h2>
               <p>{activeFilter === "all" ? "Add your first product to start building your catalogue." : "Products matching this status will appear here."}</p>
-              {activeFilter === "all" ? <Link href="/vendor/products#add-product">Add your first product</Link> : null}
+              {activeFilter === "all" ? <Link href="/vendor/products/addproduct">Add your first product</Link> : null}
             </div>
           )}
         </section>

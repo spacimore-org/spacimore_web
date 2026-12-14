@@ -69,7 +69,7 @@
 }
 .vendor-add-product { background: radial-gradient(circle at 0 0, #ece4ff 0, rgba(236, 228, 255, 0) 38%), radial-gradient(circle at 100% 100%, #e6dcff 0, rgba(230, 220, 255, 0) 34%), #fff; max-width: none; min-height: 100svh; padding: 20px max(20px, calc((100% - 560px) / 2)) 64px; }
 .vendor-add-header { align-items: center; display: grid; grid-template-columns: 44px 1fr 44px; margin-bottom: 22px; }
-.vendor-add-product .vendor-add-back { align-items: center; background: #eee6ff; border-radius: 50%; color: #6a35f0; display: inline-flex; height: 44px; justify-content: center; width: 44px; }
+.vendor-add-product .vendor-add-back { align-items: center; appearance: none; background: #eee6ff; border: 0; border-radius: 50%; color: #6a35f0; cursor: pointer; display: inline-flex; height: 44px; justify-content: center; padding: 0; width: 44px; }
 .vendor-add-manage-link { align-items: center; background: #eee6ff; border-radius: 50%; color: #5b3fd0; display: inline-flex; height: 44px; justify-content: center; justify-self: end; text-decoration: none; width: 44px; }
 .vendor-add-manage-link:hover { background: #e4d8ff; }
 .vendor-add-logo { height: auto; justify-self: center; max-width: 100%; width: 220px; }

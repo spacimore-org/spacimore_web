@@ -833,6 +833,71 @@
   min-width: 0;
 }
 
+.business-workspace-feature-page {
+  display: grid;
+  gap: 20px;
+}
+
+.business-workspace-back {
+  align-items: center;
+  background: #f0edfa;
+  border: 0;
+  border-radius: 9px;
+  color: var(--business-accent-strong);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  gap: 7px;
+  justify-self: start;
+  padding: 10px 13px;
+}
+
+.business-workspace-back:hover {
+  background: #e8e2f8;
+}
+
+.business-workspace-back:focus-visible {
+  outline: 2px solid var(--business-accent);
+  outline-offset: 3px;
+}
+
+.business-vendor-wallet {
+  align-items: center;
+  background: #fff;
+  border: 1px solid var(--business-border);
+  border-radius: 12px;
+  display: flex;
+  gap: 16px;
+  padding: 24px;
+}
+
+.business-vendor-wallet-icon {
+  align-items: center;
+  background: #eeeaff;
+  border-radius: 12px;
+  color: var(--business-accent-strong);
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 48px;
+  justify-content: center;
+  width: 48px;
+}
+
+.business-vendor-wallet h2 {
+  color: var(--business-ink);
+  font-size: 16px;
+  margin: 0 0 6px;
+}
+
+.business-vendor-wallet p {
+  color: var(--business-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+}
+
 .business-dashboard-section-heading {
   align-items: center;
   display: flex;

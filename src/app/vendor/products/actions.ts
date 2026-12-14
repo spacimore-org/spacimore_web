@@ -111,7 +111,7 @@ export async function createProductAction(
     validatedImages.imageUploads,
   );
 
-  revalidatePath("/vendor/products");
+  revalidatePath("/vendor/products/addproduct");
   revalidatePath("/vendor/products/manage");
   if (imageResult.errors.length > 0) {
     return { error: `The product was saved, but ${imageResult.errors.length} image${imageResult.errors.length === 1 ? "" : "s"} could not be uploaded: ${imageResult.errors.join("; ")}` };
@@ -169,7 +169,7 @@ export async function addLiveProductImageAction(
     return { error: `The image could not be added: ${result.errors.join("; ")}` };
   }
 
-  revalidatePath("/vendor/products");
+  revalidatePath("/vendor/products/addproduct");
   revalidatePath("/vendor/products/manage");
   revalidatePath(`/mp/products/${productId}`);
   return { done: "Product image added.", nonce: (previousState.nonce ?? 0) + 1 };
@@ -259,7 +259,7 @@ export async function updateProductAction(
       .in("id", uniqueRemoveImageIds)
       .select("id");
     if (deleteRowsError || deletedImages?.length !== uniqueRemoveImageIds.length) {
-      revalidatePath("/vendor/products");
+      revalidatePath("/vendor/products/addproduct");
       revalidatePath("/vendor/products/manage");
       return { error: "Product details were saved, but selected images could not be removed." };
     }
@@ -267,7 +267,7 @@ export async function updateProductAction(
       .from("product-images")
       .remove(imagesToRemove.map(({ storage_path }) => storage_path));
     if (storageDeleteError) {
-      revalidatePath("/vendor/products");
+      revalidatePath("/vendor/products/addproduct");
       revalidatePath("/vendor/products/manage");
       revalidatePath(`/vendor/products/${productId}/edit`);
       return { error: `The image records were removed, but image cleanup failed: ${storageDeleteError.message}` };
@@ -281,7 +281,7 @@ export async function updateProductAction(
     existingImages?.length ?? 0,
     validatedImages.imageUploads,
   );
-  revalidatePath("/vendor/products");
+  revalidatePath("/vendor/products/addproduct");
   revalidatePath("/vendor/products/manage");
   revalidatePath(`/vendor/products/${productId}/edit`);
   if (imageResult.errors.length > 0) {
@@ -327,7 +327,7 @@ export async function productStatusAction(
     return { error: "Choose a valid action." };
   }
 
-  revalidatePath("/vendor/products");
+  revalidatePath("/vendor/products/addproduct");
   revalidatePath("/vendor/products/manage");
   revalidatePath(`/vendor/products/${productId}/edit`);
   return { done: intent === "submit" ? "Submitted for review." : "Deleted." };
@@ -361,7 +361,7 @@ export async function updateProductStockAction(
     return { error: "The stock could not be updated. Please try again." };
   }
 
-  revalidatePath("/vendor/products");
+  revalidatePath("/vendor/products/addproduct");
   revalidatePath("/vendor/products/manage");
   revalidatePath(`/vendor/products/${productId}/edit`);
   return { done: "Stock updated." };

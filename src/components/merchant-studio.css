@@ -1,0 +1,75 @@
+.merchant-studio-content {
+  display: grid;
+  gap: 18px;
+}
+
+.merchant-studio-header h2 {
+  color: #262238;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+  margin: 0 0 6px;
+}
+
+.merchant-studio-header p {
+  color: #777487;
+  font-size: 13px;
+  margin: 0;
+}
+
+.merchant-studio-plans {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.merchant-studio-plan {
+  background: transparent;
+  border: 0;
+  border-radius: 8.25%;
+  cursor: pointer;
+  display: block;
+  padding: 0;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+  width: 100%;
+}
+
+.merchant-studio-plan img {
+  border-radius: inherit;
+  display: block;
+  height: auto;
+  width: 100%;
+}
+
+.merchant-studio-plan:hover {
+  box-shadow: 0 10px 24px rgb(41 31 66 / 18%);
+  transform: translateY(-3px);
+}
+
+.merchant-studio-plan.is-selected {
+  box-shadow: 0 0 0 3px #8e60ff, 0 10px 24px rgb(41 31 66 / 18%);
+}
+
+.merchant-studio-plan:focus-visible {
+  outline: 3px solid #8e60ff;
+  outline-offset: 4px;
+}
+
+.merchant-studio-selection {
+  color: #514078;
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .merchant-studio-plans {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .merchant-studio-plans {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -34,7 +34,7 @@ const metricDefinitions = [
 ];
 
 const actions: { label: string; icon: typeof Package; href?: string }[] = [
-  { label: "Add Products", icon: Package, href: "/vendor/products#add-product" },
+  { label: "Add Products", icon: Package, href: "/vendor/products/addproduct" },
   { label: "Manage Orders", icon: ClipboardList, href: "/vendor/orders" },
   { label: "Manage Promotions", icon: Tag },
   { label: "View Analytics", icon: BarChart3 },
@@ -60,8 +60,8 @@ export function BusinessVendorDashboard({ businessName, verificationStatus, metr
           <h1>Welcome back, {businessName}</h1>
           <p>Keep track of your catalogue, orders, and store activity in one place.</p>
         </div>
-        <Link className="business-dashboard-primary-link" href="/vendor/products#add-product">
-          <Package aria-hidden="true" size={18} /> Add a product
+        <Link className="business-dashboard-primary-link" href="/vendor/merchant-studio">
+          <Store aria-hidden="true" size={18} /> Merchant Studio
         </Link>
       </section>
 

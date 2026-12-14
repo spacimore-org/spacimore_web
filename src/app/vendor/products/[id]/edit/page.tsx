@@ -36,7 +36,7 @@ export default async function EditVendorProductPage({
     .eq("user_id", auth.user.id)
     .maybeSingle();
   if (profileError) throw profileError;
-  if (profile?.verification_status !== "approved") redirect("/vendor/products");
+  if (profile?.verification_status !== "approved") redirect("/vendor/products/addproduct");
 
   const [{ data: product, error: productError }, { data: categories, error: categoriesError }] = await Promise.all([
     supabase

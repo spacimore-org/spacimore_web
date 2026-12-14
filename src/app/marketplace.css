@@ -402,6 +402,84 @@
   white-space: nowrap;
 }
 
+.market-account-menu {
+  position: relative;
+}
+
+.market-account-actions .market-user-button {
+  align-items: center;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 7px;
+}
+
+.market-account-chevron {
+  transition: transform 140ms ease;
+}
+
+.market-user-button[aria-expanded="true"] .market-account-chevron {
+  transform: rotate(180deg);
+}
+
+.market-account-dropdown {
+  background: #fff;
+  border: 1px solid #e8e3f0;
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(37, 18, 57, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 190px;
+  padding: 6px;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+}
+
+.market-account-dropdown[hidden] {
+  display: none;
+}
+
+.market-account-dropdown a,
+.market-account-dropdown button {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  color: #333;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 0 11px;
+  text-align: left;
+  text-decoration: none;
+  width: 100%;
+}
+
+.market-account-dropdown a:hover,
+.market-account-dropdown button:hover {
+  background: #f5f1ff;
+  color: #633c90;
+}
+
+.market-account-actions .market-user-button:focus-visible,
+.market-account-dropdown a:focus-visible,
+.market-account-dropdown button:focus-visible {
+  outline: 2px solid #8e60ff;
+  outline-offset: 2px;
+}
+
+.market-account-dropdown form {
+  margin: 0;
+}
+
 .market-signout-form {
   margin: 0;
 }
