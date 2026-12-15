@@ -13,6 +13,9 @@ export type PaystackTransaction = {
   status: "success" | "failed" | "abandoned" | string;
   amount: number;
   currency: string;
+  customer?: { customer_code?: string } | null;
+  subscription?: { subscription_code?: string } | null;
+  plan?: { plan_code?: string } | null;
 };
 
 export type PaystackBank = {
@@ -190,6 +193,51 @@ export async function initializePaystackTransaction(input: {
   return data.authorization_url;
 }
 
+export async function initializePaystackSubscription(input: {
+  email: string;
+  amountKobo: number;
+  reference: string;
+  planCode: string;
+  planKey: string;
+}) {
+  const siteUrl = getSiteUrl().replace(/\/+$/, "");
+  const data = await paystackRequest<{ authorization_url: string; reference: string }>(
+    "/transaction/initialize",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        email: input.email,
+        amount: input.amountKobo,
+        currency: "NGN",
+        reference: input.reference,
+        plan: input.planCode,
+        callback_url: `${siteUrl}/vendor/merchant-studio/checkout`,
+        metadata: {
+          type: "merchant_subscription",
+          plan_key: input.planKey,
+        },
+      }),
+    },
+  );
+
+  if (!data.authorization_url || data.reference !== input.reference) {
+    throw new PaystackApiError("Paystack returned an invalid subscription checkout session.", false);
+  }
+  let authorizationUrl: URL;
+  try {
+    authorizationUrl = new URL(data.authorization_url);
+  } catch {
+    throw new PaystackApiError("Paystack returned an invalid checkout URL.", false);
+  }
+  if (
+    authorizationUrl.protocol !== "https:" ||
+    (authorizationUrl.hostname !== "paystack.com" && !authorizationUrl.hostname.endsWith(".paystack.com"))
+  ) {
+    throw new PaystackApiError("Paystack returned an invalid checkout URL.", false);
+  }
+  return data.authorization_url;
+}
+
 export async function verifyPaystackTransaction(reference: string) {
   const transaction = await paystackRequest<PaystackTransaction>(
     `/transaction/verify/${encodeURIComponent(reference)}`,
@@ -205,6 +253,20 @@ export async function verifyPaystackTransaction(reference: string) {
     !/^[A-Z]{3}$/.test(transaction.currency)
   ) {
     throw new PaystackApiError("Paystack returned invalid transaction details.", false);
+  }
+  const providerDetails: Array<{ field: string; details: unknown; codeField: string }> = [
+    { field: "customer", details: transaction.customer, codeField: "customer_code" },
+    { field: "subscription", details: transaction.subscription, codeField: "subscription_code" },
+    { field: "plan", details: transaction.plan, codeField: "plan_code" },
+  ];
+  for (const { field, details, codeField } of providerDetails) {
+    if (
+      details !== undefined &&
+      details !== null &&
+      (!isRecord(details) || (details[codeField] !== undefined && typeof details[codeField] !== "string"))
+    ) {
+      throw new PaystackApiError(`Paystack returned invalid ${field} details.`, false);
+    }
   }
   return transaction;
 }

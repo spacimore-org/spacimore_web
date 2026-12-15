@@ -546,6 +546,16 @@
   display: none;
 }
 
+.marketplace-account-options .marketplace-rider-option {
+  color: inherit;
+  text-decoration: none;
+}
+
+.marketplace-account-options .marketplace-rider-option > svg {
+  color: #8060ff;
+  flex: 0 0 auto;
+}
+
 .account-options {
   border: 0;
   display: grid;

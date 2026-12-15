@@ -18,35 +18,40 @@
 
 .merchant-studio-plans {
   display: grid;
-  gap: 18px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 8px;
+  row-gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .merchant-studio-plan {
   background: transparent;
   border: 0;
-  border-radius: 8.25%;
   cursor: pointer;
   display: block;
   padding: 0;
-  transition: transform 160ms ease, box-shadow 160ms ease;
-  width: 100%;
+  transition: transform 160ms ease;
+  margin-inline: auto;
+  width: 70%;
 }
 
 .merchant-studio-plan img {
-  border-radius: inherit;
   display: block;
   height: auto;
+  transition: filter 160ms ease;
   width: 100%;
 }
 
 .merchant-studio-plan:hover {
-  box-shadow: 0 10px 24px rgb(41 31 66 / 18%);
   transform: translateY(-3px);
 }
 
-.merchant-studio-plan.is-selected {
-  box-shadow: 0 0 0 3px #8e60ff, 0 10px 24px rgb(41 31 66 / 18%);
+.merchant-studio-plan:hover img {
+  filter: drop-shadow(0 10px 24px rgb(41 31 66 / 18%));
+}
+
+.merchant-studio-plan.is-selected img {
+  filter: drop-shadow(0 0 3px #8e60ff)
+    drop-shadow(0 10px 24px rgb(41 31 66 / 18%));
 }
 
 .merchant-studio-plan:focus-visible {
@@ -62,14 +67,121 @@
   text-align: center;
 }
 
-@media (max-width: 900px) {
-  .merchant-studio-plans {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.merchant-studio-checkout {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.merchant-studio-checkout > button {
+  background: #4729a3;
+  border: 0;
+  border-radius: 12px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  padding: 13px 22px;
+}
+
+.merchant-studio-checkout > button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.merchant-studio-billing-note,
+.merchant-studio-feedback {
+  color: #514078;
+  font-size: 13px;
+  margin: 0;
+  text-align: center;
+}
+
+.merchant-studio-feedback[role="alert"] {
+  color: #8c2525;
+}
+
+.merchant-studio-current-plan {
+  align-items: center;
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+}
+
+.merchant-studio-current-plan img {
+  display: block;
+  height: auto;
+  max-width: 220px;
+  width: 35%;
+}
+
+.merchant-studio-current-plan h3,
+.merchant-studio-current-plan p {
+  color: #262238;
+  margin: 0 0 8px;
+}
+
+.merchant-studio-current-status {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.merchant-subscription-checkout {
+  align-items: flex-start;
+  background: #b6b0ba;
+  box-sizing: border-box;
+  color: #262238;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: center;
+  margin: 0 auto;
+  min-height: 60vh;
+  padding: 32px 20px;
+  width: min(100%, 720px);
+}
+
+.merchant-subscription-checkout h1,
+.merchant-subscription-checkout p {
+  margin: 0;
+}
+
+.merchant-subscription-checkout-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 8px;
 }
 
 @media (max-width: 540px) {
   .merchant-studio-plans {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 541px) {
+  .merchant-studio-plan {
+    margin-inline: 0;
+    width: 69.1%;
+  }
+
+  .merchant-studio-plan:nth-child(odd) {
+    justify-self: end;
+  }
+
+  .merchant-studio-plan:nth-child(even) {
+    justify-self: start;
+  }
+
+  .merchant-studio-current-plan {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .merchant-studio-current-plan img {
+    max-width: 140px;
+    width: 38%;
   }
 }

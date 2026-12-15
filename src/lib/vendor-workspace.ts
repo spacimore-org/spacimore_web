@@ -44,6 +44,7 @@ export async function getVendorWorkspace() {
     : 0;
 
   return {
+    userId: data.user.id,
     sellerType: profile.seller_type,
     storeName: profile.store_name?.trim() || "Your Store",
     businessName: profile.business_name?.trim() || "Your Business",

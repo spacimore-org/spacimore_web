@@ -134,6 +134,34 @@ test("only returns a Paystack-hosted HTTPS authorization URL", async () => {
   }), /invalid checkout URL/);
 });
 
+test("initializes recurring Merchant Studio checkout with its server-selected plan", async () => {
+  let requestBody;
+  context.fetch = async (_url, init) => {
+    requestBody = JSON.parse(init.body);
+    return Response.json({
+      status: true,
+      data: { authorization_url: "https://checkout.paystack.com/subscription", reference: "spm_sub_test-reference" },
+    });
+  };
+  const url = await helper.exports.initializePaystackSubscription({
+    email: "merchant@example.com",
+    amountKobo: 850000,
+    reference: "spm_sub_test-reference",
+    planCode: "PLN_testpassive",
+    planKey: "passive",
+  });
+
+  assert.equal(url, "https://checkout.paystack.com/subscription");
+  assert.equal(requestBody.amount, 850000);
+  assert.equal(requestBody.currency, "NGN");
+  assert.equal(requestBody.plan, "PLN_testpassive");
+  assert.equal(requestBody.reference, "spm_sub_test-reference");
+  assert.equal(new URL(requestBody.callback_url).pathname, "/vendor/merchant-studio/checkout");
+  assert.equal(requestBody.metadata.type, "merchant_subscription");
+  assert.equal(requestBody.metadata.plan_key, "passive");
+  assert.equal(Object.hasOwn(requestBody.metadata, "vendor_id"), false);
+});
+
 test("returns only one bank option per normalized Paystack bank code", async () => {
   context.fetch = async (url) => {
     assert.match(url, /\/bank\?country=nigeria&currency=NGN$/);

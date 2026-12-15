@@ -29,7 +29,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { signOutAction } from "@/app/actions";
-import { MerchantStudio } from "@/components/merchant-studio";
+import { MerchantStudio, type MerchantSubscriptionSummary } from "@/components/merchant-studio";
 import type { VendorOrderSummary } from "@/lib/vendor-orders";
 import "./business-vendor-dashboard.css";
 
@@ -221,6 +221,7 @@ type IndividualVendorDashboardProps = {
   verificationStatus: "pending" | "approved" | "rejected";
   activePage?: IndividualVendorPage;
   unreadNotifications: number | null;
+  merchantSubscription?: MerchantSubscriptionSummary | null;
   metrics?: {
     totalProducts: number;
     liveProducts: number;
@@ -259,11 +260,16 @@ export function IndividualVendorDashboard({
   metrics,
   recentOrders,
   activePage = "dashboard",
+  merchantSubscription = null,
 }: IndividualVendorDashboardProps) {
   const initials = getInitials(storeName) || "S";
+  const dashboardClassName =
+    activePage === "merchant-studio"
+      ? "vendor-dashboard vendor-dashboard-individual vendor-dashboard-merchant-studio"
+      : "vendor-dashboard vendor-dashboard-individual";
 
   return (
-    <main className="vendor-dashboard vendor-dashboard-individual">
+    <main className={dashboardClassName}>
       <input aria-controls="vendor-dashboard-sidebar" aria-label="Toggle seller navigation" className="vendor-individual-nav-toggle" id="vendor-navigation-toggle" type="checkbox" />
       <label aria-label="Close seller navigation" className="vendor-individual-backdrop" htmlFor="vendor-navigation-toggle" />
       <aside
@@ -371,10 +377,10 @@ export function IndividualVendorDashboard({
                 <div>
                   <span className="vendor-individual-eyebrow">YOUR SPACIMORE STORE</span>
                   <h1>Merchant Studio</h1>
-                  <p>Choose the fulfillment plan that works best for {storeName}.</p>
+                  <p>{merchantSubscription ? "Review your Merchant Studio subscription." : `Choose the fulfillment plan that works best for ${storeName}.`}</p>
                 </div>
               </section>
-              <MerchantStudio />
+              <MerchantStudio subscription={merchantSubscription} />
             </>
           ) : activePage === "wallet" ? (
             <>

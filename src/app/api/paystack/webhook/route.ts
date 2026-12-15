@@ -3,7 +3,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { dispatchCustomerNotifications } from "@/lib/customer-notifications";
 import { isValidPaystackSignature, verifyPaystackTransaction } from "@/lib/payments/paystack";
 
-const referencePattern = /^spm_[a-f0-9]{32}$/i;
+const orderReferencePattern = /^spm_[a-f0-9]{32}$/i;
+const subscriptionReferencePattern = /^spm_sub_[a-f0-9]{32}$/;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 export async function POST(request: Request) {
   const contentLength = Number(request.headers.get("content-length") ?? 0);
@@ -23,19 +28,71 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid webhook signature." }, { status: 401 });
   }
 
-  let payload: { event?: unknown; data?: { reference?: unknown } };
+  let payload: unknown;
   try {
-    payload = JSON.parse(rawBody) as typeof payload;
+    payload = JSON.parse(rawBody) as unknown;
   } catch {
     return NextResponse.json({ error: "Invalid webhook payload." }, { status: 400 });
   }
 
-  if (payload.event !== "charge.success") {
+  if (!isRecord(payload)) {
+    return NextResponse.json({ error: "Invalid webhook payload." }, { status: 400 });
+  }
+  const event = payload.event;
+  const data = isRecord(payload.data) ? payload.data : null;
+  if (event === "subscription.create") {
+    const customer = data && isRecord(data.customer) ? data.customer : null;
+    const plan = data && isRecord(data.plan) ? data.plan : null;
+    const nestedSubscription = data && isRecord(data.subscription) ? data.subscription : null;
+    const customerCode = customer?.customer_code;
+    const planCode = plan?.plan_code;
+    const subscriptionCode = data?.subscription_code ?? nestedSubscription?.subscription_code;
+    if (
+      typeof customerCode !== "string" ||
+      typeof planCode !== "string" ||
+      typeof subscriptionCode !== "string"
+    ) {
+      return NextResponse.json({ received: true });
+    }
+
+    const admin = createAdminClient();
+    const { error } = await admin.rpc("link_merchant_subscription_provider", {
+      p_customer_code: customerCode,
+      p_plan_code: planCode,
+      p_subscription_code: subscriptionCode,
+    });
+    if (error) {
+      console.error("Unable to link Paystack merchant subscription.");
+      return NextResponse.json({ error: "Subscription update could not be recorded." }, { status: 500 });
+    }
     return NextResponse.json({ received: true });
   }
 
-  const reference = payload.data?.reference;
-  if (typeof reference !== "string" || !referencePattern.test(reference)) {
+  if (event === "subscription.disable" || event === "invoice.payment_failed") {
+    const nestedSubscription = data && isRecord(data.subscription) ? data.subscription : null;
+    const subscriptionCode = data?.subscription_code ?? nestedSubscription?.subscription_code;
+    if (typeof subscriptionCode !== "string") {
+      return NextResponse.json({ received: true });
+    }
+
+    const admin = createAdminClient();
+    const { error } = await admin.rpc("set_merchant_subscription_provider_status", {
+      p_subscription_code: subscriptionCode,
+      p_status: event === "subscription.disable" ? "cancelled" : "past_due",
+    });
+    if (error) {
+      console.error("Unable to update Paystack merchant subscription status.");
+      return NextResponse.json({ error: "Subscription update could not be recorded." }, { status: 500 });
+    }
+    return NextResponse.json({ received: true });
+  }
+
+  if (event !== "charge.success") {
+    return NextResponse.json({ received: true });
+  }
+
+  const reference = data?.reference;
+  if (typeof reference !== "string") {
     return NextResponse.json({ error: "Invalid payment reference." }, { status: 400 });
   }
 
@@ -46,6 +103,41 @@ export async function POST(request: Request) {
     }
 
     const supabase = createAdminClient();
+    if (subscriptionReferencePattern.test(reference)) {
+      const { error } = await supabase.rpc("confirm_merchant_subscription_payment", {
+        p_reference: reference,
+        p_amount_kobo: transaction.amount,
+        p_currency: transaction.currency,
+        p_provider_customer_code: transaction.customer?.customer_code ?? null,
+        p_provider_subscription_code: transaction.subscription?.subscription_code ?? null,
+      });
+      if (error) {
+        console.error("Unable to record verified merchant subscription payment.");
+        return NextResponse.json({ error: "Subscription payment could not be recorded." }, { status: 500 });
+      }
+      return NextResponse.json({ received: true });
+    }
+
+    if (!orderReferencePattern.test(reference)) {
+      const customerCode = transaction.customer?.customer_code;
+      const planCode = transaction.plan?.plan_code;
+      const providerSubscriptionCode = transaction.subscription?.subscription_code;
+      if (typeof planCode === "string" && (typeof customerCode === "string" || typeof providerSubscriptionCode === "string")) {
+        const { error } = await supabase.rpc("record_merchant_subscription_renewal", {
+          p_customer_code: customerCode ?? null,
+          p_plan_code: planCode,
+          p_subscription_code: providerSubscriptionCode ?? null,
+          p_amount_kobo: transaction.amount,
+          p_currency: transaction.currency,
+        });
+        if (error) {
+          console.error("Unable to record verified merchant subscription renewal.");
+          return NextResponse.json({ error: "Subscription payment could not be recorded." }, { status: 500 });
+        }
+      }
+      return NextResponse.json({ received: true });
+    }
+
     const { error } = await supabase.rpc("confirm_paystack_payment", {
       p_reference: reference,
       p_amount_kobo: transaction.amount,

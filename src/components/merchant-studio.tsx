@@ -1,30 +1,76 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import Link from "next/link";
+import { useActionState, useEffect, useState } from "react";
+import { beginMerchantSubscription, type MerchantSubscriptionActionState } from "@/app/vendor/merchant-studio/actions";
+import { MERCHANT_PLANS, type MerchantPlanKey } from "@/lib/merchant-plans";
 import "./merchant-studio.css";
 
-const subscriptionPlans = [
-  {
-    name: "The Passive Space",
-    image: "/the passive space.svg",
-  },
-  {
-    name: "The Active Hub",
-    image: "/The active hub.svg",
-  },
-  {
-    name: "HFC Full Package",
-    image: "/HFC full package.svg",
-  },
-  {
-    name: "SFC Premium Merchant",
-    image: "/sfc premium merchant.svg",
-  },
-];
+const subscriptionPlans = Object.values(MERCHANT_PLANS);
+const initialActionState: MerchantSubscriptionActionState = {};
 
-export function MerchantStudio() {
-  const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
+export type MerchantSubscriptionSummary = {
+  planKey: MerchantPlanKey;
+  amountKobo: number;
+  status: "pending" | "active" | "past_due";
+  reference: string;
+};
+
+export function MerchantStudio({
+  subscription,
+}: {
+  subscription: MerchantSubscriptionSummary | null;
+}) {
+  const [selectedPlan, setSelectedPlan] = useState<MerchantPlanKey | null>(null);
+  const [actionState, formAction, isPending] = useActionState(
+    beginMerchantSubscription,
+    initialActionState,
+  );
+
+  useEffect(() => {
+    if (actionState.authorizationUrl) {
+      window.location.assign(actionState.authorizationUrl);
+    }
+  }, [actionState.authorizationUrl]);
+
+  if (subscription) {
+    const plan = MERCHANT_PLANS[subscription.planKey];
+    const statusLabel = subscription.status === "active"
+      ? "Active"
+      : subscription.status === "past_due"
+        ? "Payment issue"
+        : "Payment pending";
+    return (
+      <section aria-labelledby="merchant-studio-plans-title" className="merchant-studio-content">
+        <header className="merchant-studio-header">
+          <div>
+            <h2 id="merchant-studio-plans-title">Your subscription</h2>
+            <p>Your Merchant Studio plan and billing status.</p>
+          </div>
+        </header>
+        <div className="merchant-studio-current-plan">
+          <Image alt="" height={896} src={plan.image} width={592} />
+          <div>
+            <p className="merchant-studio-current-status">{statusLabel}</p>
+            <h3>{plan.name}</h3>
+            <p>
+              {new Intl.NumberFormat("en-NG", {
+                style: "currency",
+                currency: "NGN",
+                maximumFractionDigits: 0,
+              }).format(subscription.amountKobo / 100)} per month
+            </p>
+            {subscription.status === "pending" ? (
+              <Link href={`/vendor/merchant-studio/checkout?reference=${encodeURIComponent(subscription.reference)}`}>
+                Check payment status
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section aria-labelledby="merchant-studio-plans-title" className="merchant-studio-content">
@@ -36,24 +82,49 @@ export function MerchantStudio() {
       </header>
 
       <div aria-label="Subscription plans" className="merchant-studio-plans">
-        {subscriptionPlans.map((plan) => (
+        {subscriptionPlans.map((plan, index) => (
           <button
-            aria-label={`Select ${plan.name}`}
-            aria-pressed={selectedPlan === plan.name}
-            className={`merchant-studio-plan${selectedPlan === plan.name ? " is-selected" : ""}`}
-            key={plan.name}
-            onClick={() => setSelectedPlan(plan.name)}
+            aria-label={`Select ${plan.name}, ${plan.amountNaira.toLocaleString("en-NG")} naira per month`}
+            aria-pressed={selectedPlan === plan.key}
+            className={`merchant-studio-plan${selectedPlan === plan.key ? " is-selected" : ""}`}
+            key={plan.key}
+            onClick={() => setSelectedPlan(plan.key)}
             type="button"
           >
-            <Image alt="" height={926} src={plan.image} width={606} />
+            <Image
+              alt=""
+              height={896}
+              loading={index % 2 === 0 ? "eager" : "lazy"}
+              src={plan.image}
+              width={592}
+            />
           </button>
         ))}
       </div>
 
       {selectedPlan ? (
-        <p aria-live="polite" className="merchant-studio-selection">
-          {selectedPlan} selected
-        </p>
+        <form action={formAction} className="merchant-studio-checkout">
+          <input name="planKey" type="hidden" value={selectedPlan} />
+          <p aria-live="polite" className="merchant-studio-selection">
+            {MERCHANT_PLANS[selectedPlan].name} selected —{" "}
+            {new Intl.NumberFormat("en-NG", {
+              style: "currency",
+              currency: "NGN",
+              maximumFractionDigits: 0,
+            }).format(MERCHANT_PLANS[selectedPlan].amountNaira)} per month
+          </p>
+          <button disabled={isPending} type="submit">
+            {isPending ? "Starting secure checkout…" : "Continue to secure payment"}
+          </button>
+          <p className="merchant-studio-billing-note">Your subscription renews monthly. Payment is securely processed by Paystack.</p>
+          {actionState.error ? <p className="merchant-studio-feedback" role="alert">{actionState.error}</p> : null}
+          {actionState.message ? <p className="merchant-studio-feedback" role="status">{actionState.message}</p> : null}
+          {actionState.reference ? (
+            <Link href={`/vendor/merchant-studio/checkout?reference=${encodeURIComponent(actionState.reference)}`}>
+              Check payment status
+            </Link>
+          ) : null}
+        </form>
       ) : null}
     </section>
   );

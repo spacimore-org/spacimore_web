@@ -23,9 +23,13 @@ A Next.js App Router starter with Supabase email/password authentication, server
    NEXT_PUBLIC_SITE_URL=http://localhost:3000
    SUPABASE_SERVICE_ROLE_KEY=your-server-only-service-role-key
    PAYSTACK_SECRET_KEY=sk_test_your-paystack-test-secret
+   PAYSTACK_PLAN_PASSIVE=your-paystack-plan-code
+   PAYSTACK_PLAN_ACTIVE=your-paystack-plan-code
+   PAYSTACK_PLAN_FULL=your-paystack-plan-code
+   PAYSTACK_PLAN_PREMIUM=your-paystack-plan-code
    ```
 
-   Find the project URL and publishable key in your Supabase project's API settings. The service-role key is required for server-side vendor registration and Paystack webhook confirmation. Keep it server-side in `.env.local` and Vercel's server environment variables. Never commit it, share it, or expose it through a `NEXT_PUBLIC_` variable. Use a Paystack test secret locally; production requires the live secret in the hosting provider's environment settings.
+   Find the project URL and publishable key in your Supabase project's API settings. The service-role key is required for server-side vendor registration and Paystack webhook confirmation. Keep it server-side in `.env.local` and Vercel's server environment variables. Never commit it, share it, or expose it through a `NEXT_PUBLIC_` variable. Use a Paystack test secret and matching test plan codes locally; production requires the live secret and live plan codes in the hosting provider's environment settings.
 
    Marketplace customer signup verifies email using a six-digit Supabase OTP; SMS verification is not required. In Supabase Authentication email templates, configure the confirmation and magic-link emails to include `{{ .Token }}` so users can enter the code. Configure SMTP for production delivery. Login uses email and password or the configured social providers.
 
@@ -40,6 +44,8 @@ A Next.js App Router starter with Supabase email/password authentication, server
    Apply [`supabase/migrations/20261209100000_customer_order_requests_and_notifications.sql`](./supabase/migrations/20261209100000_customer_order_requests_and_notifications.sql) after the operations migration and the admin repository's `20261208123700_spacimore_official_store_products.sql` migration (which provides the official-store flag and finance RPCs it updates). It adds buyer-owned cancellation/return requests, audited staff review, item-level return quantities, a durable email outbox, and customer-safe order item IDs. It also updates finance RPCs to include partially refunded orders and deduct completed item-return refunds from merchandise sales, commission, and external-vendor earnings. Configure the server-only `RESEND_API_KEY`, `CUSTOMER_NOTIFICATION_FROM` (a sender verified with Resend), `CUSTOMER_NOTIFICATION_DISPATCH_TOKEN` (a long random shared secret), and `NEXT_PUBLIC_SITE_URL`. Set `SPACIMORE_WEB_URL` and the same dispatch token in the admin app. The authenticated dispatch endpoint is `/api/customer-notifications/dispatch`; schedule a GET to it with `Authorization: Bearer <CRON_SECRET>` for retries. Payment and shipment updates also attempt immediate delivery. Failed emails remain in the outbox for retry.
 
    Apply [`supabase/migrations/20261210000000_in_app_notifications.sql`](./supabase/migrations/20261210000000_in_app_notifications.sql) after the order, vendor, catalog, and shipment migrations. It creates the shared in-app notification feed, recipient-only read access, and notifications for verified payments, shipment milestones, and vendor/product review events. This migration is the canonical shared-project migration for both the marketplace and admin apps.
+
+   Apply [`supabase/migrations/20261215100000_merchant_subscriptions.sql`](./supabase/migrations/20261215100000_merchant_subscriptions.sql) after vendor onboarding. It creates owner-readable merchant subscription records and server-only payment confirmation functions. Configure the four `PAYSTACK_PLAN_*` variables with plan codes from the same Paystack environment as `PAYSTACK_SECRET_KEY`; test plans cannot be used with live keys. Keep the existing Paystack webhook URL configured so subscription activation, renewal, and cancellation events can be verified.
 
 5. Start the application:
 
