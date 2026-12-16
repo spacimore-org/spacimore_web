@@ -47,6 +47,8 @@ A Next.js App Router starter with Supabase email/password authentication, server
 
    Apply [`supabase/migrations/20261215100000_merchant_subscriptions.sql`](./supabase/migrations/20261215100000_merchant_subscriptions.sql) after vendor onboarding. It creates owner-readable merchant subscription records and server-only payment confirmation functions. Configure the four `PAYSTACK_PLAN_*` variables with plan codes from the same Paystack environment as `PAYSTACK_SECRET_KEY`; test plans cannot be used with live keys. Keep the existing Paystack webhook URL configured so subscription activation, renewal, and cancellation events can be verified.
 
+   Apply [`supabase/migrations/20261216000000_merchant_warehousing_fulfilment.sql`](./supabase/migrations/20261216000000_merchant_warehousing_fulfilment.sql) after merchant subscriptions. It creates tier-gated merchant inventory, hub, inbound shipment, fulfilment, transfer, activity and operational-charge structures. The migration does not create real hubs or merchant records; configure those through authorized warehouse operations.
+
 5. Start the application:
 
    ```bash

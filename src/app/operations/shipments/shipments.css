@@ -219,6 +219,52 @@
   font-size: 12px;
 }
 
+.operations-warehouse-controls {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 18px 22px 22px;
+}
+
+.operations-warehouse-controls form {
+  display: grid;
+  gap: 8px;
+  border: 1px solid #e8e4f0;
+  border-radius: 11px;
+  padding: 14px;
+}
+
+.operations-warehouse-controls input,
+.operations-warehouse-controls select,
+.operations-warehouse-controls textarea {
+  box-sizing: border-box;
+  border: 1px solid #ddd7e8;
+  border-radius: 8px;
+  font: inherit;
+  min-height: 38px;
+  padding: 8px 10px;
+  width: 100%;
+}
+
+.operations-warehouse-controls button {
+  background: #5b3fd0;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  justify-self: start;
+  min-height: 38px;
+  padding: 0 12px;
+}
+
+@media (max-width: 760px) {
+  .operations-warehouse-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .operations-plan-fields {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

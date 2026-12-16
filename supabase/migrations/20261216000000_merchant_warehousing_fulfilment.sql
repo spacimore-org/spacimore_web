@@ -337,7 +337,8 @@ as $$
       when p_permission in (
         'vendors.read', 'vendors.review', 'users.read', 'customers.directory.read',
         'customers.manage', 'customers.enforce', 'products.read', 'products.review',
-        'orders.read', 'orders.address.read', 'finance.read', 'vendor_earnings.read',
+        'orders.read', 'orders.requests.review', 'orders.returns.receive', 'orders.refunds.record',
+        'orders.address.read', 'finance.read', 'vendor_earnings.read',
         'shipments.read', 'shipments.manage', 'shipments.address.read',
         'delivery_partners.manage', 'categories.manage', 'audit.read', 'staff.read', 'staff.manage',
         'warehousing.read', 'warehousing.manage', 'warehousing.pricing.manage'

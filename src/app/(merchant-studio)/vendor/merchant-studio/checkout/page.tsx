@@ -13,6 +13,8 @@ type CheckoutPageProps = {
   searchParams: Promise<{ reference?: string }>;
 };
 
+export const instant = false;
+
 const referencePattern = /^spm_sub_[a-f0-9]{32}$/;
 
 export default function MerchantSubscriptionCheckoutPage(props: CheckoutPageProps) {

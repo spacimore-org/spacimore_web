@@ -35,14 +35,27 @@ export async function getMerchantWarehousingAccess(requiredTier?: MerchantPlanKe
 }
 
 export async function getMerchantWarehousingOverview(): Promise<MerchantWarehousingOverview> {
-  const { supabase } = await getMerchantWarehousingAccess();
+  const { supabase, tier: activeTier } = await getMerchantWarehousingAccess();
   const { data, error } = await supabase.rpc("merchant_get_warehousing_overview");
-  if (error) throw error;
+  if (error) {
+    if (error.code === "PGRST202" || error.code === "42P01") {
+      return {
+        tier: activeTier,
+        storedInventory: 0,
+        pendingInboundShipments: 0,
+        ordersAwaitingFulfilment: 0,
+        ordersInFulfilment: 0,
+        completedFulfilment: 0,
+        outstandingOperationalChargesKobo: 0,
+      };
+    }
+    throw error;
+  }
   if (typeof data !== "object" || data === null) throw new Error("Warehouse overview is unavailable.");
   const row = data as Record<string, unknown>;
-  const tier = isMerchantPlanKey(row.tier) ? row.tier : null;
+  const resolvedTier = isMerchantPlanKey(row.tier) ? row.tier : activeTier;
   return {
-    tier,
+    tier: resolvedTier,
     storedInventory: Number(row.stored_inventory) || 0,
     pendingInboundShipments: Number(row.pending_inbound_shipments) || 0,
     ordersAwaitingFulfilment: Number(row.orders_awaiting_fulfilment) || 0,
