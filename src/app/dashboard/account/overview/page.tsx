@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, MapPin, Package, Settings, ShoppingBag } from "lucide-react";
+import { WalletBalances } from "@/components/vendor-wallet-balances";
 import { getCustomerAccount, getCustomerOrders } from "@/lib/customer-account";
 import "./overview.css";
 
@@ -34,6 +35,8 @@ export default async function OverviewPage() {
           Continue shopping
         </Link>
       </section>
+
+      <WalletBalances compact walletHref="/dashboard/account/wallet" />
 
       <section aria-label="Account summary" className="overview-summary-grid">
         <Link className="overview-summary-card" href="/dashboard/account/orders">

@@ -411,7 +411,7 @@ export function IndividualVendorDashboard({
                 ) : null}
               </section>
 
-              <VendorWalletBalances compact />
+              <VendorWalletBalances compact walletHref="/vendor/wallet" />
 
           <section
             aria-labelledby="vendor-notification-title"

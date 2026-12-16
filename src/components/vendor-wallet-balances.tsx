@@ -4,9 +4,10 @@ import "./vendor-wallet-balances.css";
 
 type VendorWalletBalancesProps = {
   compact?: boolean;
+  walletHref?: string;
 };
 
-export function VendorWalletBalances({ compact = false }: VendorWalletBalancesProps) {
+export function WalletBalances({ compact = false, walletHref }: VendorWalletBalancesProps) {
   return (
     <section
       aria-labelledby="vendor-wallet-balances-title"
@@ -18,8 +19,8 @@ export function VendorWalletBalances({ compact = false }: VendorWalletBalancesPr
           <h2 id="vendor-wallet-balances-title">{compact ? "Wallet snapshot" : "Your balances"}</h2>
           <p>Placeholder balances while wallet services are in development.</p>
         </div>
-        {compact ? (
-          <Link className="vendor-wallet-balances-link" href="/vendor/wallet">
+        {compact && walletHref ? (
+          <Link className="vendor-wallet-balances-link" href={walletHref}>
             View wallet <ArrowRight aria-hidden="true" size={15} />
           </Link>
         ) : null}
@@ -50,3 +51,5 @@ export function VendorWalletBalances({ compact = false }: VendorWalletBalancesPr
     </section>
   );
 }
+
+export const VendorWalletBalances = WalletBalances;

@@ -66,7 +66,7 @@ export function BusinessVendorDashboard({ businessName, verificationStatus, metr
         </Link>
       </section>
 
-      <VendorWalletBalances compact />
+      <VendorWalletBalances compact walletHref="/vendor/wallet" />
 
       <section
         aria-labelledby="business-status-title"
