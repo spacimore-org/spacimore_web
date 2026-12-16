@@ -1,0 +1,157 @@
+.merchant-studio-shell {
+  background: #ebe0f4;
+  color: #262238;
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.merchant-studio-sidebar {
+  background: #fff;
+  border-right: 1px solid rgb(71 41 163 / 10%);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  min-height: 100vh;
+  padding: 24px 16px;
+  position: sticky;
+  top: 0;
+}
+
+.merchant-studio-brand {
+  align-items: flex-start;
+  color: #4729a3;
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  font-weight: 800;
+  gap: 8px;
+  letter-spacing: 0.1em;
+  padding: 0 8px;
+  text-decoration: none;
+}
+
+.merchant-studio-brand img {
+  height: auto;
+  max-width: 100%;
+}
+
+.merchant-studio-sidebar nav {
+  display: grid;
+  gap: 8px;
+}
+
+.merchant-studio-nav-link {
+  align-items: center;
+  border-radius: 10px;
+  color: #514078;
+  display: flex;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  text-decoration: none;
+}
+
+.merchant-studio-back-link {
+  align-items: center;
+  background: #fff;
+  border: 1px solid rgb(71 41 163 / 14%);
+  border-radius: 10px;
+  box-shadow: 0 3px 10px rgb(41 31 66 / 4%);
+  color: #514078;
+  display: inline-flex;
+  font-size: 13px;
+  font-weight: 700;
+  gap: 10px;
+  margin-bottom: 22px;
+  min-height: 42px;
+  padding: 0 14px;
+  text-decoration: none;
+}
+
+.merchant-studio-nav-link {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.merchant-studio-nav-link:hover {
+  background: #f3edf8;
+}
+
+.merchant-studio-back-link:hover {
+  background: #f3edf8;
+  border-color: rgb(71 41 163 / 30%);
+}
+
+.merchant-studio-nav-link.is-active {
+  background: #eee5f7;
+  color: #4729a3;
+}
+
+.merchant-studio-workspace {
+  min-width: 0;
+}
+
+.merchant-studio-topbar {
+  align-items: center;
+  background: rgb(255 255 255 / 70%);
+  border-bottom: 1px solid rgb(71 41 163 / 8%);
+  display: flex;
+  gap: 12px;
+  min-height: 72px;
+  padding: 0 clamp(20px, 4vw, 48px);
+}
+
+.merchant-studio-topbar span {
+  color: #7a6b8c;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.merchant-studio-topbar strong {
+  border-left: 1px solid #d5c8e0;
+  color: #262238;
+  font-size: 14px;
+  padding-left: 12px;
+}
+
+.merchant-studio-page-content {
+  margin: 0 auto;
+  max-width: 1280px;
+  padding: 28px clamp(20px, 4vw, 48px) 48px;
+}
+
+@media (max-width: 760px) {
+  .merchant-studio-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .merchant-studio-sidebar {
+    border-bottom: 1px solid rgb(71 41 163 / 10%);
+    border-right: 0;
+    gap: 16px;
+    min-height: 0;
+    padding: 14px 16px;
+    position: static;
+  }
+
+  .merchant-studio-brand {
+    align-items: center;
+    flex-direction: row;
+    justify-content: space-between;
+  }
+
+  .merchant-studio-brand img {
+    width: 140px;
+  }
+
+  .merchant-studio-sidebar nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .merchant-studio-topbar {
+    min-height: 58px;
+  }
+}

@@ -455,9 +455,9 @@
   grid-template-columns: 276px minmax(0, 1fr);
 }
 
-.vendor-dashboard-individual.vendor-dashboard-merchant-studio {
+/* .vendor-dashboard-individual.vendor-dashboard-merchant-studio {
   background: #EBE0F4;
-}
+} */
 
 .vendor-individual-nav-toggle {
   height: 1px;

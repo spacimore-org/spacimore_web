@@ -120,7 +120,9 @@ export async function POST(request: Request) {
 
     if (!orderReferencePattern.test(reference)) {
       const customerCode = transaction.customer?.customer_code;
-      const planCode = transaction.plan?.plan_code;
+      const planCode = typeof transaction.plan === "string"
+        ? transaction.plan
+        : transaction.plan?.plan_code;
       const providerSubscriptionCode = transaction.subscription?.subscription_code;
       if (typeof planCode === "string" && (typeof customerCode === "string" || typeof providerSubscriptionCode === "string")) {
         const { error } = await supabase.rpc("record_merchant_subscription_renewal", {

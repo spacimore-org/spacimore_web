@@ -15,7 +15,7 @@ export type PaystackTransaction = {
   currency: string;
   customer?: { customer_code?: string } | null;
   subscription?: { subscription_code?: string } | null;
-  plan?: { plan_code?: string } | null;
+  plan?: string | { plan_code?: string } | null;
 };
 
 export type PaystackBank = {
@@ -257,7 +257,6 @@ export async function verifyPaystackTransaction(reference: string) {
   const providerDetails: Array<{ field: string; details: unknown; codeField: string }> = [
     { field: "customer", details: transaction.customer, codeField: "customer_code" },
     { field: "subscription", details: transaction.subscription, codeField: "subscription_code" },
-    { field: "plan", details: transaction.plan, codeField: "plan_code" },
   ];
   for (const { field, details, codeField } of providerDetails) {
     if (
@@ -267,6 +266,18 @@ export async function verifyPaystackTransaction(reference: string) {
     ) {
       throw new PaystackApiError(`Paystack returned invalid ${field} details.`, false);
     }
+  }
+  if (
+    transaction.plan !== undefined &&
+    transaction.plan !== null &&
+    typeof transaction.plan !== "string" &&
+    (!isRecord(transaction.plan) ||
+      (transaction.plan.plan_code !== undefined && typeof transaction.plan.plan_code !== "string"))
+  ) {
+    throw new PaystackApiError("Paystack returned invalid plan details.", false);
+  }
+  if (typeof transaction.plan === "string" && !/^PLN_[A-Za-z0-9]+$/.test(transaction.plan)) {
+    throw new PaystackApiError("Paystack returned invalid plan details.", false);
   }
   return transaction;
 }

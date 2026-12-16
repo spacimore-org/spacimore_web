@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getVendorWorkspace } from "@/lib/vendor-workspace";
 import { PaystackApiError, verifyPaystackTransaction } from "@/lib/payments/paystack";
-import "../../../../components/merchant-studio.css";
+import "../../../../../components/merchant-studio.css";
 
 type CheckoutResult = "failed" | "pending" | "unavailable" | "configuration-error";
 type CheckoutPageProps = {

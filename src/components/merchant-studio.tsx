@@ -3,18 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
-import { beginMerchantSubscription, type MerchantSubscriptionActionState } from "@/app/vendor/merchant-studio/actions";
-import { MERCHANT_PLANS, type MerchantPlanKey } from "@/lib/merchant-plans";
+import { beginMerchantSubscription, type MerchantSubscriptionActionState } from "@/app/(merchant-studio)/vendor/merchant-studio/actions";
+import { MERCHANT_PLANS, type MerchantPlanKey, type MerchantSubscriptionSummary } from "@/lib/merchant-plans";
 import "./merchant-studio.css";
 
 const subscriptionPlans = Object.values(MERCHANT_PLANS);
 const initialActionState: MerchantSubscriptionActionState = {};
-
-export type MerchantSubscriptionSummary = {
-  planKey: MerchantPlanKey;
-  amountKobo: number;
-  status: "pending" | "active" | "past_due";
-  reference: string;
+const planDescriptions: Record<MerchantPlanKey, string> = {
+  passive: "Merchant-managed picking and packing, with SpaciMore storage and inventory tracking.",
+  active: "SpaciMore storage, picking, packing and warehouse fulfilment through to dispatch.",
+  full: "Multi-hub storage and distribution with inventory allocation and stock transfers.",
+  premium: "Hands-free inbound stock receiving, QC, barcode/SKU registration and fulfilment.",
 };
 
 export function MerchantStudio({
@@ -34,13 +33,19 @@ export function MerchantStudio({
     }
   }, [actionState.authorizationUrl]);
 
-  if (subscription) {
+  if (subscription && ["pending", "active", "past_due"].includes(subscription.status)) {
     const plan = MERCHANT_PLANS[subscription.planKey];
     const statusLabel = subscription.status === "active"
       ? "Active"
       : subscription.status === "past_due"
         ? "Payment issue"
-        : "Payment pending";
+        : subscription.status === "pending"
+          ? "Payment pending"
+          : subscription.status === "expired"
+            ? "Expired"
+            : subscription.status === "cancelled"
+              ? "Cancelled"
+              : "Failed";
     return (
       <section aria-labelledby="merchant-studio-plans-title" className="merchant-studio-content">
         <header className="merchant-studio-header">
@@ -98,6 +103,7 @@ export function MerchantStudio({
               src={plan.image}
               width={592}
             />
+            <span className="merchant-studio-plan-description">{planDescriptions[plan.key]}</span>
           </button>
         ))}
       </div>

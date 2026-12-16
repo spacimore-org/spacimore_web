@@ -47,10 +47,10 @@ function loadMerchantPaymentConfiguration(environment) {
 test("merchant plan catalog contains the confirmed monthly Naira prices", () => {
   const { MERCHANT_PLANS } = loadMerchantPlanCatalog();
   assert.deepEqual(JSON.parse(JSON.stringify(MERCHANT_PLANS)), {
-    passive: { key: "passive", name: "The Passive Space", amountNaira: 8500, image: "/passive2.svg" },
-    active: { key: "active", name: "The Active Hub", amountNaira: 19500, image: "/active2.svg" },
+    passive: { key: "passive", name: "Passive Space", amountNaira: 8500, image: "/passive2.svg" },
+    active: { key: "active", name: "Active Hub", amountNaira: 19500, image: "/active2.svg" },
     full: { key: "full", name: "HFC Full Package", amountNaira: 58000, image: "/full2.svg" },
-    premium: { key: "premium", name: "SFC Premium Merchant", amountNaira: 124000, image: "/premium2.svg" },
+    premium: { key: "premium", name: "SFS Premium Merchant", amountNaira: 124000, image: "/premium2.svg" },
   });
 });
 
@@ -97,8 +97,8 @@ test("subscription activation is restricted to verified server-side payments", (
 });
 
 test("checkout trusts the catalog and verifies the returned Paystack reference before activation", () => {
-  const action = readSource("src/app/vendor/merchant-studio/actions.ts");
-  const callback = readSource("src/app/vendor/merchant-studio/checkout/page.tsx");
+  const action = readSource("src/app/(merchant-studio)/vendor/merchant-studio/actions.ts");
+  const callback = readSource("src/app/(merchant-studio)/vendor/merchant-studio/checkout/page.tsx");
   assert.match(action, /isMerchantPlanKey\(planKey\)/);
   assert.match(action, /getMerchantPlanPaymentDetails\(planKey\)/);
   assert.match(action, /amountKobo: plan\.amountKobo/);

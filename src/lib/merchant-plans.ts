@@ -1,13 +1,13 @@
 export const MERCHANT_PLANS = {
   passive: {
     key: "passive",
-    name: "The Passive Space",
+    name: "Passive Space",
     amountNaira: 8500,
     image: "/passive2.svg",
   },
   active: {
     key: "active",
-    name: "The Active Hub",
+    name: "Active Hub",
     amountNaira: 19500,
     image: "/active2.svg",
   },
@@ -19,13 +19,20 @@ export const MERCHANT_PLANS = {
   },
   premium: {
     key: "premium",
-    name: "SFC Premium Merchant",
+    name: "SFS Premium Merchant",
     amountNaira: 124000,
     image: "/premium2.svg",
   },
 } as const;
 
 export type MerchantPlanKey = keyof typeof MERCHANT_PLANS;
+
+export type MerchantSubscriptionSummary = {
+  planKey: MerchantPlanKey;
+  amountKobo: number;
+  status: "pending" | "active" | "past_due" | "expired" | "cancelled" | "failed";
+  reference: string;
+};
 
 export function isMerchantPlanKey(value: unknown): value is MerchantPlanKey {
   return typeof value === "string" && Object.hasOwn(MERCHANT_PLANS, value);

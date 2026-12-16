@@ -78,6 +78,21 @@ test("verifies the Paystack transaction reference and required payment fields", 
   await assert.rejects(helper.exports.verifyPaystackTransaction("spm_test-reference"), /mismatched payment reference/);
 });
 
+test("accepts Paystack's string plan-code shape in verified subscription transactions", async () => {
+  context.fetch = async () => Response.json({
+    status: true,
+    data: {
+      reference: "spm_sub_test-reference",
+      status: "success",
+      amount: 850000,
+      currency: "NGN",
+      plan: "PLN_testpassive",
+    },
+  });
+  const transaction = await helper.exports.verifyPaystackTransaction("spm_sub_test-reference");
+  assert.equal(transaction.plan, "PLN_testpassive");
+});
+
 test("classifies only account-related Paystack responses as definitive", async () => {
   for (const [status, definitive] of [
     [400, true],

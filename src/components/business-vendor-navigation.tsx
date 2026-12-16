@@ -100,7 +100,8 @@ const navigation: NavigationSection[] = [
     label: "Inventory & Warehouses",
     Icon: Warehouse,
     items: [
-      { label: "Inventory overview", href: "/vendor/products/manage" },
+      { label: "Inventory overview", href: "/vendor/merchant-studio/inventory" },
+      { label: "Warehousing & fulfilment", href: "/vendor/merchant-studio/warehousing" },
       { label: "Stock management", href: "/vendor/products/manage" },
       { label: "Low stock alerts" },
       { label: "Out-of-stock products" },
@@ -144,6 +145,7 @@ const navigation: NavigationSection[] = [
     Icon: Store,
     items: [
       { label: "Plans & subscriptions", href: "/vendor/merchant-studio", primary: true },
+      { label: "Merchant operations", href: "/vendor/merchant-studio/warehousing" },
     ],
   },
   {

@@ -29,7 +29,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { signOutAction } from "@/app/actions";
-import { MerchantStudio, type MerchantSubscriptionSummary } from "@/components/merchant-studio";
+import { MerchantStudio } from "@/components/merchant-studio";
+import type { MerchantSubscriptionSummary } from "@/lib/merchant-plans";
 import type { VendorOrderSummary } from "@/lib/vendor-orders";
 import "./business-vendor-dashboard.css";
 
@@ -153,6 +154,7 @@ const navigation: DashboardNavSection[] = [
     Icon: Store,
     items: [
       { label: "Plans & subscriptions", href: "/vendor/merchant-studio" },
+      { label: "Merchant operations", href: "/vendor/merchant-studio/warehousing" },
     ],
   },
   {

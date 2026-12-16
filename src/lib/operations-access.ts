@@ -2,7 +2,12 @@ import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-export type OperationsPermission = "shipments.read" | "shipments.manage";
+export type OperationsPermission =
+  | "shipments.read"
+  | "shipments.manage"
+  | "warehousing.read"
+  | "warehousing.manage"
+  | "warehousing.pricing.manage";
 
 export async function requireOperationsPermission(permission: OperationsPermission) {
   const supabase = await createClient();

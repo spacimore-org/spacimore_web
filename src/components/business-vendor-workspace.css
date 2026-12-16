@@ -311,22 +311,83 @@
   white-space: nowrap;
 }
 
-.business-vendor-signout {
+.business-vendor-account-menu {
+  flex: 0 0 auto;
+  position: relative;
+}
+
+.business-vendor-account-trigger {
+  align-items: center;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 5px;
+  list-style: none;
+}
+
+.business-vendor-account-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.business-vendor-account-trigger:focus-visible {
+  border-radius: 10px;
+  outline: 2px solid var(--business-accent);
+  outline-offset: 3px;
+}
+
+.business-vendor-account-chevron {
+  color: #777487;
+  transition: transform 160ms ease;
+}
+
+.business-vendor-account-menu[open] .business-vendor-account-chevron {
+  transform: rotate(180deg);
+}
+
+.business-vendor-account-popover {
+  background: #fff;
+  border: 1px solid var(--business-border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(34 28 54 / 14%);
+  min-width: 204px;
+  padding: 8px;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 60;
+}
+
+.business-vendor-account-popover > strong {
+  color: var(--business-ink);
+  display: block;
+  font-size: 13px;
+  overflow: hidden;
+  padding: 9px 10px 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.business-vendor-account-popover form {
+  margin: 0;
+}
+
+.business-vendor-account-item {
   align-items: center;
   background: transparent;
-  border: 1px solid var(--business-border);
-  border-radius: 9px;
+  border: 0;
+  border-radius: 8px;
   color: #625e70;
   cursor: pointer;
   display: inline-flex;
   font: inherit;
-  font-size: 12px;
-  font-weight: 650;
-  gap: 7px;
-  padding: 9px 11px;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 10px;
+  padding: 10px;
+  text-decoration: none;
+  width: 100%;
 }
 
-.business-vendor-signout:hover {
+.business-vendor-account-item:hover {
   background: #f7f5ff;
   color: var(--business-accent-strong);
 }
@@ -838,9 +899,9 @@
   gap: 20px;
 }
 
-.business-merchant-studio-page {
+/* .business-merchant-studio-page {
   background: #EBE0F4;
-}
+} */
 
 .business-workspace-back {
   align-items: center;
@@ -1141,16 +1202,6 @@
 
   .business-vendor-notifications {
     display: none;
-  }
-
-  .business-vendor-signout {
-    font-size: 0;
-    padding: 9px;
-  }
-
-  .business-vendor-signout svg {
-    height: 17px;
-    width: 17px;
   }
 
   .business-vendor-page-content {

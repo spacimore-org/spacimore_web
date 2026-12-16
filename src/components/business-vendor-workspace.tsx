@@ -1,4 +1,4 @@
-import { Bell, LogOut, Store } from "lucide-react";
+import { Bell, ChevronDown, LogOut, Store, UserRound } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOutAction } from "@/app/actions";
@@ -46,10 +46,28 @@ export function BusinessVendorWorkspace({
             ) : null}
           </Link>
           <Link className="business-vendor-market-link" href="/">Explore marketplace</Link>
-          <form action={signOutAction}>
-            <button className="business-vendor-signout" type="submit"><LogOut aria-hidden="true" size={17} /> Sign out</button>
-          </form>
-          <span aria-label={`${businessName} account`} className="business-vendor-header-avatar" role="img"><Store aria-hidden="true" size={18} /><span>{initials}</span></span>
+          <details className="business-vendor-account-menu">
+            <summary aria-label={`Account options for ${businessName}`} className="business-vendor-account-trigger">
+              <span className="business-vendor-header-avatar">
+                <Store aria-hidden="true" size={18} />
+                <span>{initials}</span>
+              </span>
+              <ChevronDown aria-hidden="true" className="business-vendor-account-chevron" size={15} />
+            </summary>
+            <div className="business-vendor-account-popover">
+              <strong>{businessName}</strong>
+              <Link className="business-vendor-account-item" href="/vendor/profile">
+                <UserRound aria-hidden="true" size={16} />
+                Edit profile
+              </Link>
+              <form action={signOutAction}>
+                <button className="business-vendor-account-item" type="submit">
+                  <LogOut aria-hidden="true" size={16} />
+                  Sign out
+                </button>
+              </form>
+            </div>
+          </details>
         </header>
         <div className="business-vendor-page-content">{children}</div>
       </div>

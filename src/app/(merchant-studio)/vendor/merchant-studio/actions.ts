@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { isMerchantPlanKey } from "@/lib/merchant-plans";
 import { getMerchantPlanPaymentDetails } from "@/lib/payments/merchant-subscriptions";
 import { initializePaystackSubscription, PaystackApiError } from "@/lib/payments/paystack";
+import { revalidatePath } from "next/cache";
+import { getMerchantWarehousingAccess } from "@/lib/merchant-warehousing";
 
 export type MerchantSubscriptionActionState = {
   authorizationUrl?: string;
@@ -156,4 +158,58 @@ export async function beginMerchantSubscription(
       reference,
     };
   }
+}
+
+export type CreateInboundState = {
+  error?: string;
+  message?: string;
+  reference?: string;
+};
+
+export async function createInboundShipment(
+  _previousState: CreateInboundState,
+  formData: FormData,
+): Promise<CreateInboundState> {
+  const { supabase, tier } = await getMerchantWarehousingAccess("premium");
+  if (tier !== "premium") return { error: "SFS Premium Merchant tier required." };
+
+  const weightValue = String(formData.get("declaredWeight") ?? "").trim();
+  const weight = Number(weightValue);
+  if (!/^(?:\d+(?:\.\d{1,3})?|\d*\.\d{1,3})$/.test(weightValue) || !Number.isFinite(weight) || weight < 0 || weight > 100000) {
+    return { error: "Enter a valid declared weight in kilograms." };
+  }
+  const notes = String(formData.get("notes") ?? "").trim();
+  if (notes.length > 1000) return { error: "Notes are limited to 1000 characters." };
+
+  const skuLines = String(formData.get("items") ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (!skuLines.length) return { error: "Add at least one expected SKU and quantity." };
+
+  const items = skuLines.map((line) => {
+    const match = /^(.+?)\s*[|:,]\s*(\d{1,7})$/.exec(line);
+    if (!match) throw new Error("Use one line per SKU, for example SKU-001 | 25.");
+    const sku = match[1].trim();
+    const quantity = Number(match[2]);
+    if (sku.length > 120 || quantity < 1 || quantity > 1000000) {
+      throw new Error("Use a valid SKU and quantity.");
+    }
+    return { sku, quantity };
+  });
+
+  const { data, error } = await supabase.rpc("merchant_create_inbound_shipment", {
+    p_declared_weight_kg: weight,
+    p_notes: notes,
+    p_items: items,
+  });
+  if (error) return { error: "We could not create the inbound shipment. Verify your details and tier." };
+  if (typeof data !== "object" || data === null) return { error: "The inbound shipment result was unavailable." };
+  const result = data as Record<string, unknown>;
+  revalidatePath("/vendor/merchant-studio/inbound");
+  revalidatePath("/vendor/merchant-studio");
+  return {
+    message: "Inbound shipment request submitted.",
+    reference: typeof result.reference_number === "string" ? result.reference_number : undefined,
+  };
 }

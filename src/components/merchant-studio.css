@@ -41,6 +41,16 @@
   width: 100%;
 }
 
+.merchant-studio-plan-description {
+  color: #514078;
+  display: block;
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 8px auto 0;
+  max-width: 420px;
+  text-align: center;
+}
+
 .merchant-studio-plan:hover {
   transform: translateY(-3px);
 }
@@ -130,7 +140,7 @@
 
 .merchant-subscription-checkout {
   align-items: flex-start;
-  background: #b6b0ba;
+  background: #ebe0f4;
   box-sizing: border-box;
   color: #262238;
   display: flex;
@@ -155,8 +165,190 @@
   margin-top: 8px;
 }
 
+.merchant-studio-page {
+  display: grid;
+  gap: 24px;
+}
+
+.merchant-studio-page-heading > span {
+  color: #716083;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.merchant-studio-page-heading h1 {
+  color: #262238;
+  font-size: clamp(26px, 3vw, 36px);
+  letter-spacing: -0.035em;
+  margin: 8px 0;
+}
+
+.merchant-studio-page-heading p {
+  color: #6f6578;
+  font-size: 14px;
+  margin: 0;
+}
+
+.merchant-studio-overview-cards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.merchant-studio-overview-card {
+  background: #fff;
+  border: 1px solid rgb(71 41 163 / 8%);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgb(41 31 66 / 5%);
+  display: grid;
+  gap: 12px;
+  min-height: 100px;
+  padding: 20px;
+}
+
+.merchant-studio-overview-card > span {
+  color: #776d80;
+  font-size: 13px;
+}
+
+.merchant-studio-overview-card strong {
+  color: #30254c;
+  font-size: 19px;
+}
+
+.merchant-studio-overview-card strong small {
+  color: #776d80;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.merchant-studio-overview-card .merchant-studio-status {
+  color: #4729a3;
+  font-size: 15px;
+}
+
+.merchant-studio-status.is-past_due {
+  color: #a23d34;
+}
+
+.merchant-studio-overview-action {
+  align-items: center;
+  background: #4729a3;
+  border-radius: 10px;
+  color: #fff;
+  display: inline-flex;
+  font-size: 14px;
+  font-weight: 700;
+  justify-content: center;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 18px;
+  text-decoration: none;
+}
+
+.merchant-studio-overview-action:hover {
+  background: #392083;
+}
+
+.warehouse-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.warehouse-panel {
+  background: #fff;
+  border: 1px solid rgb(71 41 163 / 8%);
+  border-radius: 16px;
+  box-sizing: border-box;
+  padding: 20px;
+}
+
+.warehouse-panel h2 {
+  color: #30254c;
+  font-size: 17px;
+  margin: 0 0 14px;
+}
+
+.warehouse-table {
+  display: grid;
+  overflow-x: auto;
+}
+
+.warehouse-table-row {
+  align-items: center;
+  border-top: 1px solid #eee8f3;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(5, minmax(110px, 1fr));
+  min-width: 700px;
+  padding: 12px 8px;
+}
+
+.warehouse-table-head {
+  border-top: 0;
+  color: #776d80;
+  font-size: 12px;
+}
+
+.warehouse-empty {
+  color: #776d80;
+  margin: 0;
+}
+
+.warehouse-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+  max-width: 720px;
+}
+
+.warehouse-form label {
+  color: #514078;
+  display: grid;
+  font-size: 13px;
+  font-weight: 700;
+  gap: 8px;
+}
+
+.warehouse-form input,
+.warehouse-form textarea {
+  border: 1px solid #d8cfe2;
+  border-radius: 10px;
+  font: inherit;
+  padding: 10px 12px;
+}
+
+.warehouse-form button {
+  background: #4729a3;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  justify-self: start;
+  padding: 12px 18px;
+}
+
+.warehouse-feedback {
+  color: #4729a3;
+  margin: 0;
+}
+
+.warehouse-feedback.is-error {
+  color: #8c2525;
+}
+
 @media (max-width: 540px) {
   .merchant-studio-plans {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .merchant-studio-overview-cards {
     grid-template-columns: minmax(0, 1fr);
   }
 }
