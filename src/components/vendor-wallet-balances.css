@@ -1,0 +1,187 @@
+.vendor-wallet-balances {
+  background: #fff;
+  border: 1px solid #eeedf3;
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.vendor-wallet-balances-heading {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.vendor-wallet-balances-eyebrow {
+  color: #8d8999;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.vendor-wallet-balances-heading h2 {
+  color: #302c3f;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  margin: 5px 0;
+}
+
+.vendor-wallet-balances-heading p {
+  color: #777487;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.vendor-wallet-balances-link {
+  align-items: center;
+  color: #6949c5;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+  gap: 6px;
+  text-decoration: none;
+}
+
+.vendor-wallet-balances-link:hover {
+  color: #5034a7;
+}
+
+.vendor-wallet-balances-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vendor-wallet-balance-card {
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  display: flex;
+  gap: 14px;
+  min-height: 128px;
+  padding: 20px;
+}
+
+.vendor-wallet-balance-card.is-naira {
+  background: linear-gradient(125deg, #6949c5, #8063d4);
+  color: #fff;
+}
+
+.vendor-wallet-balance-card.is-spacekoin {
+  background: linear-gradient(125deg, #fbf8ff, #f3efff);
+  border-color: #e9e2fb;
+  color: #302c3f;
+}
+
+.vendor-wallet-balance-icon {
+  align-items: center;
+  background: rgb(255 255 255 / 16%);
+  border-radius: 12px;
+  color: inherit;
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 44px;
+  justify-content: center;
+  width: 44px;
+}
+
+.is-spacekoin .vendor-wallet-balance-icon {
+  background: #e8e0fb;
+  color: #6949c5;
+}
+
+.vendor-wallet-balance-card > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.vendor-wallet-balance-card small {
+  color: inherit;
+  font-size: 12px;
+  opacity: 0.82;
+}
+
+.vendor-wallet-balance-card strong {
+  color: inherit;
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.vendor-wallet-balance-card strong span {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.vendor-wallet-balance-card > div > span {
+  color: inherit;
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+.vendor-wallet-balances-note {
+  color: #777487;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 14px 0 0;
+}
+
+.vendor-wallet-balances.is-compact {
+  padding: 20px;
+}
+
+.vendor-wallet-balances.is-compact .vendor-wallet-balances-heading {
+  margin-bottom: 14px;
+}
+
+.vendor-wallet-balances.is-compact .vendor-wallet-balances-heading h2 {
+  font-size: 16px;
+}
+
+.vendor-wallet-balances.is-compact .vendor-wallet-balance-card {
+  min-height: 98px;
+  padding: 14px 16px;
+}
+
+.vendor-wallet-balances.is-compact .vendor-wallet-balance-icon {
+  height: 38px;
+  width: 38px;
+}
+
+.vendor-wallet-balances.is-compact .vendor-wallet-balance-card strong {
+  font-size: 24px;
+}
+
+.vendor-wallet-balances.is-compact .vendor-wallet-balances-note {
+  margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+  .vendor-wallet-balances {
+    padding: 18px;
+  }
+
+  .vendor-wallet-balances-heading {
+    align-items: flex-start;
+  }
+
+  .vendor-wallet-balances-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vendor-wallet-balance-card {
+    min-height: 104px;
+  }
+}
+
+@media (max-width: 420px) {
+  .vendor-wallet-balances.is-compact .vendor-wallet-balances-heading {
+    flex-direction: column;
+    gap: 10px;
+  }
+}

@@ -4,6 +4,7 @@ import {
   Package, ShoppingBag, ShoppingCart, Store, Tag,
 } from "lucide-react";
 import type { VendorOrderSummary } from "@/lib/vendor-orders";
+import { VendorWalletBalances } from "@/components/vendor-wallet-balances";
 
 type BusinessVendorDashboardProps = {
   businessName: string;
@@ -64,6 +65,8 @@ export function BusinessVendorDashboard({ businessName, verificationStatus, metr
           <Store aria-hidden="true" size={18} /> Merchant Studio
         </Link>
       </section>
+
+      <VendorWalletBalances compact />
 
       <section
         aria-labelledby="business-status-title"

@@ -1,4 +1,4 @@
-import { Wallet } from "lucide-react";
+import { VendorWalletBalances } from "@/components/vendor-wallet-balances";
 import { IndividualVendorDashboard } from "@/components/individual-vendor-dashboard";
 import { VendorWorkspaceBackButton } from "@/components/vendor-workspace-back-button";
 import { getVendorWorkspace } from "@/lib/vendor-workspace";
@@ -15,16 +15,10 @@ export default async function VendorWalletPage() {
           <div>
             <span className="business-dashboard-eyebrow">FINANCE &amp; ACCOUNTING</span>
             <h1>Wallet</h1>
-            <p>View your business wallet balance and payment activity.</p>
+            <p>View your business wallet balances.</p>
           </div>
         </section>
-        <section aria-label="Business wallet" className="business-dashboard-section business-vendor-wallet">
-          <span className="business-vendor-wallet-icon"><Wallet aria-hidden="true" size={22} /></span>
-          <div>
-            <h2>Business wallet coming soon</h2>
-            <p>Your business balance and transaction history will appear here when wallet services are available.</p>
-          </div>
-        </section>
+        <VendorWalletBalances />
       </main>
     );
   }

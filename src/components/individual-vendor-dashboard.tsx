@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { signOutAction } from "@/app/actions";
 import { MerchantStudio } from "@/components/merchant-studio";
+import { VendorWalletBalances } from "@/components/vendor-wallet-balances";
 import type { MerchantSubscriptionSummary } from "@/lib/merchant-plans";
 import type { VendorOrderSummary } from "@/lib/vendor-orders";
 import "./business-vendor-dashboard.css";
@@ -393,13 +394,7 @@ export function IndividualVendorDashboard({
                   <p>View your seller wallet and payment activity.</p>
                 </div>
               </section>
-              <section aria-label="Seller wallet" className="vendor-individual-panel vendor-individual-wallet">
-                <span className="vendor-individual-summary-icon"><Wallet aria-hidden="true" size={22} /></span>
-                <div>
-                  <h2>Seller wallet coming soon</h2>
-                  <p>Your seller balance and transaction history will appear here when wallet services are available.</p>
-                </div>
-              </section>
+              <VendorWalletBalances />
             </>
           ) : (
             <>
@@ -415,6 +410,8 @@ export function IndividualVendorDashboard({
                   </Link>
                 ) : null}
               </section>
+
+              <VendorWalletBalances compact />
 
           <section
             aria-labelledby="vendor-notification-title"
