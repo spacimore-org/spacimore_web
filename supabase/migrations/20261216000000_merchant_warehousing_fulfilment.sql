@@ -1190,3 +1190,5 @@ $$;
 
 revoke all on function public.set_merchant_subscription_provider_status(text, text) from public, anon, authenticated;
 grant execute on function public.set_merchant_subscription_provider_status(text, text) to service_role;
+
+commit;

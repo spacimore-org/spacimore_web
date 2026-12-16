@@ -6,6 +6,10 @@ const migration = readFileSync(
   new URL("../supabase/migrations/20261216000000_merchant_warehousing_fulfilment.sql", import.meta.url),
   "utf8",
 );
+const hubAdminMigration = readFileSync(
+  new URL("../supabase/migrations/20261216140000_admin_create_warehouse_hub.sql", import.meta.url),
+  "utf8",
+);
 
 test("warehousing migration adds tiered inventory and inbound structures", () => {
   assert.match(migration, /create table if not exists public\.warehouse_hubs/);
@@ -44,4 +48,11 @@ test("admin warehouse processing is permission guarded and auditable", () => {
   assert.match(migration, /admin_has_permission\('warehousing\.manage'\)/);
   assert.match(migration, /merchant_stock_movements/);
   assert.match(migration, /merchant_inbound_events/);
+  assert.match(migration, /'orders\.requests\.review', 'orders\.returns\.receive', 'orders\.refunds\.record'/);
+});
+
+test("warehouse hub creation validates input, checks permissions, and is audited", () => {
+  assert.match(hubAdminMigration, /admin_has_permission\('warehousing\.manage'\)/);
+  assert.match(hubAdminMigration, /invalid warehouse hub details/);
+  assert.match(hubAdminMigration, /insert into public\.admin_audit_log/);
 });

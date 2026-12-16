@@ -49,10 +49,6 @@ export default async function OperationsShipmentsPage() {
         </div>
         <Link href="/dashboard">Back to marketplace</Link>
       </header>
-      <nav className="operations-panel" aria-label="Warehouse operations">
-        <Link className="operations-action-link" href="/operations/warehousing">Merchant warehousing &amp; fulfilment</Link>
-      </nav>
-
       <section className="operations-panel" aria-labelledby="fulfillment-orders">
         <div className="operations-panel-heading">
           <div>
