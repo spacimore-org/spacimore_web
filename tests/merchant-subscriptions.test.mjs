@@ -68,6 +68,17 @@ test("merchant checkout amount and plan code come from the server configuration"
   );
 });
 
+test("renewal countdown rounds partial days up and never displays negative days", () => {
+  const { daysUntilMerchantRenewal, merchantPaidPeriodEnd } = loadMerchantPlanCatalog();
+  const now = Date.parse("2026-12-17T10:00:00Z");
+  const end = merchantPaidPeriodEnd("2026-12-15T10:00:00Z");
+  assert.equal(end, "2027-01-14T10:00:00.000Z");
+  assert.equal(daysUntilMerchantRenewal(end, now), 28);
+  assert.equal(daysUntilMerchantRenewal("2026-12-16T10:00:00Z", now), 0);
+  assert.throws(() => daysUntilMerchantRenewal("not-a-date", now), /Invalid/);
+  assert.throws(() => merchantPaidPeriodEnd("not-a-date"), /Invalid/);
+});
+
 test("plan artwork displays only the confirmed Naira monthly price", () => {
   const prices = {
     "passive2.svg": "8,500",
@@ -107,6 +118,12 @@ test("checkout trusts the catalog and verifies the returned Paystack reference b
   assert.match(callback, /p_amount_kobo: transaction\.amount/);
   assert.match(callback, /p_currency: transaction\.currency/);
   assert.match(callback, /redirect\("\/vendor\/merchant-studio"\)/);
+});
+
+test("the Merchant Studio overview does not require active warehousing for an inactive subscription", () => {
+  const overview = readSource("src/app/(merchant-studio)/vendor/merchant-studio/page.tsx");
+  assert.match(overview, /subscription\.status === "active"\s*\?\s*await getMerchantWarehousingOverview\(\)\s*:\s*null/);
+  assert.match(overview, /\{warehouse\s*\?/);
 });
 
 test("subscription webhook events do not fall through to marketplace order confirmation", () => {

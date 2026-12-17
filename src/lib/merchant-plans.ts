@@ -32,8 +32,21 @@ export type MerchantSubscriptionSummary = {
   amountKobo: number;
   status: "pending" | "active" | "past_due" | "expired" | "cancelled" | "failed";
   reference: string;
+  lastPaymentAt: string | null;
 };
 
 export function isMerchantPlanKey(value: unknown): value is MerchantPlanKey {
   return typeof value === "string" && Object.hasOwn(MERCHANT_PLANS, value);
+}
+
+export function merchantPaidPeriodEnd(lastPaymentAt: string) {
+  const timestamp = Date.parse(lastPaymentAt);
+  if (!Number.isFinite(timestamp)) throw new Error("Invalid merchant subscription payment date.");
+  return new Date(timestamp + 30 * 86_400_000).toISOString();
+}
+
+export function daysUntilMerchantRenewal(date: string, now = Date.now()) {
+  const timestamp = Date.parse(date);
+  if (!Number.isFinite(timestamp)) throw new Error("Invalid merchant subscription renewal date.");
+  return Math.max(0, Math.ceil((timestamp - now) / 86_400_000));
 }

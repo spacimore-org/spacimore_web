@@ -158,6 +158,7 @@ export async function initializePaystackTransaction(input: {
   amountKobo: number;
   reference: string;
   orderId: string;
+  mobile?: boolean;
 }) {
   const siteUrl = getSiteUrl().replace(/\/+$/, "");
   const data = await paystackRequest<{ authorization_url: string; reference: string }>(
@@ -169,7 +170,7 @@ export async function initializePaystackTransaction(input: {
         amount: input.amountKobo,
         currency: "NGN",
         reference: input.reference,
-        callback_url: `${siteUrl}/mp/checkout/complete`,
+        callback_url: `${siteUrl}${input.mobile ? "/api/mobile/checkout/return" : "/mp/checkout/complete"}`,
         metadata: { order_id: input.orderId },
       }),
     },

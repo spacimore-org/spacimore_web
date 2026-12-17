@@ -18,8 +18,12 @@ const planDescriptions: Record<MerchantPlanKey, string> = {
 
 export function MerchantStudio({
   subscription,
+  paidPeriodEnd = null,
+  daysRemaining = null,
 }: {
   subscription: MerchantSubscriptionSummary | null;
+  paidPeriodEnd?: string | null;
+  daysRemaining?: number | null;
 }) {
   const [selectedPlan, setSelectedPlan] = useState<MerchantPlanKey | null>(null);
   const [actionState, formAction, isPending] = useActionState(
@@ -66,6 +70,16 @@ export function MerchantStudio({
                 maximumFractionDigits: 0,
               }).format(subscription.amountKobo / 100)} per month
             </p>
+            {subscription.status === "active" ? (
+              paidPeriodEnd && daysRemaining !== null ? (
+                <p>
+                  30 days after recorded payment: {new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeZone: "Africa/Lagos" }).format(new Date(paidPeriodEnd))}
+                  {" "}({daysRemaining} days remaining)
+                </p>
+              ) : (
+                <p>Payment date is unavailable. Please contact support if this persists.</p>
+              )
+            ) : null}
             {subscription.status === "pending" ? (
               <Link href={`/vendor/merchant-studio/checkout?reference=${encodeURIComponent(subscription.reference)}`}>
                 Check payment status

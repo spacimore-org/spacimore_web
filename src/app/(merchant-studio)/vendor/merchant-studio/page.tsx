@@ -39,7 +39,9 @@ export default async function MerchantStudioPage() {
           : subscription.status === "failed"
             ? "Failed"
             : "Active";
-  const warehouse = await getMerchantWarehousingOverview();
+  const warehouse = subscription.status === "active"
+    ? await getMerchantWarehousingOverview()
+    : null;
 
   return (
     <main className="merchant-studio-page">
@@ -62,7 +64,7 @@ export default async function MerchantStudioPage() {
           <span>Subscription status</span>
           <strong className={`merchant-studio-status is-${subscription.status}`}>{statusLabel}</strong>
         </article>
-        {subscription.status === "active" ? (
+        {warehouse ? (
           <>
             <article className="merchant-studio-overview-card"><span>Stored inventory</span><strong>{warehouse.storedInventory}</strong></article>
             <article className="merchant-studio-overview-card"><span>Pending inbound shipments</span><strong>{warehouse.pendingInboundShipments}</strong></article>

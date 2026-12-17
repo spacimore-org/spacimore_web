@@ -7,7 +7,7 @@ export async function getMerchantStudioWorkspace() {
   const supabase = await createClient();
   const { data: subscriptionRow, error: subscriptionError } = await supabase
     .from("merchant_subscriptions")
-    .select("plan_key, status, paystack_reference, amount_kobo")
+    .select("plan_key, status, paystack_reference, amount_kobo, last_payment_at")
     .eq("vendor_id", vendor.userId)
     .in("status", ["pending", "active", "past_due", "expired", "cancelled", "failed"])
     .maybeSingle();
@@ -25,6 +25,9 @@ export async function getMerchantStudioWorkspace() {
         && subscriptionRow.status !== "cancelled"
         && subscriptionRow.status !== "failed") ||
       typeof subscriptionRow.paystack_reference !== "string" ||
+      (subscriptionRow.last_payment_at !== null &&
+        (typeof subscriptionRow.last_payment_at !== "string" ||
+          !Number.isFinite(Date.parse(subscriptionRow.last_payment_at)))) ||
       !Number.isSafeInteger(amountKobo) ||
       amountKobo < 1
     ) {
@@ -35,6 +38,7 @@ export async function getMerchantStudioWorkspace() {
       amountKobo,
       status: subscriptionRow.status,
       reference: subscriptionRow.paystack_reference,
+      lastPaymentAt: subscriptionRow.last_payment_at,
     };
   }
 
