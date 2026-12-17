@@ -1,4 +1,5 @@
 import { getMerchantWarehousingAccess } from "@/lib/merchant-warehousing";
+import { MerchantStudioPageHeading } from "@/components/merchant-studio-page-heading";
 
 export const instant = false;
 
@@ -15,11 +16,11 @@ export default async function MerchantDistributionPage() {
   const hubNames = new Map(hubs?.map((hub) => [hub.id, hub.name]) ?? []);
   return (
     <main className="merchant-studio-page">
-      <section className="merchant-studio-page-heading">
-        <span>HUB DISTRIBUTION</span>
-        <h1>Multi-hub inventory</h1>
-        <p>Visibility into stock location and transfer progress for your full or premium tier.</p>
-      </section>
+      <MerchantStudioPageHeading
+        description="Visibility into stock location and transfer progress for your full or premium tier."
+        label="HUB DISTRIBUTION"
+        title="Multi-hub inventory"
+      />
       <section className="warehouse-panel">
         <h2>Inventory by hub</h2>
         {inventory?.length ? (

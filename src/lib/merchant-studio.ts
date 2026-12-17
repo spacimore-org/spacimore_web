@@ -1,8 +1,9 @@
+import { cache } from "react";
 import { getVendorWorkspace } from "@/lib/vendor-workspace";
 import { isMerchantPlanKey, type MerchantSubscriptionSummary } from "@/lib/merchant-plans";
 import { createClient } from "@/lib/supabase/server";
 
-export async function getMerchantStudioWorkspace() {
+export const getMerchantStudioWorkspace = cache(async function getMerchantStudioWorkspace() {
   const vendor = await getVendorWorkspace();
   const supabase = await createClient();
   const { data: subscriptionRow, error: subscriptionError } = await supabase
@@ -56,4 +57,4 @@ export async function getMerchantStudioWorkspace() {
   }
 
   return { vendor, subscription };
-}
+});

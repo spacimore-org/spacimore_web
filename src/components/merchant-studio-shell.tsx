@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { MerchantPlanKey } from "@/lib/merchant-plans";
+import "./merchant-studio.css";
 import "./merchant-studio-shell.css";
 
 export function MerchantStudioShell({
@@ -26,6 +27,15 @@ export function MerchantStudioShell({
 }) {
   const pathname = usePathname();
   const onOverview = pathname === "/vendor/merchant-studio";
+  const hasSectionHeading = [
+    "/vendor/merchant-studio/subscription",
+    "/vendor/merchant-studio/warehousing",
+    "/vendor/merchant-studio/inventory",
+    "/vendor/merchant-studio/fulfilment",
+    "/vendor/merchant-studio/activity",
+    "/vendor/merchant-studio/inbound",
+    "/vendor/merchant-studio/distribution",
+  ].includes(pathname);
   const hasWarehousing = planKey !== null;
   const hasInbound = planKey === "premium";
   const hasDistribution = planKey === "full" || planKey === "premium";
@@ -90,10 +100,12 @@ export function MerchantStudioShell({
           <strong>Merchant Studio</strong>
         </header>
         <div className="merchant-studio-page-content">
-          <Link className="merchant-studio-back-link" href="/vendor/dashboard">
-            <ArrowLeft aria-hidden="true" size={18} />
-            <span>Back to Vendor Dashboard</span>
-          </Link>
+          {!hasSectionHeading ? (
+            <Link className="merchant-studio-back-link" href="/vendor/dashboard">
+              <ArrowLeft aria-hidden="true" size={18} />
+              <span>Back to Vendor Dashboard</span>
+            </Link>
+          ) : null}
           {children}
         </div>
       </div>

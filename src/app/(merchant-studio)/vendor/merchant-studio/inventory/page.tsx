@@ -1,4 +1,5 @@
 import { getMerchantInventory } from "@/lib/merchant-warehousing";
+import { MerchantStudioPageHeading } from "@/components/merchant-studio-page-heading";
 
 export const instant = false;
 
@@ -7,11 +8,11 @@ export default async function MerchantInventoryPage() {
   const hubNames = new Map(hubs.map((hub) => [hub.id, hub.name]));
   return (
     <main className="merchant-studio-page">
-      <section className="merchant-studio-page-heading">
-        <span>MY INVENTORY</span>
-        <h1>Stored stock</h1>
-        <p>Available and reserved quantities in your subscribed storage.</p>
-      </section>
+      <MerchantStudioPageHeading
+        description="Available and reserved quantities in your subscribed storage."
+        label="MY INVENTORY"
+        title="Stored stock"
+      />
       <section className="warehouse-panel">
         {inventory.length ? (
           <div className="warehouse-table" role="table" aria-label="Merchant inventory">
@@ -28,7 +29,7 @@ export default async function MerchantInventoryPage() {
               </div>
             ))}
           </div>
-        ) : <p className="warehouse-empty">No stored inventory is registered for this merchant.</p>}
+        ) : <p className="warehouse-empty">Order Package in progress</p>}
       </section>
     </main>
   );

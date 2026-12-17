@@ -1,4 +1,5 @@
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getUnreadNotificationCount } from "@/lib/notifications";
@@ -15,7 +16,7 @@ function isSellerType(sellerType: string): sellerType is SellerType {
   return sellerType === "individual" || sellerType === "business";
 }
 
-export async function getVendorWorkspace() {
+export const getVendorWorkspace = cache(async function getVendorWorkspace() {
   await connection();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
@@ -51,4 +52,4 @@ export async function getVendorWorkspace() {
     verificationStatus: profile.verification_status,
     unreadNotifications,
   };
-}
+});

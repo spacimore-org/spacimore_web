@@ -170,6 +170,60 @@
   gap: 24px;
 }
 
+.merchant-studio-section-heading {
+  background: linear-gradient(120deg, #fff 0%, #f4edfa 100%);
+  border: 1px solid rgb(71 41 163 / 12%);
+  border-left: 4px solid #6b45bd;
+  border-radius: 18px;
+  box-shadow: 0 10px 28px rgb(41 31 66 / 6%);
+  gap: 0;
+  padding: clamp(20px, 3vw, 32px);
+}
+
+.merchant-studio-section-heading > span {
+  display: block;
+}
+
+.merchant-studio-section-back {
+  align-items: center;
+  background: rgb(71 41 163 / 7%);
+  border: 1px solid rgb(71 41 163 / 12%);
+  border-radius: 9px;
+  color: #4729a3;
+  display: inline-flex;
+  font-size: 13px;
+  font-weight: 700;
+  gap: 8px;
+  margin-bottom: 24px;
+  min-height: 38px;
+  padding: 0 12px;
+  text-decoration: none;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.merchant-studio-section-back:hover {
+  background: rgb(71 41 163 / 12%);
+  border-color: rgb(71 41 163 / 25%);
+}
+
+.merchant-studio-section-back:focus-visible {
+  outline: 3px solid #8e60ff;
+  outline-offset: 3px;
+}
+
+.merchant-studio-section-heading > span {
+  color: #6b45a0;
+}
+
+.merchant-studio-section-heading h1 {
+  color: #30254c;
+}
+
+.merchant-studio-section-heading p {
+  color: #6f6578;
+  max-width: 620px;
+}
+
 .merchant-studio-page-heading > span {
   color: #716083;
   font-size: 11px;
@@ -354,17 +408,34 @@
 }
 
 @media (min-width: 541px) {
+  .merchant-studio-plans {
+    /* Preserve the current card size with a 15px gap. */
+    column-gap: 15px;
+    margin-inline: auto;
+    width: max(calc(50.97% - 33px), calc(49.34% + 11px));
+  }
+
   .merchant-studio-plan {
     margin-inline: 0;
-    width: 96.74%;
+    width: 100%;
   }
 
   .merchant-studio-plan:nth-child(odd) {
     justify-self: end;
   }
 
+  .merchant-studio-plan:nth-child(odd) img {
+    transform: scaleX(1.0923);
+    transform-origin: left center;
+  }
+
   .merchant-studio-plan:nth-child(even) {
     justify-self: start;
+  }
+
+  .merchant-studio-plan:nth-child(even) img {
+    transform: scaleX(1.0923);
+    transform-origin: right center;
   }
 
   .merchant-studio-current-plan {

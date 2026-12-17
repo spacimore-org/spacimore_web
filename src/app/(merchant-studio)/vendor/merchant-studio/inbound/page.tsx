@@ -1,4 +1,5 @@
 import { InboundShipmentForm } from "@/components/inbound-shipment-form";
+import { MerchantStudioPageHeading } from "@/components/merchant-studio-page-heading";
 import { getMerchantWarehousingAccess } from "@/lib/merchant-warehousing";
 
 export const instant = false;
@@ -23,11 +24,11 @@ export default async function MerchantInboundPage() {
   const rate = processingPricing?.confirmed ? Number(processingPricing.amount_kobo) : null;
   return (
     <main className="merchant-studio-page">
-      <section className="merchant-studio-page-heading">
-        <span>SFS PREMIUM MERCHANT</span>
-        <h1>Inbound shipments</h1>
-        <p>Submit bulk stock for warehouse receiving, QC, barcode registration and distribution.</p>
-      </section>
+      <MerchantStudioPageHeading
+        description="Submit bulk stock for warehouse receiving, QC, barcode registration and distribution."
+        label="SFS PREMIUM MERCHANT"
+        title="Inbound shipments"
+      />
       <section className="warehouse-panel">
         <h2>Processing rate</h2>
         {rate === null ? (

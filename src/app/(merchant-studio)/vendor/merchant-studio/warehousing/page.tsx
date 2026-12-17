@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MerchantStudioPageHeading } from "@/components/merchant-studio-page-heading";
 import { MERCHANT_PLANS } from "@/lib/merchant-plans";
 import {
   getMerchantWarehousingAccess,
@@ -13,11 +14,11 @@ export default async function MerchantWarehousingPage() {
   const plan = MERCHANT_PLANS[tier];
   return (
     <main className="merchant-studio-page">
-      <section className="merchant-studio-page-heading">
-        <span>WAREHOUSING &amp; FULFILMENT</span>
-        <h1>{plan.name}</h1>
-        <p>Storage and operational activity for your active merchant tier.</p>
-      </section>
+      <MerchantStudioPageHeading
+        description="Storage and operational activity for your active merchant tier."
+        label="WAREHOUSING & FULFILMENT"
+        title={plan.name}
+      />
       <section className="merchant-studio-overview-cards">
         <article className="merchant-studio-overview-card"><span>Stored inventory</span><strong>{overview.storedInventory}</strong></article>
         <article className="merchant-studio-overview-card"><span>Pending inbound shipments</span><strong>{overview.pendingInboundShipments}</strong></article>

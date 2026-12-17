@@ -1,4 +1,5 @@
 import { getMerchantWarehousingAccess } from "@/lib/merchant-warehousing";
+import { MerchantStudioPageHeading } from "@/components/merchant-studio-page-heading";
 
 export const instant = false;
 
@@ -12,11 +13,11 @@ export default async function MerchantFulfilmentPage() {
   if (error) throw error;
   return (
     <main className="merchant-studio-page">
-      <section className="merchant-studio-page-heading">
-        <span>FULFILMENT ORDERS</span>
-        <h1>Warehouse processing</h1>
-        <p>Track picking, packing and dispatch progress for merchant orders.</p>
-      </section>
+      <MerchantStudioPageHeading
+        description="Track picking, packing and dispatch progress for merchant orders."
+        label="FULFILMENT ORDERS"
+        title="Warehouse processing"
+      />
       <section className="warehouse-panel">
         {jobs?.length ? (
           <div className="warehouse-table" role="table" aria-label="Fulfilment jobs">

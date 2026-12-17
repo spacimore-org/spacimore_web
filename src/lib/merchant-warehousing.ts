@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getVendorWorkspace } from "@/lib/vendor-workspace";
 import { createClient } from "@/lib/supabase/server";
@@ -14,7 +15,9 @@ export type MerchantWarehousingOverview = {
   outstandingOperationalChargesKobo: number;
 };
 
-export async function getMerchantWarehousingAccess(requiredTier?: MerchantPlanKey | "fullOrPremium") {
+export const getMerchantWarehousingAccess = cache(async function getMerchantWarehousingAccess(
+  requiredTier?: MerchantPlanKey | "fullOrPremium",
+) {
   const vendor = await getVendorWorkspace();
   const supabase = await createClient();
   const { data: subscription, error } = await supabase
@@ -40,7 +43,7 @@ export async function getMerchantWarehousingAccess(requiredTier?: MerchantPlanKe
     redirect("/vendor/merchant-studio/subscription");
   }
   return { vendor, supabase, tier: subscription.plan_key };
-}
+});
 
 export async function getMerchantWarehousingOverview(): Promise<MerchantWarehousingOverview> {
   const { supabase, tier: activeTier } = await getMerchantWarehousingAccess();

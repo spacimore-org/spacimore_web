@@ -1,4 +1,5 @@
 import { getMerchantWarehousingAccess } from "@/lib/merchant-warehousing";
+import { MerchantStudioPageHeading } from "@/components/merchant-studio-page-heading";
 
 export const instant = false;
 
@@ -13,11 +14,11 @@ export default async function MerchantActivityPage() {
   if (error) throw error;
   return (
     <main className="merchant-studio-page">
-      <section className="merchant-studio-page-heading">
-        <span>ACTIVITY HISTORY</span>
-        <h1>Warehouse activity</h1>
-        <p>Auditable stock movements and operational records.</p>
-      </section>
+      <MerchantStudioPageHeading
+        description="Auditable stock movements and operational records."
+        label="ACTIVITY HISTORY"
+        title="Warehouse activity"
+      />
       <section className="warehouse-panel">
         {movements?.length ? (
           <div className="warehouse-table" role="table" aria-label="Stock activity">
