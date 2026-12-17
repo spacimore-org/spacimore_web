@@ -18,6 +18,20 @@ function load(path, options = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const currentUser = "user" in options ? options.user : user;
+  const dashboardSummary = options.dashboardSummary ?? {
+    products: {
+      totalProducts: 0,
+      liveProducts: 0,
+      pendingProducts: 0,
+      rejectedProducts: 0,
+      totalStock: 0,
+      lowStockProducts: 0,
+      outOfStockProducts: 0,
+    },
+    totalOrders: 0,
+    grossSalesKobo: 0,
+    recentOrders: [],
+  };
   let queriedId;
   const modules = {
     "react/jsx-runtime": { jsx, jsxs: jsx },
@@ -44,11 +58,12 @@ function load(path, options = {}) {
       } }) }),
     }) },
     "@/lib/vendor-orders": {
-      getVendorOrders: async () => ({ rows: options.orderRows ?? [], error: options.ordersError ?? null }),
-      summarizeVendorOrders: (rows, limit = Number.POSITIVE_INFINITY) => (
-        [...new Map(rows.map((row) => [row.order_id, { id: row.order_id }])).values()].slice(0, limit)
-      ),
+      getVendorDashboardSummary: async () => ({
+        summary: dashboardSummary,
+        error: options.summaryError ?? null,
+      }),
     },
+    "@/lib/notifications": { getUnreadNotificationCount: async () => options.unreadNotifications ?? 0 },
     "./marketplace.css": {},
     "../marketplace.css": {},
   };
@@ -110,18 +125,20 @@ test("individual vendor dashboard summarizes stock and paid sales", async () => 
   const individual = load("../src/app/vendor/dashboard/page.tsx", {
     user: individualUser,
     profile: { seller_type: "individual", store_name: "My Store", verification_status: "approved" },
-    products: [
-      { status: "live", stock_quantity: 2 },
-      { status: "live", stock_quantity: 0 },
-      { status: "pending", stock_quantity: 0 },
-      { status: "live", stock_quantity: 10 },
-    ],
-    orderRows: [
-      { order_id: "paid-order", order_status: "processing", payment_status: "paid", line_total_kobo: 10000 },
-      { order_id: "paid-order", order_status: "processing", payment_status: "paid", line_total_kobo: 2500 },
-      { order_id: "refunded-order", order_status: "refunded", payment_status: "paid", line_total_kobo: 4000 },
-      { order_id: "pending-order", order_status: "pending", payment_status: "pending", line_total_kobo: 9000 },
-    ],
+    dashboardSummary: {
+      products: {
+        totalProducts: 4,
+        liveProducts: 3,
+        pendingProducts: 1,
+        rejectedProducts: 0,
+        totalStock: 12,
+        lowStockProducts: 1,
+        outOfStockProducts: 1,
+      },
+      totalOrders: 3,
+      grossSalesKobo: 12500,
+      recentOrders: [],
+    },
   });
   const rendered = await individual.page();
   assert.deepEqual(JSON.parse(JSON.stringify(rendered.props.metrics)), {

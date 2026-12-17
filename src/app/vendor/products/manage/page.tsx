@@ -21,11 +21,18 @@ const filters = [
 ] as const;
 
 const naira = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN" });
+const pageSize = 25;
+
+function manageProductsHref(status: string, page: number) {
+  const params = new URLSearchParams({ status });
+  if (page > 1) params.set("page", String(page));
+  return `/vendor/products/manage?${params.toString()}`;
+}
 
 export default async function ManageVendorProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; page?: string }>;
 }) {
   await connection();
   const supabase = await createClient();
@@ -57,15 +64,22 @@ export default async function ManageVendorProductsPage({
     );
   }
 
-  const { status } = await searchParams;
+  const { status, page: pageParam } = await searchParams;
   const activeFilter = filters.find((filter) => filter.value === status)?.value ?? "all";
+  const parsedPage = Number(pageParam);
+  const page = Number.isSafeInteger(parsedPage) && parsedPage > 0
+    ? Math.min(parsedPage, 10000)
+    : 1;
+  const start = (page - 1) * pageSize;
   let query = supabase
     .from("products")
     .select("id, name, price_kobo, stock_quantity, status, review_note, created_at, product_images(storage_path, position)")
     .eq("vendor_id", data.user.id)
     .order("created_at", { ascending: false });
   if (activeFilter !== "all") query = query.eq("status", activeFilter);
-  const { data: products, error: productsError } = await query;
+  const { data: productBatch, error: productsError } = await query.range(start, start + pageSize);
+  const hasNextPage = (productBatch?.length ?? 0) > pageSize;
+  const products = productBatch?.slice(0, pageSize) ?? null;
 
   return (
     <main className="vendor-products vendor-add-product vendor-manage-products">
@@ -91,7 +105,7 @@ export default async function ManageVendorProductsPage({
             <Link
               aria-current={activeFilter === filter.value ? "page" : undefined}
               className={activeFilter === filter.value ? "is-active" : undefined}
-              href={`/vendor/products/manage?status=${filter.value}`}
+              href={manageProductsHref(filter.value, 1)}
               key={filter.value}
             >
               {filter.label}
@@ -112,7 +126,7 @@ export default async function ManageVendorProductsPage({
                 return (
                   <li key={product.id}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {imageUrl ? <img alt="" className="vendor-product-thumb" height={56} src={imageUrl} width={56} /> : null}
+                    {imageUrl ? <img alt="" className="vendor-product-thumb" height={56} loading="lazy" src={imageUrl} width={56} /> : null}
                     <div className="vendor-manage-product-details">
                       <strong>{product.name}</strong>
                       <span>{naira.format(Number(product.price_kobo) / 100)} · {product.stock_quantity} in stock</span>
@@ -137,6 +151,13 @@ export default async function ManageVendorProductsPage({
               {activeFilter === "all" ? <Link href="/vendor/products/addproduct">Add your first product</Link> : null}
             </div>
           )}
+          {productsError ? null : page > 1 || hasNextPage ? (
+            <nav aria-label="Product list pages" className="vendor-product-pagination">
+              {page > 1 ? <Link href={manageProductsHref(activeFilter, page - 1)}>Previous</Link> : <span />}
+              <span>Page {page}</span>
+              {hasNextPage ? <Link href={manageProductsHref(activeFilter, page + 1)}>Next</Link> : <span />}
+            </nav>
+          ) : null}
         </section>
       </div>
     </main>

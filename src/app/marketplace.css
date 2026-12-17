@@ -1366,7 +1366,7 @@
   aspect-ratio: 1 / 1;
   background:
     linear-gradient(rgb(255 255 255 / 84%), rgb(255 255 255 / 84%)),
-    url("/storage.png") center / cover;
+    url("/hero-storage.webp") center / cover;
   border: 1px solid rgb(255 255 255 / 68%);
   border-radius: 14px;
   color: #26342e;
@@ -5226,7 +5226,7 @@
 .storage-hero {
   background:
     linear-gradient(90deg, rgb(48 30 62 / 92%) 0%, rgb(48 30 62 / 72%) 48%, rgb(48 30 62 / 10%) 100%),
-    url("/storage.png") center / cover;
+    url("/hero-storage.webp") center / cover;
 }
 
 .food-hero {
