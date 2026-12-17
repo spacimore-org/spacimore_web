@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { isMerchantPlanKey } from "@/lib/merchant-plans";
 import { getMerchantPlanPaymentDetails } from "@/lib/payments/merchant-subscriptions";
-import { initializePaystackSubscription, PaystackApiError } from "@/lib/payments/paystack";
+import { initializeMerchantSubscriptionPayment, PaystackApiError } from "@/lib/payments/paystack";
 import { revalidatePath } from "next/cache";
 import { getMerchantWarehousingAccess } from "@/lib/merchant-warehousing";
 
@@ -67,7 +67,7 @@ export async function beginMerchantSubscription(
   const admin = createAdminClient();
   const { data: existing, error: existingError } = await admin
     .from("merchant_subscriptions")
-    .select("plan_key, status, checkout_url, paystack_reference")
+    .select("plan_key, status, checkout_url, paystack_reference, approval_status")
     .eq("vendor_id", user.id)
     .in("status", ["pending", "active", "past_due"])
     .maybeSingle();
@@ -79,6 +79,9 @@ export async function beginMerchantSubscription(
     return { message: "Your merchant plan is already active. Open Merchant Studio to continue." };
   }
   if (existing?.status === "pending") {
+    if (existing.approval_status && existing.approval_status !== "awaiting_payment") {
+      return { message: "Your payment is confirmed. Your subscription is awaiting review." };
+    }
     if (existing.plan_key !== planKey) {
       return {
         error: "A payment is already in progress for a different plan. Check its status before selecting another plan.",
@@ -103,6 +106,7 @@ export async function beginMerchantSubscription(
     amount_kobo: plan.amountKobo,
     currency: "NGN",
     status: "pending",
+    approval_status: "awaiting_payment",
   });
   if (insertError) {
     console.error("Unable to prepare merchant subscription checkout.");
@@ -110,11 +114,10 @@ export async function beginMerchantSubscription(
   }
 
   try {
-    const authorizationUrl = await initializePaystackSubscription({
+    const authorizationUrl = await initializeMerchantSubscriptionPayment({
       email: user.email,
       amountKobo: plan.amountKobo,
       reference,
-      planCode: plan.planCode,
       planKey,
     });
     const { error: checkoutUrlError } = await admin
@@ -158,6 +161,38 @@ export async function beginMerchantSubscription(
       reference,
     };
   }
+}
+
+export async function manageMerchantSubscription(formData: FormData): Promise<void> {
+  const action = formData.get("action");
+  const planKey = formData.get("planKey");
+  if (action !== "cancel" && action !== "upgrade") {
+    throw new Error("Invalid subscription action.");
+  }
+  if (action === "upgrade" && !isMerchantPlanKey(planKey)) {
+    throw new Error("Select a valid upgrade plan.");
+  }
+
+  const supabase = await createClient();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
+  if (
+    !authData.user ||
+    authData.user.user_metadata.account_role !== "seller" ||
+    authData.user.user_metadata.account_verified !== true
+  ) {
+    throw new Error("A verified merchant account is required to manage a subscription.");
+  }
+  const { error } = await supabase.rpc("vendor_manage_merchant_subscription", {
+    p_action: action,
+    p_plan_key: action === "upgrade" ? planKey : null,
+  });
+  if (error) {
+    console.error("Unable to manage merchant subscription.", error);
+    throw new Error("The subscription could not be updated. Refresh and retry.");
+  }
+  revalidatePath("/vendor/merchant-studio");
+  revalidatePath("/vendor/merchant-studio/subscription");
 }
 
 export type CreateInboundState = {

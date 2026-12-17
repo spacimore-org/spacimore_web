@@ -36,7 +36,7 @@ async function MerchantSubscriptionCheckoutContent({ searchParams }: CheckoutPag
   const supabase = await createClient();
   const { data: subscription, error: subscriptionError } = await supabase
     .from("merchant_subscriptions")
-    .select("status")
+    .select("status, approval_status")
     .eq("vendor_id", vendor.userId)
     .eq("paystack_reference", reference)
     .maybeSingle();
@@ -45,8 +45,14 @@ async function MerchantSubscriptionCheckoutContent({ searchParams }: CheckoutPag
     return <CheckoutResultView result="unavailable" reference={reference} />;
   }
   if (!subscription) return <CheckoutResultView result="failed" />;
+  if (subscription.approval_status && subscription.approval_status !== "awaiting_payment") {
+    redirect("/vendor/merchant-studio/subscription");
+  }
   if (subscription.status === "active") redirect("/vendor/merchant-studio");
-  if (subscription.status !== "pending") return <CheckoutResultView result="failed" />;
+  if (
+    subscription.status !== "pending" &&
+    !(subscription.status === "cancelled" && subscription.approval_status === "awaiting_payment")
+  ) return <CheckoutResultView result="failed" />;
 
   let result: CheckoutResult = "pending";
   let paymentConfirmed = false;
@@ -55,13 +61,16 @@ async function MerchantSubscriptionCheckoutContent({ searchParams }: CheckoutPag
     if (transaction.status === "success") {
       const admin = createAdminClient();
       const { data: confirmation, error: confirmationError } = await admin.rpc(
-        "confirm_merchant_subscription_payment",
+        "confirm_merchant_subscription_payment_v2",
         {
           p_reference: reference,
           p_amount_kobo: transaction.amount,
           p_currency: transaction.currency,
           p_provider_customer_code: transaction.customer?.customer_code ?? null,
           p_provider_subscription_code: transaction.subscription?.subscription_code ?? null,
+          p_authorization_code: transaction.authorization?.reusable === true
+            ? transaction.authorization.authorization_code ?? null : null,
+          p_paid_at: transaction.paid_at ?? transaction.transaction_date ?? null,
         },
       );
       if (confirmationError) {
@@ -71,7 +80,9 @@ async function MerchantSubscriptionCheckoutContent({ searchParams }: CheckoutPag
         typeof confirmation === "object" &&
         confirmation !== null &&
         "status" in confirmation &&
-        confirmation.status === "active"
+        (confirmation.status === "active" || confirmation.status === "order_received" ||
+          confirmation.status === "in_progress" || confirmation.status === "activated" ||
+          confirmation.status === "refund_pending")
       ) {
         paymentConfirmed = true;
       } else {

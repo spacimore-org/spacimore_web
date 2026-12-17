@@ -1,1 +1,4 @@
 project_id = "doccdrbetbbnwplebvam"
+
+[functions.merchant-subscription-maintenance]
+verify_jwt = false

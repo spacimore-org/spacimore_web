@@ -5,6 +5,7 @@ import { isValidPaystackSignature, verifyPaystackTransaction } from "@/lib/payme
 
 const orderReferencePattern = /^spm_[a-f0-9]{32}$/i;
 const subscriptionReferencePattern = /^spm_sub_[a-f0-9]{32}$/;
+const renewalReferencePattern = /^spm_renew_[a-f0-9]{32}_\d{14}$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -104,16 +105,32 @@ export async function POST(request: Request) {
 
     const supabase = createAdminClient();
     if (subscriptionReferencePattern.test(reference)) {
-      const { error } = await supabase.rpc("confirm_merchant_subscription_payment", {
+      const { error } = await supabase.rpc("confirm_merchant_subscription_payment_v2", {
         p_reference: reference,
         p_amount_kobo: transaction.amount,
         p_currency: transaction.currency,
         p_provider_customer_code: transaction.customer?.customer_code ?? null,
         p_provider_subscription_code: transaction.subscription?.subscription_code ?? null,
+        p_authorization_code: transaction.authorization?.reusable === true
+          ? transaction.authorization.authorization_code ?? null : null,
+        p_paid_at: transaction.paid_at ?? transaction.transaction_date ?? null,
       });
       if (error) {
         console.error("Unable to record verified merchant subscription payment.");
         return NextResponse.json({ error: "Subscription payment could not be recorded." }, { status: 500 });
+      }
+      return NextResponse.json({ received: true });
+    }
+    if (renewalReferencePattern.test(reference)) {
+      const { error } = await supabase.rpc("record_merchant_subscription_renewal_v2", {
+        p_reference: reference,
+        p_amount_kobo: transaction.amount,
+        p_currency: transaction.currency,
+        p_paid_at: transaction.paid_at ?? transaction.transaction_date ?? null,
+      });
+      if (error) {
+        console.error("Unable to record verified merchant subscription renewal.");
+        return NextResponse.json({ error: "Subscription renewal could not be recorded." }, { status: 500 });
       }
       return NextResponse.json({ received: true });
     }

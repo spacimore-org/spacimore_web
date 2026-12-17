@@ -15,6 +15,9 @@ export type PaystackTransaction = {
   currency: string;
   customer?: { customer_code?: string } | null;
   subscription?: { subscription_code?: string } | null;
+  authorization?: { authorization_code?: string; reusable?: boolean } | null;
+  paid_at?: string | null;
+  transaction_date?: string | null;
   plan?: string | { plan_code?: string } | null;
 };
 
@@ -194,11 +197,10 @@ export async function initializePaystackTransaction(input: {
   return data.authorization_url;
 }
 
-export async function initializePaystackSubscription(input: {
+export async function initializeMerchantSubscriptionPayment(input: {
   email: string;
   amountKobo: number;
   reference: string;
-  planCode: string;
   planKey: string;
 }) {
   const siteUrl = getSiteUrl().replace(/\/+$/, "");
@@ -211,7 +213,7 @@ export async function initializePaystackSubscription(input: {
         amount: input.amountKobo,
         currency: "NGN",
         reference: input.reference,
-        plan: input.planCode,
+        channels: ["card"],
         callback_url: `${siteUrl}/vendor/merchant-studio/checkout`,
         metadata: {
           type: "merchant_subscription",
@@ -266,6 +268,23 @@ export async function verifyPaystackTransaction(reference: string) {
       (!isRecord(details) || (details[codeField] !== undefined && typeof details[codeField] !== "string"))
     ) {
       throw new PaystackApiError(`Paystack returned invalid ${field} details.`, false);
+    }
+  }
+  if (
+    transaction.authorization !== undefined &&
+    transaction.authorization !== null &&
+    (!isRecord(transaction.authorization) ||
+      (transaction.authorization.authorization_code !== undefined &&
+        typeof transaction.authorization.authorization_code !== "string") ||
+      (transaction.authorization.reusable !== undefined &&
+        typeof transaction.authorization.reusable !== "boolean"))
+  ) {
+    throw new PaystackApiError("Paystack returned invalid authorization details.", false);
+  }
+  for (const paymentDate of [transaction.paid_at, transaction.transaction_date]) {
+    if (paymentDate !== undefined && paymentDate !== null &&
+      (typeof paymentDate !== "string" || !Number.isFinite(Date.parse(paymentDate)))) {
+      throw new PaystackApiError("Paystack returned an invalid payment date.", false);
     }
   }
   if (

@@ -7,9 +7,11 @@ export async function getMerchantStudioWorkspace() {
   const supabase = await createClient();
   const { data: subscriptionRow, error: subscriptionError } = await supabase
     .from("merchant_subscriptions")
-    .select("plan_key, status, paystack_reference, amount_kobo, last_payment_at")
+    .select("plan_key, status, paystack_reference, amount_kobo, last_payment_at, approval_status, renewal_enabled, requested_plan_key, requested_plan_status")
     .eq("vendor_id", vendor.userId)
     .in("status", ["pending", "active", "past_due", "expired", "cancelled", "failed"])
+    .order("created_at", { ascending: false })
+    .limit(1)
     .maybeSingle();
   if (subscriptionError) throw subscriptionError;
 
@@ -25,6 +27,13 @@ export async function getMerchantStudioWorkspace() {
         && subscriptionRow.status !== "cancelled"
         && subscriptionRow.status !== "failed") ||
       typeof subscriptionRow.paystack_reference !== "string" ||
+      (subscriptionRow.approval_status !== null &&
+        !["awaiting_payment", "order_received", "in_progress", "activated", "refund_pending", "refunded"].includes(subscriptionRow.approval_status)) ||
+      typeof subscriptionRow.renewal_enabled !== "boolean" ||
+      (subscriptionRow.requested_plan_key !== null && !isMerchantPlanKey(subscriptionRow.requested_plan_key)) ||
+      (subscriptionRow.requested_plan_status !== null &&
+        subscriptionRow.requested_plan_status !== "requested" &&
+        subscriptionRow.requested_plan_status !== "approved") ||
       (subscriptionRow.last_payment_at !== null &&
         (typeof subscriptionRow.last_payment_at !== "string" ||
           !Number.isFinite(Date.parse(subscriptionRow.last_payment_at)))) ||
@@ -37,6 +46,10 @@ export async function getMerchantStudioWorkspace() {
       planKey: subscriptionRow.plan_key,
       amountKobo,
       status: subscriptionRow.status,
+      approvalStatus: subscriptionRow.approval_status,
+      renewalEnabled: subscriptionRow.renewal_enabled,
+      requestedPlanKey: subscriptionRow.requested_plan_key,
+      requestedPlanStatus: subscriptionRow.requested_plan_status,
       reference: subscriptionRow.paystack_reference,
       lastPaymentAt: subscriptionRow.last_payment_at,
     };

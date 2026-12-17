@@ -31,6 +31,10 @@ export type MerchantSubscriptionSummary = {
   planKey: MerchantPlanKey;
   amountKobo: number;
   status: "pending" | "active" | "past_due" | "expired" | "cancelled" | "failed";
+  approvalStatus: "awaiting_payment" | "order_received" | "in_progress" | "activated" | "refund_pending" | "refunded" | null;
+  renewalEnabled: boolean;
+  requestedPlanKey: MerchantPlanKey | null;
+  requestedPlanStatus: "requested" | "approved" | null;
   reference: string;
   lastPaymentAt: string | null;
 };
@@ -49,4 +53,17 @@ export function daysUntilMerchantRenewal(date: string, now = Date.now()) {
   const timestamp = Date.parse(date);
   if (!Number.isFinite(timestamp)) throw new Error("Invalid merchant subscription renewal date.");
   return Math.max(0, Math.ceil((timestamp - now) / 86_400_000));
+}
+
+export function hasMerchantSubscriptionAccess(
+  status: string,
+  approvalStatus: string | null,
+  lastPaymentAt: string | null,
+  now = Date.now(),
+) {
+  if (status !== "active") return false;
+  if (approvalStatus === null) return true;
+  if (approvalStatus !== "activated" || !lastPaymentAt) return false;
+  const paymentTime = Date.parse(lastPaymentAt);
+  return Number.isFinite(paymentTime) && paymentTime + 30 * 86_400_000 > now;
 }

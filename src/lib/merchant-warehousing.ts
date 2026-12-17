@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { getVendorWorkspace } from "@/lib/vendor-workspace";
 import { createClient } from "@/lib/supabase/server";
-import { isMerchantPlanKey, type MerchantPlanKey } from "@/lib/merchant-plans";
+import { hasMerchantSubscriptionAccess, isMerchantPlanKey, type MerchantPlanKey } from "@/lib/merchant-plans";
 
 export type MerchantWarehousingOverview = {
   tier: MerchantPlanKey | null;
@@ -19,12 +19,20 @@ export async function getMerchantWarehousingAccess(requiredTier?: MerchantPlanKe
   const supabase = await createClient();
   const { data: subscription, error } = await supabase
     .from("merchant_subscriptions")
-    .select("plan_key, status")
+    .select("plan_key, status, approval_status, last_payment_at")
     .eq("vendor_id", vendor.userId)
     .eq("status", "active")
     .maybeSingle();
   if (error) throw error;
-  if (!subscription || !isMerchantPlanKey(subscription.plan_key)) redirect("/vendor/merchant-studio/subscription");
+  if (
+    !subscription ||
+    !isMerchantPlanKey(subscription.plan_key) ||
+    !hasMerchantSubscriptionAccess(
+      subscription.status,
+      subscription.approval_status,
+      subscription.last_payment_at,
+    )
+  ) redirect("/vendor/merchant-studio/subscription");
   if (requiredTier === "fullOrPremium" && !["full", "premium"].includes(subscription.plan_key)) {
     redirect("/vendor/merchant-studio/subscription");
   }
