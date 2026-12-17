@@ -38,4 +38,6 @@
 <text x="96" y="184" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-size="44" font-weight="700">&#x20A6;124,000</text>
 <text x="98" y="226" fill="#A7A6A6" font-family="Arial, Helvetica, sans-serif" font-size="16">Per month</text>
 </g>
+<rect x="90" y="288" width="350" height="32" fill="#4730A5"/>
+<text x="98" y="311" fill="#F7EAEA" font-family="Arial, Helvetica, sans-serif" font-size="24">Cross docking networking mapping</text>
 </svg>
