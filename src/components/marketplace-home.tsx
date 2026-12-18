@@ -55,59 +55,12 @@ import {
   marketplaceProducts,
   type MarketplaceProduct,
 } from "@/lib/marketplace-products";
+import { findNearestDeliveryCity } from "@/lib/delivery-cities";
 import { heroSlides } from "@/lib/marketplace-hero-slides";
 import { storageSpaces } from "@/lib/storage-spaces";
 import { DiscoveryVerticals } from "@/components/discovery-verticals";
 
 const productCategories = ["All", "Groceries", "Fashion", "Electronics", "Home", "Beauty"];
-
-const deliveryCities = [
-  { name: "Abuja", latitude: 9.0765, longitude: 7.3986 },
-  { name: "Abeokuta", latitude: 7.1475, longitude: 3.3619 },
-  { name: "Akure", latitude: 7.2571, longitude: 5.2058 },
-  { name: "Asaba", latitude: 6.198, longitude: 6.729 },
-  { name: "Benin City", latitude: 6.335, longitude: 5.6037 },
-  { name: "Calabar", latitude: 4.9517, longitude: 8.322 },
-  { name: "Enugu", latitude: 6.5244, longitude: 7.5105 },
-  { name: "Ibadan", latitude: 7.3775, longitude: 3.947 },
-  { name: "Ilorin", latitude: 8.4966, longitude: 4.5421 },
-  { name: "Jos", latitude: 9.8965, longitude: 8.8583 },
-  { name: "Kaduna", latitude: 10.5105, longitude: 7.4165 },
-  { name: "Kano", latitude: 12.0022, longitude: 8.592 },
-  { name: "Lagos", latitude: 6.5244, longitude: 3.3792 },
-  { name: "Maiduguri", latitude: 11.8311, longitude: 13.151 },
-  { name: "Makurdi", latitude: 7.7337, longitude: 8.5361 },
-  { name: "Minna", latitude: 9.6139, longitude: 6.5569 },
-  { name: "Onitsha", latitude: 6.1667, longitude: 6.7833 },
-  { name: "Owerri", latitude: 5.4836, longitude: 7.0333 },
-  { name: "Port Harcourt", latitude: 4.8156, longitude: 7.0498 },
-  { name: "Sokoto", latitude: 13.0059, longitude: 5.2476 },
-  { name: "Uyo", latitude: 5.0377, longitude: 7.9128 },
-  { name: "Warri", latitude: 5.5167, longitude: 5.75 },
-  { name: "Yola", latitude: 9.2035, longitude: 12.4954 },
-];
-
-function findNearestDeliveryCity(latitude: number, longitude: number) {
-  const radians = Math.PI / 180;
-  let nearestCity: { name: string; distance: number } | null = null;
-
-  for (const city of deliveryCities) {
-    const latitudeDifference = (city.latitude - latitude) * radians;
-    const longitudeDifference = (city.longitude - longitude) * radians;
-    const distance = 6371 * 2 * Math.asin(Math.sqrt(
-      Math.sin(latitudeDifference / 2) ** 2 +
-      Math.cos(latitude * radians) *
-      Math.cos(city.latitude * radians) *
-      Math.sin(longitudeDifference / 2) ** 2,
-    ));
-
-    if (!nearestCity || distance < nearestCity.distance) {
-      nearestCity = { name: city.name, distance };
-    }
-  }
-
-  return nearestCity && nearestCity.distance <= 100 ? nearestCity.name : null;
-}
 
 const nearbyProducts: MarketplaceProduct[] = [
   {
@@ -123,6 +76,7 @@ const nearbyProducts: MarketplaceProduct[] = [
   marketplaceProducts[1],
   marketplaceProducts[7],
   marketplaceProducts[11],
+  marketplaceProducts[4],
 ];
 
 const serviceListings = [
@@ -239,13 +193,6 @@ const featuredPromotions = [
     imagePosition: "center",
   },
   {
-    title: "Book A Pro",
-    subtitle: "Trusted local artisans",
-    href: "/services",
-    image: "https://images.pexels.com/photos/4625626/pexels-photo-4625626.jpeg?auto=compress&cs=tinysrgb&w=600",
-    imagePosition: "center 42%",
-  },
-  {
     title: "Order Food",
     subtitle: "Restaurants across Nigeria",
     href: "/food",
@@ -253,31 +200,38 @@ const featuredPromotions = [
     imagePosition: "center",
   },
   {
-    title: "Find Storage",
+    title: "Book a Pro",
+    subtitle: "Trusted local artisans",
+    href: "/services",
+    image: "https://images.pexels.com/photos/4625626/pexels-photo-4625626.jpeg?auto=compress&cs=tinysrgb&w=600",
+    imagePosition: "center 42%",
+  },
+  {
+    title: "Storage",
     subtitle: "Space when you need it",
     href: "/storage",
     image: "https://images.pexels.com/photos/4483938/pexels-photo-4483938.jpeg?auto=compress&cs=tinysrgb&w=600",
     imagePosition: "center",
   },
   {
-    title: "Agents",
+    title: "Agent",
     subtitle: "Products and inspections",
     href: "#earn-with-us",
     image: "https://images.pexels.com/photos/8815820/pexels-photo-8815820.jpeg?auto=compress&cs=tinysrgb&w=600",
     imagePosition: "center 42%",
   },
   {
-    title: "Earn Rewards",
-    subtitle: "Share & Get Paid",
-    href: "#earn-with-us",
-    image: "https://images.pexels.com/photos/5486778/pexels-photo-5486778.jpeg?auto=compress&cs=tinysrgb&w=600",
-    imagePosition: "center",
-  },
-  {
     title: "Spacekoins",
     subtitle: "Vouchers and coins",
     href: "#popular",
     image: "https://images.pexels.com/photos/6771899/pexels-photo-6771899.jpeg?auto=compress&cs=tinysrgb&w=600",
+    imagePosition: "center",
+  },
+  {
+    title: "Earn Rewards",
+    subtitle: "Share & Get Paid",
+    href: "#earn-with-us",
+    image: "https://images.pexels.com/photos/5486778/pexels-photo-5486778.jpeg?auto=compress&cs=tinysrgb&w=600",
     imagePosition: "center",
   },
 ] as const;
@@ -588,7 +542,7 @@ function MobileMarketplaceSheet({
   onClose: () => void;
   signedInUser?: { displayName: string; dashboardHref?: string };
 }) {
-  if (sheet === "cart") return <MobileCartSheet onClose={onClose} />;
+  if (sheet === "cart") return <MarketplaceCartDrawer onClose={onClose} />;
 
   const isHubs = sheet === "hubs";
   const title = isHubs
@@ -657,7 +611,7 @@ function MobileMarketplaceSheet({
   );
 }
 
-function MobileCartSheet({ onClose }: { onClose: () => void }) {
+function MarketplaceCartDrawer({ onClose }: { onClose: () => void }) {
   const [items, setItems] = useState<MobileCartEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
@@ -731,21 +685,31 @@ function MobileCartSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="mobile-sheet-backdrop"
+      className="market-cart-drawer-backdrop"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
       <section
-        aria-labelledby="mobile-cart-title"
+        aria-labelledby="market-cart-title"
         aria-modal="true"
-        className="mobile-action-sheet mobile-cart-sheet"
+        className="market-cart-drawer"
         role="dialog"
       >
-        <header className="mobile-sheet-header">
-          <div className="mobile-sheet-handle" />
-          <h2 id="mobile-cart-title">Your cart</h2>
-          <button aria-label="Close cart" className="mobile-sheet-close" onClick={onClose} type="button">
+        <header className="market-cart-drawer-header">
+          <div className="market-cart-drawer-heading">
+            <h2 id="market-cart-title">Shopping Cart</h2>
+            <p>
+              {isLoading
+                ? "Loading your cart…"
+                : errorMessage
+                  ? "Cart unavailable"
+                  : items.length
+                    ? `${items.length} ${items.length === 1 ? "item" : "items"} in your cart`
+                    : "Your Cart Is Empty"}
+            </p>
+          </div>
+          <button aria-label="Close cart" className="market-cart-drawer-close" onClick={onClose} type="button">
             <X aria-hidden="true" size={20} />
           </button>
         </header>
@@ -825,9 +789,12 @@ function MobileCartSheet({ onClose }: { onClose: () => void }) {
           </>
         ) : (
           <div className="mobile-cart-state">
-            <ShoppingCart aria-hidden="true" size={28} />
-            <p>Your cart is empty.</p>
-            <Link href="/mp" onClick={onClose}>Browse products</Link>
+            <span aria-hidden="true" className="market-cart-empty-illustration">
+              <ShoppingCart size={42} />
+            </span>
+            <h3>Your Cart Is Empty</h3>
+            <p>Looks like you haven&apos;t added anything to your cart yet!</p>
+            <Link className="market-cart-empty-action" href="/mp" onClick={onClose}>Shop Now</Link>
           </div>
         )}
       </section>
@@ -1156,14 +1123,15 @@ export function MarketplaceHome({
             <a href="#earn-with-us"><UsersRound aria-hidden="true" size={15} /><span>Earn With Us</span></a>
           </nav>
           <nav className="market-account-actions" aria-label="Account">
-            <Link
+            <button
               aria-label={`Cart, ${cartCount} items`}
               className="market-cart-button market-cart-button-desktop"
-              href="/mp/cart"
+              onClick={() => setMobileSheet("cart")}
+              type="button"
             >
               <ShoppingCart aria-hidden="true" size={20} />
               <span aria-hidden="true" className="market-cart-count">{cartCount}</span>
-            </Link>
+            </button>
             {signedInUser ? (
               <MarketplaceAccountMenu signedInUser={signedInUser} />
             ) : (
@@ -1289,8 +1257,8 @@ export function MarketplaceHome({
         <section className="curated-section" id="popular" aria-labelledby="curated-title">
           <div className="curated-heading">
             <div>
-              <span>CURATED FOR YOU</span>
-              <h2 id="curated-title">Popular Near you</h2>
+              <span>TOP RATED PRODUCTS</span>
+              <h2 id="curated-title">Top rated products near you</h2>
             </div>
             <Link href="/mp">See all products</Link>
           </div>
@@ -1314,7 +1282,7 @@ export function MarketplaceHome({
           )}
           {filteredProducts.length ? (
             <div aria-live="polite" className="nearby-product-grid">
-              {filteredProducts.slice(0, 4).map((product) => (
+              {filteredProducts.slice(0, 6).map((product) => (
                 <NearbyProductCard
                   isSaved={savedItems.has(product.id)}
                   key={product.id}

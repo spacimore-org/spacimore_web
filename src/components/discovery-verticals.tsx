@@ -39,7 +39,7 @@ export function DiscoveryVerticals() {
         <div className="discovery-heading">
           <div>
             <span>VERIFIED PROFESSIONALS</span>
-            <h2 id="services-title">Popular Services Near You</h2>
+            <h2 id="services-title">Top Rated &amp; Verified Artisans Near You</h2>
           </div>
           <Link href="/services">See all services</Link>
         </div>

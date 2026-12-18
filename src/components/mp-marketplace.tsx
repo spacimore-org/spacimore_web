@@ -2,31 +2,38 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Baby,
   Camera,
   CarFront,
+  ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Dumbbell,
   Gamepad2,
   Heart,
   House,
+  HardHat,
   LayoutGrid,
   MapPin,
-  Menu,
   Search,
   ShieldCheck,
   Shirt,
   ShoppingCart,
   Smartphone,
   Store,
+  Utensils,
   UserRound,
+  UsersRound,
   Warehouse,
   X,
 } from "lucide-react";
 import { BrandLink } from "@/components/brand-link";
+import { signOutAction } from "@/app/actions";
 import { addToCart, cartCount as getCartCount } from "@/lib/cart";
+import { findNearestDeliveryCity } from "@/lib/delivery-cities";
+import { heroSlides } from "@/lib/marketplace-hero-slides";
 import { marketplaceProducts, type MarketplaceProduct } from "@/lib/marketplace-products";
 
 const categoryLinks = [
@@ -61,6 +68,17 @@ export function MpMarketplace({
   const [cartCount, setCartCount] = useState(0);
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [deliveryCity, setDeliveryCity] = useState<string | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
+  const [locationMessage, setLocationMessage] = useState("");
+  const [activeHeroSlide, setActiveHeroSlide] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setActiveHeroSlide((current) => (current + 1) % heroSlides.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!showMobileMenu) return;
@@ -98,29 +116,117 @@ export function MpMarketplace({
     });
   };
 
+  const findMyLocation = () => {
+    setLocationMessage("");
+    if (!navigator.geolocation) {
+      setLocationMessage("Location isn't available in this browser.");
+      return;
+    }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const nearestCity = findNearestDeliveryCity(coords.latitude, coords.longitude);
+        setIsLocating(false);
+        if (!nearestCity) {
+          setDeliveryCity(null);
+          setLocationMessage("No supported city was found near your location.");
+          return;
+        }
+
+        setDeliveryCity(nearestCity);
+      },
+      (error) => {
+        setIsLocating(false);
+        if (error.code === error.PERMISSION_DENIED) {
+          setLocationMessage("Allow location access in your browser and try again.");
+        } else if (error.code === error.TIMEOUT) {
+          setLocationMessage("Location timed out. Please try again.");
+        } else {
+          setLocationMessage("Couldn't determine your location. Please try again.");
+        }
+      },
+      { enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 },
+    );
+  };
+
+  const showHeroSlide = (offset: number) => {
+    setActiveHeroSlide((current) => (current + offset + heroSlides.length) % heroSlides.length);
+  };
+
+  const activeSlide = heroSlides[activeHeroSlide];
+  const HeroKickerIcon = activeSlide.KickerIcon;
+
   return (
     <div className="mp-page">
-      <header className="mp-header">
-        <div className="mp-header-inner">
-          <BrandLink className="mp-brand" />
-          <nav className="mp-nav" aria-label="Main navigation">
-            <Link className="is-active" href="/mp">Marketplace</Link>
-            <Link href="/services">Services</Link>
-            <Link href="/food">Food</Link>
-            <Link href="/#storage">Storage</Link>
-            <Link href="/#earn-with-us">Earn With Us</Link>
-          </nav>
-          <div className="mp-actions">
-            {signedInUser ? (
-              <Link href={signedInUser.dashboardHref ?? "/dashboard"}><UserRound size={18} />Hi, {signedInUser.displayName}</Link>
-            ) : (
-              <><Link href="/login">Log In</Link><Link className="mp-get-started" href="/signup">Get Started</Link></>
-            )}
-            <Link className="mp-cart" href="/mp/cart" aria-label={`Cart with ${cartCount} items`}>
-              <ShoppingCart size={20} /><span>{cartCount}</span>
-            </Link>
+      <header className="market-header">
+        <div className="market-container market-header-inner">
+          <div className="market-header-brand-group">
+            <BrandLink className="market-brand" />
           </div>
-          <button className="mp-mobile-menu" type="button" aria-label="Open menu" aria-expanded={showMobileMenu} onClick={() => setShowMobileMenu(true)}><Menu size={22} /></button>
+          <div className="market-location-control">
+            <button
+              aria-describedby={locationMessage ? "mp-location-message" : undefined}
+              aria-label={deliveryCity
+                ? `Delivery location, approximately ${deliveryCity}. Click to update.`
+                : "Use your device location to find your nearest city"}
+              aria-busy={isLocating}
+              className="market-location-button"
+              disabled={isLocating}
+              onClick={findMyLocation}
+              type="button"
+            >
+              <MapPin aria-hidden="true" size={19} />
+              <span className="market-location-copy">
+                <small>{deliveryCity ? "Approximate location" : "Deliver to"}</small>
+                <strong>{isLocating ? "Finding city..." : deliveryCity ?? "Use my location"}</strong>
+              </span>
+              <ChevronDown aria-hidden="true" size={14} />
+            </button>
+            {locationMessage && (
+              <span className="market-location-message" id="mp-location-message" role="status">
+                {locationMessage}
+              </span>
+            )}
+          </div>
+          <form
+            className="market-header-search mp-header-search"
+            onSubmit={(event) => event.preventDefault()}
+          >
+            <Search aria-hidden="true" size={19} />
+            <input
+              aria-label="Search products and categories"
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search products..."
+              value={query}
+            />
+          </form>
+          <nav className="market-primary-nav" aria-label="Main navigation">
+            <Link aria-current="page" className="is-active" href="/mp"><Store aria-hidden="true" size={15} /><span>Marketplace</span></Link>
+            <Link href="/services"><HardHat aria-hidden="true" size={15} /><span>Artisans</span></Link>
+            <Link href="/food"><Utensils aria-hidden="true" size={15} /><span>Food</span></Link>
+            <Link href="/storage"><Warehouse aria-hidden="true" size={15} /><span>Storage</span></Link>
+            <Link href="/#earn-with-us"><UsersRound aria-hidden="true" size={15} /><span>Earn With Us</span></Link>
+          </nav>
+          <nav className="market-account-actions" aria-label="Account">
+            <Link
+              aria-label={`Cart, ${cartCount} items`}
+              className="market-cart-button market-cart-button-desktop"
+              href="/mp/cart"
+            >
+              <ShoppingCart aria-hidden="true" size={20} />
+              <span aria-hidden="true" className="market-cart-count">{cartCount}</span>
+            </Link>
+            <MpAccountMenu signedInUser={signedInUser} />
+          </nav>
+          <Link
+            aria-label={`Cart, ${cartCount} items`}
+            className="market-cart-button market-cart-button-mobile"
+            href="/mp/cart"
+          >
+            <ShoppingCart aria-hidden="true" size={20} />
+            <span aria-hidden="true" className="market-cart-count">{cartCount}</span>
+          </Link>
         </div>
       </header>
 
@@ -161,11 +267,6 @@ export function MpMarketplace({
 
       <main className="mp-main">
         <div className="mp-search-wrap">
-          <form className="mp-search" onSubmit={(event) => event.preventDefault()}>
-            <Search aria-hidden="true" size={20} />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search products and categories" aria-label="Search products" />
-            <button type="submit">Search</button>
-          </form>
           <nav className="mp-desktop-category-row" aria-label="Marketplace categories">
             {categoryLinks.map(([label, Icon]) => (
               <button key={label} type="button" onClick={() => setQuery(label.split(" & ")[0])}><Icon size={18} /><span>{label}</span></button>
@@ -173,29 +274,66 @@ export function MpMarketplace({
           </nav>
         </div>
 
-        <section className="mp-top-grid">
-          <aside className="mp-category-menu">
-            {categoryLinks.map(([label, Icon]) => (
-              <button key={label} type="button" onClick={() => setQuery(label.split(" & ")[0])}>
-                <Icon aria-hidden="true" size={17} /><span>{label}</span><ChevronRight aria-hidden="true" size={14} />
-              </button>
-            ))}
-          </aside>
-
+        <section
+          aria-label="Featured marketplace offers"
+          aria-roledescription="carousel"
+          className="mp-top-grid"
+        >
           <div className="mp-promo">
-            <Image src="/marketplace.png" alt="Marketplace shopping promotion" fill priority sizes="(max-width: 650px) 100vw, 70vw" />
-            <div className="mp-promo-copy">
-              <span>MEGA DEALS</span>
-              <h1>Everything you need,<br /><strong>one easy order.</strong></h1>
-              <Link href="#products">Shop Deals</Link>
+            <Image
+              alt={activeSlide.alt}
+              fill
+              key={activeSlide.image}
+              priority={activeHeroSlide === 0}
+              sizes="100vw"
+              src={activeSlide.image}
+            />
+            <div
+              aria-label={`Slide ${activeHeroSlide + 1} of ${heroSlides.length}`}
+              className="mp-promo-copy"
+              key={activeSlide.kicker}
+            >
+              <div className="mp-promo-kicker">
+                <HeroKickerIcon aria-hidden="true" size={15} />
+                <span>{activeSlide.kicker}</span>
+              </div>
+              <h1>{activeSlide.title}</h1>
+              <p>{activeSlide.description}</p>
+              <div className="mp-promo-actions">
+                {activeSlide.primary && (
+                  <Link className="mp-promo-primary" href={activeSlide.primaryHref}>
+                    {activeSlide.primary}
+                  </Link>
+                )}
+                <Link
+                  className={activeSlide.primary ? "mp-promo-secondary" : "mp-promo-primary"}
+                  href={activeSlide.secondaryHref}
+                >
+                  {activeSlide.secondary}
+                </Link>
+              </div>
+            </div>
+            <div className="mp-promo-controls" aria-label="Featured offer controls">
+              <button aria-label="Previous featured offer" onClick={() => showHeroSlide(-1)} type="button">
+                <ChevronLeft aria-hidden="true" size={18} />
+              </button>
+              <div className="mp-promo-dots" role="group" aria-label="Choose a featured offer">
+                {heroSlides.map((slide, index) => (
+                  <button
+                    aria-label={`Show offer ${index + 1}: ${slide.kicker}`}
+                    aria-pressed={index === activeHeroSlide}
+                    className={index === activeHeroSlide ? "is-active" : ""}
+                    key={slide.kicker}
+                    onClick={() => setActiveHeroSlide(index)}
+                    type="button"
+                  />
+                ))}
+              </div>
+              <button aria-label="Next featured offer" onClick={() => showHeroSlide(1)} type="button">
+                <ChevronRight aria-hidden="true" size={18} />
+              </button>
             </div>
           </div>
-
-          <aside className="mp-side-promos">
-            <Link href="/signup"><ShieldCheck size={22} /><div><strong>Official Stores</strong><span>Shop verified brands</span></div></Link>
-            <Link href="/signup"><Warehouse size={22} /><div><strong>Sell on SpaciMore</strong><span>Grow your business</span></div></Link>
-            <Link href="#popular"><MapPin size={22} /><div><strong>Find Nearby</strong><span>Local fast delivery</span></div></Link>
-          </aside>
         </section>
 
         <nav className="mp-category-pills" aria-label="Popular categories">
@@ -254,9 +392,117 @@ export function MpMarketplace({
         <div className="footer-info-band"><div className="market-container footer-bottom"><span>© 2026 SpaciMore. All rights reserved.</span><span>Built for Nigerian communities</span></div></div>
       </footer>
 
-      <nav className="mobile-market-nav" aria-label="Mobile navigation">
-        <Link href="/"><House size={19} />Home</Link><Link href="/mp" className="mobile-nav-active"><LayoutGrid size={19} />Categories</Link><Link href="/mp/cart"><ShoppingCart size={19} />Cart</Link><Link href="/dashboard/account/wishlist"><Heart size={19} />Wishlist</Link><Link href={signedInUser ? signedInUser.dashboardHref ?? "/dashboard" : "/login"}><UserRound size={19} />Account</Link>
+      <nav aria-label="Mobile navigation" className="mobile-bottom-nav">
+        <Link className="mobile-bottom-nav-item" href="/">
+          <House aria-hidden="true" size={21} />
+          <span>Home</span>
+        </Link>
+        <button
+          aria-current="page"
+          aria-expanded={showMobileMenu}
+          className="mobile-bottom-nav-item is-active"
+          onClick={() => setShowMobileMenu(true)}
+          type="button"
+        >
+          <LayoutGrid aria-hidden="true" size={21} />
+          <span>Hubs</span>
+        </button>
+        <Link aria-label={`Cart, ${cartCount} items`} className="mobile-bottom-nav-item mobile-bottom-nav-cart" href="/mp/cart">
+          <span className="mobile-bottom-nav-cart-icon">
+            <ShoppingCart aria-hidden="true" size={21} />
+            <span aria-hidden="true" className="mobile-bottom-nav-count">{cartCount}</span>
+          </span>
+          <span>Cart</span>
+        </Link>
+        <Link
+          className="mobile-bottom-nav-item"
+          href={signedInUser ? signedInUser.dashboardHref ?? "/dashboard" : "/login"}
+        >
+          <span className={`mobile-bottom-nav-avatar${signedInUser ? " is-signed-in" : ""}`}>
+            <UserRound aria-hidden="true" size={20} />
+          </span>
+          <span>{signedInUser?.displayName ?? "Get started"}</span>
+        </Link>
       </nav>
+    </div>
+  );
+}
+
+function MpAccountMenu({
+  signedInUser,
+}: {
+  signedInUser?: { displayName: string; dashboardHref?: string };
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const dashboardHref = signedInUser?.dashboardHref ?? "/dashboard";
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
+        setIsOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
+  return (
+    <div className="market-account-menu" ref={menuRef}>
+      <button
+        aria-controls="mp-account-dropdown"
+        aria-expanded={isOpen}
+        className={`market-join-button ${signedInUser
+          ? "market-user-button"
+          : "market-get-started-button market-auth-menu-trigger"}`}
+        onClick={() => setIsOpen((open) => !open)}
+        ref={triggerRef}
+        type="button"
+      >
+        <UserRound aria-hidden="true" size={17} />
+        <span>{signedInUser ? `Hi, ${signedInUser.displayName}` : "Get Started"}</span>
+        {signedInUser && <ChevronDown aria-hidden="true" className="market-account-chevron" size={16} />}
+      </button>
+      <div
+        className={`market-account-dropdown${signedInUser ? "" : " market-auth-dropdown"}`}
+        hidden={!isOpen}
+        id="mp-account-dropdown"
+      >
+        {signedInUser ? (
+          <>
+            <Link href={dashboardHref} onClick={() => setIsOpen(false)}>My Dashboard</Link>
+            <form action={signOutAction}>
+              <button type="submit">Sign out</button>
+            </form>
+          </>
+        ) : (
+          <>
+            <Link className="market-auth-sign-in" href="/login" onClick={() => setIsOpen(false)}>
+              <UserRound aria-hidden="true" size={16} />
+              Sign In
+            </Link>
+            <Link className="market-auth-sign-up" href="/signup" onClick={() => setIsOpen(false)}>
+              <UserRound aria-hidden="true" size={16} />
+              Sign Up
+            </Link>
+          </>
+        )}
+      </div>
     </div>
   );
 }
