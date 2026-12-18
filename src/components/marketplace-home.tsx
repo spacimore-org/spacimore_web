@@ -5,7 +5,15 @@ import Image from "next/image";
 import { BrandLink } from "@/components/brand-link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { signOutAction } from "@/app/actions";
-import { addToCart, cartCount as getCartCount } from "@/lib/cart";
+import {
+  addToCart,
+  cartCount as getCartCount,
+  readCart,
+  removeFromCart,
+  setCartQuantity,
+  type CartItem,
+} from "@/lib/cart";
+import { createClient } from "@/lib/supabase/client";
 import {
   ArrowRight,
   BadgeCheck,
@@ -19,16 +27,21 @@ import {
   HardHat,
   Headphones,
   Heart,
+  Home,
+  LayoutGrid,
   Camera,
+  LogOut,
   MessageCircle,
+  Minus,
   Play,
+  Plus,
   Music2,
-  Menu,
   MapPin,
   Search,
   ShieldCheck,
   ShoppingCart,
   Store,
+  Trash2,
   Utensils,
   UserRound,
   UsersRound,
@@ -47,6 +60,54 @@ import { storageSpaces } from "@/lib/storage-spaces";
 import { DiscoveryVerticals } from "@/components/discovery-verticals";
 
 const productCategories = ["All", "Groceries", "Fashion", "Electronics", "Home", "Beauty"];
+
+const deliveryCities = [
+  { name: "Abuja", latitude: 9.0765, longitude: 7.3986 },
+  { name: "Abeokuta", latitude: 7.1475, longitude: 3.3619 },
+  { name: "Akure", latitude: 7.2571, longitude: 5.2058 },
+  { name: "Asaba", latitude: 6.198, longitude: 6.729 },
+  { name: "Benin City", latitude: 6.335, longitude: 5.6037 },
+  { name: "Calabar", latitude: 4.9517, longitude: 8.322 },
+  { name: "Enugu", latitude: 6.5244, longitude: 7.5105 },
+  { name: "Ibadan", latitude: 7.3775, longitude: 3.947 },
+  { name: "Ilorin", latitude: 8.4966, longitude: 4.5421 },
+  { name: "Jos", latitude: 9.8965, longitude: 8.8583 },
+  { name: "Kaduna", latitude: 10.5105, longitude: 7.4165 },
+  { name: "Kano", latitude: 12.0022, longitude: 8.592 },
+  { name: "Lagos", latitude: 6.5244, longitude: 3.3792 },
+  { name: "Maiduguri", latitude: 11.8311, longitude: 13.151 },
+  { name: "Makurdi", latitude: 7.7337, longitude: 8.5361 },
+  { name: "Minna", latitude: 9.6139, longitude: 6.5569 },
+  { name: "Onitsha", latitude: 6.1667, longitude: 6.7833 },
+  { name: "Owerri", latitude: 5.4836, longitude: 7.0333 },
+  { name: "Port Harcourt", latitude: 4.8156, longitude: 7.0498 },
+  { name: "Sokoto", latitude: 13.0059, longitude: 5.2476 },
+  { name: "Uyo", latitude: 5.0377, longitude: 7.9128 },
+  { name: "Warri", latitude: 5.5167, longitude: 5.75 },
+  { name: "Yola", latitude: 9.2035, longitude: 12.4954 },
+];
+
+function findNearestDeliveryCity(latitude: number, longitude: number) {
+  const radians = Math.PI / 180;
+  let nearestCity: { name: string; distance: number } | null = null;
+
+  for (const city of deliveryCities) {
+    const latitudeDifference = (city.latitude - latitude) * radians;
+    const longitudeDifference = (city.longitude - longitude) * radians;
+    const distance = 6371 * 2 * Math.asin(Math.sqrt(
+      Math.sin(latitudeDifference / 2) ** 2 +
+      Math.cos(latitude * radians) *
+      Math.cos(city.latitude * radians) *
+      Math.sin(longitudeDifference / 2) ** 2,
+    ));
+
+    if (!nearestCity || distance < nearestCity.distance) {
+      nearestCity = { name: city.name, distance };
+    }
+  }
+
+  return nearestCity && nearestCity.distance <= 100 ? nearestCity.name : null;
+}
 
 const nearbyProducts: MarketplaceProduct[] = [
   {
@@ -72,6 +133,16 @@ const serviceListings = [
   "Appliance repairs",
   "Deep home cleaning",
 ];
+
+type MobileSheetName = "hubs" | "cart" | "account";
+type MobileCartProduct = {
+  id: string;
+  name: string;
+  price_kobo: number;
+  stock_quantity: number;
+  imageUrl?: string;
+};
+type MobileCartEntry = CartItem & { product?: MobileCartProduct };
 
 const riderBenefits = [
   {
@@ -459,60 +530,310 @@ function MarketplaceSearchOverlay({
   );
 }
 
-function MobileMarketplaceMenu({
-  isOpen,
+function MobileMarketplaceBottomNavigation({
+  cartCount,
+  onOpenSheet,
+  signedInUser,
+}: {
+  cartCount: number;
+  onOpenSheet: (sheet: MobileSheetName) => void;
+  signedInUser?: { displayName: string; dashboardHref?: string };
+}) {
+  return (
+    <nav aria-label="Mobile navigation" className="mobile-bottom-nav">
+      <Link aria-current="page" className="mobile-bottom-nav-item is-active" href="/">
+        <Home aria-hidden="true" size={21} />
+        <span>Home</span>
+      </Link>
+      <button
+        className="mobile-bottom-nav-item"
+        onClick={() => onOpenSheet("hubs")}
+        type="button"
+      >
+        <LayoutGrid aria-hidden="true" size={21} />
+        <span>Hubs</span>
+      </button>
+      <button
+        aria-label={`Cart, ${cartCount} items`}
+        className="mobile-bottom-nav-item mobile-bottom-nav-cart"
+        onClick={() => onOpenSheet("cart")}
+        type="button"
+      >
+        <span className="mobile-bottom-nav-cart-icon">
+          <ShoppingCart aria-hidden="true" size={21} />
+          <span aria-hidden="true" className="mobile-bottom-nav-count">{cartCount}</span>
+        </span>
+        <span>Cart</span>
+      </button>
+      <button
+        className="mobile-bottom-nav-item"
+        onClick={() => onOpenSheet("account")}
+        type="button"
+      >
+        <span className={`mobile-bottom-nav-avatar${signedInUser ? " is-signed-in" : ""}`}>
+          <UserRound aria-hidden="true" size={20} />
+        </span>
+        <span>{signedInUser?.displayName ?? "Get started"}</span>
+      </button>
+    </nav>
+  );
+}
+
+function MobileMarketplaceSheet({
+  sheet,
   onClose,
   signedInUser,
 }: {
-  isOpen: boolean;
+  sheet: MobileSheetName;
   onClose: () => void;
   signedInUser?: { displayName: string; dashboardHref?: string };
 }) {
-  useEffect(() => {
-    if (!isOpen) return;
+  if (sheet === "cart") return <MobileCartSheet onClose={onClose} />;
 
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen, onClose]);
+  const isHubs = sheet === "hubs";
+  const title = isHubs
+    ? "Explore hubs"
+    : signedInUser
+      ? `Welcome, ${signedInUser.displayName}`
+      : "Get started";
+  const dashboardHref = signedInUser?.dashboardHref ?? "/dashboard/account/overview";
 
   return (
     <div
-      aria-hidden={!isOpen}
-      className={`mobile-market-menu${isOpen ? " is-open" : ""}`}
+      className="mobile-sheet-backdrop"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
     >
-      <nav aria-label="Mobile main navigation" className="mobile-market-menu-links">
-        <Link href="/mp" onClick={onClose}><Store aria-hidden="true" size={20} /><span>MarketPlace</span></Link>
-        <Link href="/services" onClick={onClose}><HardHat aria-hidden="true" size={20} /><span>Services</span></Link>
-        <Link href="/food" onClick={onClose}><Utensils aria-hidden="true" size={20} /><span>Order Food</span></Link>
-        <Link href="/storage" onClick={onClose}><Warehouse aria-hidden="true" size={20} /><span>Find Storage</span></Link>
-        <a href="#earn-with-us" onClick={onClose}><UsersRound aria-hidden="true" size={20} /><span>Agents</span></a>
-        <a href="#earn-with-us" onClick={onClose}><Gift aria-hidden="true" size={20} /><span>Earn Rewards</span></a>
-      </nav>
-      <div className="mobile-market-menu-actions">
-        {signedInUser ? (
-          <>
-            <Link className="mobile-market-login" href={signedInUser.dashboardHref ?? "/dashboard"} onClick={onClose}>My Account</Link>
+      <section
+        aria-labelledby="mobile-sheet-title"
+        aria-modal="true"
+        className={`mobile-action-sheet${isHubs ? " mobile-hubs-sheet" : " mobile-account-sheet"}`}
+        role="dialog"
+      >
+        <header className="mobile-sheet-header">
+          <div className="mobile-sheet-handle" />
+          <h2 id="mobile-sheet-title">{title}</h2>
+          <button aria-label="Close menu" className="mobile-sheet-close" onClick={onClose} type="button">
+            <X aria-hidden="true" size={20} />
+          </button>
+        </header>
+        {isHubs ? (
+          <nav aria-label="Hubs" className="mobile-hubs-grid">
+            <Link href="/mp" onClick={onClose}><Store aria-hidden="true" size={21} /><span>Marketplace</span></Link>
+            <Link href="/services" onClick={onClose}><HardHat aria-hidden="true" size={21} /><span>Artisans</span></Link>
+            <Link href="/food" onClick={onClose}><Utensils aria-hidden="true" size={21} /><span>Order Food</span></Link>
+            <Link href="/storage" onClick={onClose}><Warehouse aria-hidden="true" size={21} /><span>Find Storage</span></Link>
+            <a href="#earn-with-us" onClick={onClose}><UsersRound aria-hidden="true" size={21} /><span>Agents</span></a>
+            <a href="#earn-with-us" onClick={onClose}><Gift aria-hidden="true" size={21} /><span>Earn Rewards</span></a>
+          </nav>
+        ) : signedInUser ? (
+          <div className="mobile-account-sheet-actions">
+            <Link href={dashboardHref} onClick={onClose}>
+              <UserRound aria-hidden="true" size={19} />
+              My Account
+            </Link>
             <form action={signOutAction}>
-              <button className="mobile-market-get-started" type="submit">Sign Out</button>
+              <button type="submit">
+                <LogOut aria-hidden="true" size={19} />
+                Sign Out
+              </button>
             </form>
-          </>
+          </div>
         ) : (
-          <>
-            <Link className="mobile-market-login" href="/login" onClick={onClose}>Log In</Link>
-            <Link className="mobile-market-get-started" href="/signup" onClick={onClose}>Get Started</Link>
-          </>
+          <div className="mobile-account-sheet-actions">
+            <Link href="/login" onClick={onClose}>
+              <UserRound aria-hidden="true" size={19} />
+              Sign In
+            </Link>
+            <Link href="/signup" onClick={onClose}>
+              <UserRound aria-hidden="true" size={19} />
+              Sign Up
+            </Link>
+          </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }
 
+function MobileCartSheet({ onClose }: { onClose: () => void }) {
+  const [items, setItems] = useState<MobileCartEntry[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+
+    async function refreshCart() {
+      if (!active) return;
+      const cart = readCart();
+      setErrorMessage("");
+      if (!cart.length) {
+        if (active) {
+          setItems([]);
+          setIsLoading(false);
+        }
+        return;
+      }
+
+      if (active) setIsLoading(true);
+      const { data, error } = await supabase
+        .from("products")
+        .select("id, name, price_kobo, stock_quantity, product_images(storage_path, position)")
+        .eq("status", "live")
+        .in("id", cart.map((item) => item.productId));
+
+      if (!active) return;
+      if (error) {
+        console.error("Unable to load products for the mobile cart.", error);
+        setErrorMessage("Your cart couldn't be loaded. Please try again or open the full cart.");
+        setIsLoading(false);
+        return;
+      }
+
+      const productsById = new Map((data ?? []).map((product) => {
+        const firstImage = [...(product.product_images ?? [])]
+          .sort((left, right) => left.position - right.position)[0];
+        const imageUrl = firstImage
+          ? supabase.storage.from("product-images").getPublicUrl(firstImage.storage_path).data.publicUrl
+          : undefined;
+        return [product.id, {
+          id: product.id,
+          name: product.name,
+          price_kobo: Number(product.price_kobo),
+          stock_quantity: product.stock_quantity,
+          imageUrl,
+        }] as const;
+      }));
+
+      setItems(cart.map((item) => ({
+        ...item,
+        product: productsById.get(item.productId),
+      })));
+      setIsLoading(false);
+    }
+
+    void refreshCart();
+    const handleCartChange = () => { void refreshCart(); };
+    window.addEventListener("spacimore-cart-change", handleCartChange);
+    return () => {
+      active = false;
+      window.removeEventListener("spacimore-cart-change", handleCartChange);
+    };
+  }, []);
+
+  const subtotal = items.reduce(
+    (total, item) => total + (item.product ? item.product.price_kobo / 100 * item.quantity : 0),
+    0,
+  );
+
+  return (
+    <div
+      className="mobile-sheet-backdrop"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        aria-labelledby="mobile-cart-title"
+        aria-modal="true"
+        className="mobile-action-sheet mobile-cart-sheet"
+        role="dialog"
+      >
+        <header className="mobile-sheet-header">
+          <div className="mobile-sheet-handle" />
+          <h2 id="mobile-cart-title">Your cart</h2>
+          <button aria-label="Close cart" className="mobile-sheet-close" onClick={onClose} type="button">
+            <X aria-hidden="true" size={20} />
+          </button>
+        </header>
+        {isLoading ? (
+          <p className="mobile-cart-state">Loading your cart…</p>
+        ) : errorMessage ? (
+          <div className="mobile-cart-state">
+            <p role="alert">{errorMessage}</p>
+            <Link href="/mp/cart" onClick={onClose}>Open full cart</Link>
+          </div>
+        ) : items.length ? (
+          <>
+            <div className="mobile-cart-items">
+              {items.map(({ productId, quantity, color, size, product }) => (
+                <article className="mobile-cart-item" key={`${productId}:${color ?? ""}:${size ?? ""}`}>
+                  {product?.imageUrl ? (
+                    <Image
+                      alt={product.name}
+                      className="mobile-cart-item-image"
+                      height={68}
+                      src={product.imageUrl}
+                      unoptimized
+                      width={68}
+                    />
+                  ) : (
+                    <span className="mobile-cart-item-image mobile-cart-item-placeholder">
+                      <ShoppingCart aria-hidden="true" size={21} />
+                    </span>
+                  )}
+                  <div className="mobile-cart-item-details">
+                    <strong>{product?.name ?? "This product is no longer available"}</strong>
+                    {color || size ? (
+                      <small>{[color && `Color: ${color}`, size && `Size: ${size}`].filter(Boolean).join(" · ")}</small>
+                    ) : null}
+                    {product ? (
+                      <>
+                        <span>{formatPrice(product.price_kobo / 100)}</span>
+                        <div aria-label={`Quantity for ${product.name}`} className="mobile-cart-quantity" role="group">
+                          <button
+                            aria-label={`Decrease quantity of ${product.name}`}
+                            disabled={quantity <= 1}
+                            onClick={() => setCartQuantity(product.id, quantity - 1, { color, size })}
+                            type="button"
+                          >
+                            <Minus aria-hidden="true" size={14} />
+                          </button>
+                          <output>{quantity}</output>
+                          <button
+                            aria-label={`Increase quantity of ${product.name}`}
+                            disabled={quantity >= product.stock_quantity}
+                            onClick={() => setCartQuantity(product.id, quantity + 1, { color, size })}
+                            type="button"
+                          >
+                            <Plus aria-hidden="true" size={14} />
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <small>Remove this item to continue.</small>
+                    )}
+                  </div>
+                  <button
+                    aria-label={`Remove ${product?.name ?? "unavailable product"} from cart`}
+                    className="mobile-cart-remove"
+                    onClick={() => removeFromCart(productId, { color, size })}
+                    type="button"
+                  >
+                    <Trash2 aria-hidden="true" size={17} />
+                  </button>
+                </article>
+              ))}
+            </div>
+            <footer className="mobile-cart-footer">
+              <div><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div>
+              <Link href="/mp/cart" onClick={onClose}>Continue to checkout</Link>
+            </footer>
+          </>
+        ) : (
+          <div className="mobile-cart-state">
+            <ShoppingCart aria-hidden="true" size={28} />
+            <p>Your cart is empty.</p>
+            <Link href="/mp" onClick={onClose}>Browse products</Link>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
 function MarketplaceAccountMenu({
   signedInUser,
 }: {
@@ -575,6 +896,74 @@ function MarketplaceAccountMenu({
   );
 }
 
+function MarketplaceAuthMenu() {
+  const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
+        setIsOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
+  return (
+    <div className="market-account-menu" ref={menuRef}>
+      <button
+        aria-controls="market-auth-dropdown"
+        aria-expanded={isOpen}
+        className="market-join-button market-get-started-button market-auth-menu-trigger"
+        onClick={() => setIsOpen((open) => !open)}
+        ref={triggerRef}
+        type="button"
+      >
+        <UserRound aria-hidden="true" size={17} />
+        <span>Get Started</span>
+      </button>
+      <div
+        className="market-account-dropdown market-auth-dropdown"
+        hidden={!isOpen}
+        id="market-auth-dropdown"
+      >
+        <Link
+          className="market-auth-sign-in"
+          href="/login"
+          onClick={() => setIsOpen(false)}
+        >
+          <UserRound aria-hidden="true" size={16} />
+          Sign In
+        </Link>
+        <Link
+          className="market-auth-sign-up"
+          href="/signup"
+          onClick={() => setIsOpen(false)}
+        >
+          <UserRound aria-hidden="true" size={16} />
+          Sign Up
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 export function MarketplaceHome({
   signedInUser,
   liveProducts,
@@ -587,9 +976,12 @@ export function MarketplaceHome({
   const [savedItems, setSavedItems] = useState<Set<string>>(new Set());
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [mobileSheet, setMobileSheet] = useState<MobileSheetName | null>(null);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [activeHeroSlide, setActiveHeroSlide] = useState(0);
+  const [deliveryCity, setDeliveryCity] = useState<string | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
+  const [locationMessage, setLocationMessage] = useState("");
 
   useEffect(() => {
     const slideTimer = window.setInterval(() => {
@@ -607,6 +999,21 @@ export function MarketplaceHome({
       window.removeEventListener("spacimore-cart-change", refreshCart);
     };
   }, []);
+
+  useEffect(() => {
+    if (!mobileSheet) return;
+
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileSheet(null);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileSheet]);
 
   // Real catalog products replace the sample listings as soon as any are live.
   const hasLiveProducts = Boolean(liveProducts?.length);
@@ -640,7 +1047,41 @@ export function MarketplaceHome({
   };
 
   const closeSearch = useCallback(() => setShowSearch(false), []);
-  const closeMobileMenu = useCallback(() => setShowMobileMenu(false), []);
+  const closeMobileSheet = useCallback(() => setMobileSheet(null), []);
+
+  const findMyLocation = () => {
+    setLocationMessage("");
+    if (!navigator.geolocation) {
+      setLocationMessage("Location isn't available in this browser.");
+      return;
+    }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const nearestCity = findNearestDeliveryCity(coords.latitude, coords.longitude);
+        setIsLocating(false);
+        if (!nearestCity) {
+          setDeliveryCity(null);
+          setLocationMessage("No supported city was found near your location.");
+          return;
+        }
+
+        setDeliveryCity(nearestCity);
+      },
+      (error) => {
+        setIsLocating(false);
+        if (error.code === error.PERMISSION_DENIED) {
+          setLocationMessage("Allow location access in your browser and try again.");
+        } else if (error.code === error.TIMEOUT) {
+          setLocationMessage("Location timed out. Please try again.");
+        } else {
+          setLocationMessage("Couldn't determine your location. Please try again.");
+        }
+      },
+      { enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 },
+    );
+  };
 
   const selectSearchResult = useCallback(
     (destination: "products" | "services" | "storage", selectedQuery?: string) => {
@@ -668,59 +1109,91 @@ export function MarketplaceHome({
         <div className="market-container market-header-inner">
           <div className="market-header-brand-group">
             <BrandLink className="market-brand" />
+          </div>
+          <div className="market-location-control">
             <button
-              aria-expanded={showMobileMenu}
-              aria-label={showMobileMenu ? "Close menu" : "Open menu"}
-              className="mobile-menu-toggle"
-              onClick={() => setShowMobileMenu((isOpen) => !isOpen)}
+              aria-describedby={locationMessage ? "market-location-message" : undefined}
+              aria-label={deliveryCity
+                ? `Delivery location, approximately ${deliveryCity}. Click to update.`
+                : "Use your device location to find your nearest city"}
+              aria-busy={isLocating}
+              className="market-location-button"
+              disabled={isLocating}
+              onClick={findMyLocation}
               type="button"
             >
-              <span className="mobile-menu-icon" aria-hidden="true">
-                <Menu size={23} />
-                <X size={23} />
+              <MapPin aria-hidden="true" size={19} />
+              <span className="market-location-copy">
+                <small>{deliveryCity ? "Approximate location" : "Deliver to"}</small>
+                <strong>{isLocating ? "Finding city..." : deliveryCity ?? "Use my location"}</strong>
               </span>
+              <ChevronDown aria-hidden="true" size={14} />
             </button>
+            {locationMessage && (
+              <span
+                className="market-location-message"
+                id="market-location-message"
+                role="status"
+              >
+                {locationMessage}
+              </span>
+            )}
           </div>
+          <button
+            aria-label="Search SpaciMore"
+            className="market-header-search"
+            onClick={() => setShowSearch(true)}
+            type="button"
+          >
+            <Search aria-hidden="true" size={19} />
+            <span className="market-header-search-prompt">Search...</span>
+          </button>
           <nav className="market-primary-nav" aria-label="Main navigation">
-            <Link href="/mp">Marketplace</Link>
-            <Link href="/services">Services</Link>
-            <Link href="/food">Food</Link>
-            <Link href="/storage">Storage</Link>
-            <a href="#earn-with-us">Earn With Us</a>
+            <Link href="/mp"><Store aria-hidden="true" size={15} /><span>Marketplace</span></Link>
+            <Link href="/services"><HardHat aria-hidden="true" size={15} /><span>Artisans</span></Link>
+            <Link href="/food"><Utensils aria-hidden="true" size={15} /><span>Food</span></Link>
+            <Link href="/storage"><Warehouse aria-hidden="true" size={15} /><span>Storage</span></Link>
+            <a href="#earn-with-us"><UsersRound aria-hidden="true" size={15} /><span>Earn With Us</span></a>
           </nav>
           <nav className="market-account-actions" aria-label="Account">
-            <button
-              aria-label="Search SpaciMore"
-              className="market-header-search"
-              onClick={() => setShowSearch(true)}
-              type="button"
+            <Link
+              aria-label={`Cart, ${cartCount} items`}
+              className="market-cart-button market-cart-button-desktop"
+              href="/mp/cart"
             >
-              <Search aria-hidden="true" size={19} />
-            </button>
-            {signedInUser && (
-              <Link aria-label={`Cart, ${cartCount} items`} className="market-cart-button" href="/mp/cart">
-                <ShoppingCart aria-hidden="true" size={20} />
-                <span className="market-cart-count">{cartCount}</span>
-              </Link>
-            )}
+              <ShoppingCart aria-hidden="true" size={20} />
+              <span aria-hidden="true" className="market-cart-count">{cartCount}</span>
+            </Link>
             {signedInUser ? (
               <MarketplaceAccountMenu signedInUser={signedInUser} />
             ) : (
-              <>
-                <Link className="market-login-link" href="/login">Log In</Link>
-                <Link className="market-join-button market-get-started-button" href="/signup">
-                  Get Started
-                </Link>
-              </>
+              <MarketplaceAuthMenu />
             )}
           </nav>
+          <button
+            aria-label={`Cart, ${cartCount} items`}
+            className="market-cart-button market-cart-button-mobile"
+            onClick={() => setMobileSheet("cart")}
+            type="button"
+          >
+            <ShoppingCart aria-hidden="true" size={20} />
+            <span aria-hidden="true" className="market-cart-count">{cartCount}</span>
+          </button>
         </div>
-        <MobileMarketplaceMenu
-          isOpen={showMobileMenu}
-          onClose={closeMobileMenu}
+      </header>
+
+      <MobileMarketplaceBottomNavigation
+        cartCount={cartCount}
+        onOpenSheet={(sheet) => setMobileSheet(sheet)}
+        signedInUser={signedInUser}
+      />
+      {mobileSheet && (
+        <MobileMarketplaceSheet
+          onClose={closeMobileSheet}
+          sheet={mobileSheet}
           signedInUser={signedInUser}
         />
-      </header>
+      )}
 
       {showSearch && (
         <MarketplaceSearchOverlay
@@ -960,18 +1433,39 @@ export function MarketplaceHome({
         </section>
       </main>
 
-      <footer className="market-footer">
+      <footer className="market-footer market-home-footer">
+        <div className="market-container footer-promo-row">
+          <section className="footer-app-promo" aria-labelledby="footer-app-promo-title">
+            <div>
+              <h2 id="footer-app-promo-title">SpaciMore, wherever you go</h2>
+              <p>Shop everyday finds, discover local services and earn rewards with the SpaciMore app.</p>
+            </div>
+            <div className="footer-app-badges">
+              <a href="#" aria-label="Download on the App Store">
+                <Image alt="" height={400} sizes="145px" src="/app-store-badge.png" width={400} />
+              </a>
+              <a href="#" aria-label="Get it on Google Play">
+                <Image alt="" height={400} sizes="145px" src="/google-play-badge.png" width={400} />
+              </a>
+            </div>
+          </section>
+          <section className="footer-grow-promo" aria-labelledby="footer-grow-promo-title">
+            <div>
+              <h2 id="footer-grow-promo-title">Grow with SpaciMore</h2>
+              <p>Join our community and turn your store, skills or network into opportunity.</p>
+            </div>
+            <div className="footer-grow-actions">
+              <Link href="/sell-on-spacimore"><Store aria-hidden="true" size={16} />As a Seller</Link>
+              <Link href="/signup"><UsersRound aria-hidden="true" size={16} />Become an Agent</Link>
+            </div>
+          </section>
+        </div>
         <div className="market-container footer-main">
           <div className="footer-brand-column">
             <BrandLink className="footer-brand" />
             <p className="footer-tagline">Smart Shopping. Delivered.</p>
             <p className="footer-description">Shop from trusted markets and stores across Nigeria without leaving home.</p>
             <p className="footer-address"><MapPin aria-hidden="true" size={15} /><span>23 Golden Valley Estate,<br />Port Harcourt, Rivers State, Nigeria</span></p>
-            <div className="footer-app-title">Get the app</div>
-            <div className="footer-app-badges">
-              <a href="#" aria-label="Download on the App Store"><span className="footer-app-icon">●</span><span><small>Download on the</small><strong>App Store</strong></span></a>
-              <a href="#" aria-label="Get it on Google Play"><span className="footer-app-icon footer-play-icon">▶</span><span><small>GET IT ON</small><strong>Google Play</strong></span></a>
-            </div>
             <div className="footer-socials" aria-label="Social links">
               <a href="#" aria-label="Facebook"><MessageCircle size={16} /></a>
               <a href="#" aria-label="Instagram"><Camera size={16} /></a>
