@@ -138,6 +138,9 @@
 .vendor-manage-panel { background: rgba(255, 255, 255, 0.9); border: 1px solid #e4def7; border-radius: 18px; box-shadow: 0 14px 36px rgba(71, 48, 130, 0.07); padding: 18px; }
 .vendor-manage-panel .vendor-product-list { margin: 0; }
 .vendor-manage-panel .vendor-product-list li { border-radius: 14px; }
+.vendor-product-pagination { align-items: center; display: flex; justify-content: space-between; margin-top: 18px; }
+.vendor-product-pagination a { color: #5b3fd0; font-weight: 650; text-decoration: none; }
+.vendor-product-pagination a:hover { text-decoration: underline; }
 .vendor-manage-product-details strong { color: #28233d; font-size: 15px; }
 .vendor-manage-product-details small { color: #a12727; }
 .vendor-manage-empty { padding: 52px 18px; text-align: center; }

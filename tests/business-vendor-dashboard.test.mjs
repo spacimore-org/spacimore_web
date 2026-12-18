@@ -4,6 +4,11 @@ import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 
+const vendorOrdersSource = readFileSync(new URL("../src/lib/vendor-orders.ts", import.meta.url), "utf8");
+const vendorOrdersCompiled = ts.transpileModule(vendorOrdersSource, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const vendorOrders = await import(`data:text/javascript;base64,${Buffer.from(vendorOrdersCompiled).toString("base64")}`);
 const jsx = (type, props) => ({ type, props });
 const user = {
   id: "vendor-id",
@@ -11,6 +16,54 @@ const user = {
   email_confirmed_at: "2026-01-01",
   user_metadata: { account_role: "seller", seller_type: "business", account_verified: true },
 };
+
+test("vendor dashboard summary accepts valid RPC data and rejects invalid or failed results", async () => {
+  const response = {
+    products: {
+      totalProducts: "3",
+      liveProducts: 2,
+      pendingProducts: 1,
+      rejectedProducts: 0,
+      totalStock: 8,
+      lowStockProducts: 1,
+      outOfStockProducts: 0,
+    },
+    totalOrders: 1,
+    grossSalesKobo: 25000,
+    recentOrders: [{
+      id: "order-id",
+      status: "processing",
+      paymentStatus: "paid",
+      createdAt: "2026-01-01T00:00:00Z",
+      vendorSubtotalKobo: "20000",
+      itemCount: 1,
+      products: ["Product × 1"],
+    }],
+  };
+  const valid = await vendorOrders.getVendorDashboardSummary({
+    rpc: async (name) => {
+      assert.equal(name, "get_vendor_dashboard_summary");
+      return { data: response, error: null };
+    },
+  });
+  assert.equal(valid.error, null);
+  assert.equal(valid.summary.totalOrders, 1);
+  assert.equal(valid.summary.products.totalProducts, 3);
+  assert.equal(valid.summary.recentOrders[0].vendorSubtotalKobo, 20000);
+
+  const invalid = await vendorOrders.getVendorDashboardSummary({
+    rpc: async () => ({ data: { ...response, totalOrders: -1 }, error: null }),
+  });
+  assert.equal(invalid.summary, null);
+  assert.match(invalid.error.message, /invalid result/);
+
+  const rpcError = new Error("database unavailable");
+  const failed = await vendorOrders.getVendorDashboardSummary({
+    rpc: async () => ({ data: null, error: rpcError }),
+  });
+  assert.equal(failed.summary, null);
+  assert.equal(failed.error, rpcError);
+});
 
 function load(path, options = {}) {
   const source = readFileSync(new URL(path, import.meta.url), "utf8");
@@ -38,6 +91,7 @@ function load(path, options = {}) {
     "react": { Suspense: "Suspense" },
     "next/navigation": { redirect: (url) => { throw new Error(`redirect:${url}`); } },
     "next/server": { connection: async () => {} },
+    "@supabase/auth-js": { isAuthApiError: () => false },
     "@supabase/supabase-js": { isAuthSessionMissingError: (error) => error?.message === "session missing" },
     "@/components/business-vendor-dashboard": { BusinessVendorDashboard: "BusinessVendorDashboard" },
     "@/components/business-vendor-workspace": { BusinessVendorWorkspace: "BusinessVendorWorkspace" },

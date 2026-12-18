@@ -32,7 +32,7 @@ function manageProductsHref(status: string, page: number) {
 export default async function ManageVendorProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; page?: string }>;
+  searchParams: Promise<{ status?: string | string[]; page?: string | string[] }>;
 }) {
   await connection();
   const supabase = await createClient();
@@ -66,7 +66,7 @@ export default async function ManageVendorProductsPage({
 
   const { status, page: pageParam } = await searchParams;
   const activeFilter = filters.find((filter) => filter.value === status)?.value ?? "all";
-  const parsedPage = Number(pageParam);
+  const parsedPage = typeof pageParam === "string" ? Number(pageParam) : Number.NaN;
   const page = Number.isSafeInteger(parsedPage) && parsedPage > 0
     ? Math.min(parsedPage, 10000)
     : 1;
@@ -78,7 +78,7 @@ export default async function ManageVendorProductsPage({
     .order("created_at", { ascending: false });
   if (activeFilter !== "all") query = query.eq("status", activeFilter);
   const { data: productBatch, error: productsError } = await query.range(start, start + pageSize);
-  const hasNextPage = (productBatch?.length ?? 0) > pageSize;
+  const hasNextPage = page < 10000 && (productBatch?.length ?? 0) > pageSize;
   const products = productBatch?.slice(0, pageSize) ?? null;
 
   return (
@@ -146,9 +146,9 @@ export default async function ManageVendorProductsPage({
             </ul>
           ) : (
             <div className="vendor-manage-empty">
-              <h2>{activeFilter === "all" ? "No products yet" : `No ${activeFilter} products`}</h2>
-              <p>{activeFilter === "all" ? "Add your first product to start building your catalogue." : "Products matching this status will appear here."}</p>
-              {activeFilter === "all" ? <Link href="/vendor/products/addproduct">Add your first product</Link> : null}
+              <h2>{page > 1 ? "No products on this page" : activeFilter === "all" ? "No products yet" : `No ${activeFilter} products`}</h2>
+              <p>{page > 1 ? "There are no products at this page number." : activeFilter === "all" ? "Add your first product to start building your catalogue." : "Products matching this status will appear here."}</p>
+              {page === 1 && activeFilter === "all" ? <Link href="/vendor/products/addproduct">Add your first product</Link> : null}
             </div>
           )}
           {productsError ? null : page > 1 || hasNextPage ? (

@@ -112,9 +112,11 @@ test("product edits are vendor-scoped and live changes require review", () => {
 test("product management is separate from the add product page", () => {
   const addPage = readFileSync(new URL("../src/app/vendor/products/page.tsx", import.meta.url), "utf8");
   const managePage = readFileSync(new URL("../src/app/vendor/products/manage/page.tsx", import.meta.url), "utf8");
-  assert.match(addPage, /<ProductForm/);
+  assert.match(addPage, /redirect\("\/vendor\/products\/addproduct"\)/);
   assert.doesNotMatch(addPage, /Your products/);
-  assert.match(addPage, /vendor\/products\/manage/);
   assert.match(managePage, /Manage Products/);
+  assert.match(managePage, /const pageSize = 25/);
+  assert.match(managePage, /\.range\(start, start \+ pageSize\)/);
+  assert.match(managePage, /vendor-product-pagination/);
   assert.match(managePage, /<ProductRowActions/);
 });
