@@ -6,7 +6,6 @@ import { startTransition, useActionState, useEffect, useRef, useState, type Clip
 import {
   ArrowRight,
   ArrowLeft,
-  Bike,
   Building2,
   Camera,
   Check,
@@ -1464,20 +1463,6 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
                       </span>
                     </label>
                   ))}
-              {step === "option" && selectedAccount === "customer" && (
-                <Link
-                  className="account-option marketplace-rider-option"
-                  href="mailto:support@spacimore.com?subject=Delivery%20partner%20interest"
-                >
-                  <span className="account-avatar" aria-hidden="true">
-                    <Bike size={38} strokeWidth={1.7} />
-                  </span>
-                  <span className="account-option-copy">
-                    <span className="account-option-title">Rider</span>
-                    <span className="account-option-description">Earning money delivering products from stores to buyers</span>
-                  </span>
-                </Link>
-              )}
             </fieldset>
             {step !== "account" && !(step === "option" && selectedAccount === "customer") && (
               <button
