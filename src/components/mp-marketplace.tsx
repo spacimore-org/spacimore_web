@@ -16,7 +16,6 @@ import {
   LayoutGrid,
   MapPin,
   Search,
-  ShieldCheck,
   Shirt,
   ShoppingCart,
   Smartphone,
@@ -25,11 +24,12 @@ import {
   UserRound,
   UsersRound,
   Warehouse,
-  X,
 } from "lucide-react";
 import { BrandLink } from "@/components/brand-link";
 import { MarketplaceFooter } from "@/components/marketplace-footer";
 import { MarketplaceCartDrawer } from "@/components/marketplace-cart-drawer";
+import { MobileHubsSheet } from "@/components/mobile-hubs-sheet";
+import { MarketplaceNotificationButton } from "@/components/marketplace-notification-button";
 import { signOutAction } from "@/app/actions";
 import { addToCart, cartCount as getCartCount } from "@/lib/cart";
 import { findNearestDeliveryCity } from "@/lib/delivery-cities";
@@ -68,25 +68,11 @@ export function MpMarketplace({
   const [query, setQuery] = useState("");
   const [cartCount, setCartCount] = useState(0);
   const [saved, setSaved] = useState<Set<string>>(new Set());
-  const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [isHubsOpen, setIsHubsOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [deliveryCity, setDeliveryCity] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
-  useEffect(() => {
-    if (!showMobileMenu) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setShowMobileMenu(false);
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [showMobileMenu]);
-
   useEffect(() => {
     const refresh = () => setCartCount(getCartCount());
     refresh();
@@ -110,6 +96,7 @@ export function MpMarketplace({
   };
 
   const closeCart = useCallback(() => setIsCartOpen(false), []);
+  const closeHubs = useCallback(() => setIsHubsOpen(false), []);
 
   const findMyLocation = () => {
     setLocationMessage("");
@@ -208,52 +195,11 @@ export function MpMarketplace({
             </button>
             <MpAccountMenu signedInUser={signedInUser} />
           </nav>
-          <button
-            aria-label={`Cart, ${cartCount} items`}
-            className="market-cart-button market-cart-button-mobile"
-            onClick={() => setIsCartOpen(true)}
-            type="button"
-          >
-            <ShoppingCart aria-hidden="true" size={20} />
-            <span aria-hidden="true" className="market-cart-count">{cartCount}</span>
-          </button>
+          <MarketplaceNotificationButton signedInUser={signedInUser} />
         </div>
       </header>
 
-      <div className={`mp-mobile-drawer-backdrop${showMobileMenu ? " is-open" : ""}`} aria-hidden={!showMobileMenu} onClick={() => setShowMobileMenu(false)} />
-      <aside className={`mp-mobile-drawer${showMobileMenu ? " is-open" : ""}`} aria-label="Marketplace menu">
-        <div className="mp-mobile-drawer-header">
-          <BrandLink className="mp-drawer-brand" />
-          <button type="button" aria-label="Close menu" onClick={() => setShowMobileMenu(false)}><X size={24} /></button>
-        </div>
-        <nav className="mp-drawer-links" aria-label="Quick links">
-          <a href="/support">NEED HELP? <ChevronRight size={18} /></a>
-          <button type="button">COOKIE PREFERENCES <ChevronRight size={18} /></button>
-          <a href={signedInUser ? signedInUser.dashboardHref ?? "/dashboard" : "/login"}>MY SPACIMORE ACCOUNT <ChevronRight size={18} /></a>
-        </nav>
-        <nav className="mp-drawer-account-links" aria-label="Account links">
-          <Link href="/mp/cart"><ShoppingCart size={20} />Orders</Link>
-          <Link href="/dashboard/account/wishlist"><Heart size={20} />Wishlist</Link>
-          <Link href="/signup"><Store size={20} />Sell on SpaciMore</Link>
-        </nav>
-        <div className="mp-drawer-section">
-          <div className="mp-drawer-section-heading"><strong>OUR CATEGORIES</strong><button type="button" onClick={() => setShowMobileMenu(false)}>See All</button></div>
-          {categoryLinks.map(([label, Icon]) => (
-            <button key={label} type="button" onClick={() => { setQuery(label.split(" & ")[0]); setShowMobileMenu(false); }}><Icon size={21} /><span>{label}</span></button>
-          ))}
-        </div>
-        <div className="mp-drawer-section mp-drawer-services">
-          <div className="mp-drawer-section-heading"><strong>OUR SERVICES</strong><Link href="/#services" onClick={() => setShowMobileMenu(false)}>See All</Link></div>
-          <Link href="/#services" onClick={() => setShowMobileMenu(false)}><ShieldCheck size={21} /><span>Book a Service</span></Link>
-          <Link href="/#storage" onClick={() => setShowMobileMenu(false)}><Warehouse size={21} /><span>Find Storage</span></Link>
-          <Link href="/earn-with-us" onClick={() => setShowMobileMenu(false)}><UserRound size={21} /><span>Earn With Us</span></Link>
-        </div>
-        <nav className="mp-drawer-footer-links">
-          <Link href="/signup" onClick={() => setShowMobileMenu(false)}>Sell on SpaciMore</Link>
-          <Link href="/support" onClick={() => setShowMobileMenu(false)}>Service Center</Link>
-          <Link href="/support" onClick={() => setShowMobileMenu(false)}>Contact Us</Link>
-        </nav>
-      </aside>
+      {isHubsOpen && <MobileHubsSheet onClose={closeHubs} />}
 
       <main className="mp-main">
         <div className="mp-search-wrap">
@@ -319,10 +265,11 @@ export function MpMarketplace({
           <span>Home</span>
         </Link>
         <button
+          aria-expanded={isHubsOpen}
+          aria-haspopup="dialog"
           aria-current="page"
-          aria-expanded={showMobileMenu}
           className="mobile-bottom-nav-item is-active"
-          onClick={() => setShowMobileMenu(true)}
+          onClick={() => setIsHubsOpen(true)}
           type="button"
         >
           <LayoutGrid aria-hidden="true" size={21} />

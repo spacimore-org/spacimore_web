@@ -18,6 +18,7 @@ export type VendorPayoutDetails = {
   accountNumber: string;
   accountName: string;
   accountType: "personal" | "business";
+  verificationReceipt: string;
 };
 
 function isBankOption(value: unknown): value is BankOption {
@@ -41,6 +42,7 @@ export function VendorStoreBankForm({
   onBack,
   onContinue,
   sellerType,
+  verificationName,
   error,
   pending = false,
 }: {
@@ -49,12 +51,15 @@ export function VendorStoreBankForm({
   onBack: () => void;
   onContinue: (details: VendorPayoutDetails) => void;
   sellerType: "individual" | "business";
+  verificationName: string;
   error?: string;
   pending?: boolean;
 }) {
   const [banks, setBanks] = useState<BankOption[]>([]);
   const [bankListError, setBankListError] = useState("");
   const [banksLoading, setBanksLoading] = useState(true);
+  const [verificationPending, setVerificationPending] = useState(false);
+  const [verificationError, setVerificationError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -99,8 +104,56 @@ export function VendorStoreBankForm({
             : "Use a personal account owned by the business owner. QoreID will verify the account name against the owner's details."}
           <br />Withdrawals remain unavailable until approval.
         </p>
-        <form className="vendor-business-form vendor-store-form" onSubmit={(event) => {
+        <form className="vendor-business-form vendor-store-form" onSubmit={async (event) => {
           event.preventDefault();
+          setVerificationError("");
+          if (!value.verificationReceipt || !value.accountName) {
+            const [firstname = "", ...lastnameParts] = verificationName.trim().split(/\s+/);
+            setVerificationPending(true);
+            try {
+              const response = await fetch("/api/qoreid/nuban", {
+                method: "POST",
+                cache: "no-store",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  firstname,
+                  lastname: lastnameParts.join(" "),
+                  accountNumber: value.accountNumber,
+                  bankCode: value.bankCode,
+                }),
+              });
+              const result: unknown = await response.json();
+              if (
+                !response.ok ||
+                !isRecord(result) ||
+                typeof result.matched !== "boolean" ||
+                typeof result.accountName !== "string" ||
+                result.matched !== true ||
+                typeof result.verificationReceipt !== "string"
+              ) {
+                setVerificationError(
+                  isRecord(result) && typeof result.error === "string"
+                    ? result.error
+                    : "We could not verify the bank account. Check the details and try again.",
+                );
+                return;
+              }
+              const verifiedDetails = {
+                ...value,
+                accountName: result.accountName,
+                verificationReceipt: result.verificationReceipt,
+              };
+              onChange(verifiedDetails);
+              onContinue(verifiedDetails);
+            } catch {
+              setVerificationError(
+                "Bank verification is temporarily unavailable. Please try again.",
+              );
+            } finally {
+              setVerificationPending(false);
+            }
+            return;
+          }
           onContinue(value);
         }}>
           <div className="vendor-business-field">
@@ -117,6 +170,8 @@ export function VendorStoreBankForm({
                     ...value,
                     bankName: bank?.name ?? "",
                     bankCode: bank?.code ?? "",
+                    accountName: "",
+                    verificationReceipt: "",
                   });
                 }}
                 required
@@ -161,21 +216,26 @@ export function VendorStoreBankForm({
                 onChange({
                   ...value,
                   accountNumber: event.target.value.replace(/\D/g, "").slice(0, 10),
+                  accountName: "",
+                  verificationReceipt: "",
                 });
               }} pattern="[0-9]{10}" placeholder="Enter 10-digit account number" required value={value.accountNumber} />
             </div>
           </div>
           <p className="form-message" role="status">
-            {sellerType === "individual"
-              ? "QoreID will retrieve and verify the account name."
-              : "QoreID will match the returned account holder name to the business owner's name."}
+            {value.accountName
+              ? `Verified account name: ${value.accountName}`
+              : "Continue to verify the account name against the account holder's details."}
           </p>
+          {verificationError && <p className="form-message form-message-error" role="alert">{verificationError}</p>}
           {error && <p className="form-message form-message-error" role="alert">{error}</p>}
-          <button className="vendor-business-next" disabled={pending || banksLoading || !banks.length} type="submit">
-            {pending
+          <button className="vendor-business-next" disabled={pending || verificationPending || banksLoading || !banks.length} type="submit">
+            {pending || verificationPending
               ? sellerType === "individual"
-                ? "Verifying bank and creating account..."
-                : "Verifying owner's account and creating account..."
+                ? "Verifying bank account..."
+                : "Verifying owner's account..."
+              : value.accountName
+                ? "Continue registration"
               : "Continue registration"}
           </button>
           <button className="vendor-business-back-link" onClick={onBack} type="button">Back</button>

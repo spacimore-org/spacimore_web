@@ -41,6 +41,9 @@ function setup({
   cacError = null,
   rateLimitAllowed = true,
   rateLimitError = null,
+  receiptAccountName = "Ada Example",
+  receiptClaimed = true,
+  receiptClaimError = null,
 } = {}) {
   let profile;
   let payoutDetails;
@@ -107,6 +110,15 @@ function setup({
         rateLimitRequests.push(parameters);
         if (rateLimitError) throw rateLimitError;
         return rateLimitAllowed;
+      },
+    },
+    "@/lib/vendor-nuban-receipt": {
+      readVendorNubanVerificationReceipt: (receipt) => receipt
+        ? { accountName: receiptAccountName, receiptId: "receipt-uuid" }
+        : null,
+      consumeVendorNubanVerificationReceipt: async () => {
+        if (receiptClaimError) throw receiptClaimError;
+        return receiptClaimed;
       },
     },
     "@/lib/signup-password": signupPassword,
@@ -208,6 +220,27 @@ test("individual registration verifies NIN and NUBAN server-side without persist
     account_number: "1234567890",
     account_name: "Ada Example",
     account_type: "personal",
+  });
+
+  test("signup accepts a signed NUBAN result without charging for the lookup twice", async () => {
+    const harness = setup();
+    const form = individualForm();
+    form.set("bankAccountName", "Ada Example");
+    form.set("bankVerificationReceipt", "signed-test-receipt");
+    await assert.rejects(harness.action({}, form), /redirect:\/verify-account/);
+    assert.equal(harness.getQoreIDRequests().length, 0);
+    assert.equal(harness.getPayoutDetails().account_name, "Ada Example");
+  });
+
+  test("signup rejects a reused bank verification receipt", async () => {
+    const harness = setup({ receiptClaimed: false });
+    const form = individualForm();
+    form.set("bankAccountName", "Ada Example");
+    form.set("bankVerificationReceipt", "signed-test-receipt");
+    const result = await harness.action({}, form);
+    assert.match(result.error, /already used/i);
+    assert.equal(harness.getQoreIDRequests().length, 0);
+    assert.equal(harness.getSignupParameters(), undefined);
   });
   assert.equal("nin" in getProfile(), false);
   assert.equal("personalNin" in getProfile(), false);
@@ -377,7 +410,8 @@ test("business payout form enables owner personal accounts and disables business
   assert.match(form, /Personal account \(business owner\)/);
   assert.match(form, /option disabled value="business">Business account \(coming soon\)/);
   assert.doesNotMatch(form, /registered business account name/);
-  assert.match(form, /sellerType === "individual"[\s\S]*QoreID will retrieve and verify the account name/i);
+  assert.match(form, /Verified account name: \$\{value\.accountName\}/);
+  assert.match(form, /fetch\("\/api\/qoreid\/nuban"/);
   assert.doesNotMatch(form, /resolve-account|readOnly/);
   assert.match(migration, /account_type in \('personal', 'business'\)/);
 });

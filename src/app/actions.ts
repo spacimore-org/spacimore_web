@@ -16,6 +16,10 @@ import {
   consumeVendorVerificationRateLimit,
   VendorVerificationRateLimitError,
 } from "@/lib/vendor-verification-rate-limit";
+import {
+  consumeVendorNubanVerificationReceipt,
+  readVendorNubanVerificationReceipt,
+} from "@/lib/vendor-nuban-receipt";
 import { meetsSignupPasswordRequirements } from "@/lib/signup-password";
 import {
   checkSignupPhoneOtp,
@@ -973,15 +977,17 @@ export async function vendorSignUpAction(
   } catch (error) {
     if (!(error instanceof QoreIDError)) throw error;
     if (error.diagnostic?.correlationId) {
-      console.warn("QoreID NIN registration verification failed", {
+      console.warn("QoreID NIN registration verification failed", JSON.stringify({
         correlationId: error.diagnostic.correlationId,
         phase: error.diagnostic.phase,
         providerStatus: error.diagnostic.providerStatus,
         outcome: error.kind,
-      });
+      }));
     }
     if (error.kind === "lookup_rejected") {
-      return { error: "We could not verify the NIN. Check it and try again." };
+      return {
+        error: "QoreID rejected the NIN check. Confirm NIN (with NIN) access is active and the name matches the NIN record.",
+      };
     }
     if (error.kind === "timeout") {
       return { error: "NIN verification timed out. Please try again." };
@@ -1008,12 +1014,12 @@ export async function vendorSignUpAction(
     } catch (error) {
       if (!(error instanceof QoreIDError)) throw error;
       if (error.diagnostic?.correlationId) {
-        console.warn("QoreID CAC registration verification failed", {
+        console.warn("QoreID CAC registration verification failed", JSON.stringify({
           correlationId: error.diagnostic.correlationId,
           phase: error.diagnostic.phase,
           providerStatus: error.diagnostic.providerStatus,
           outcome: error.kind,
-        });
+        }));
       }
       if (error.kind === "lookup_rejected") {
         return { error: "We could not verify this business registration number. Check it and try again." };
@@ -1030,41 +1036,65 @@ export async function vendorSignUpAction(
 
   if (sellerType === "individual" || sellerType === "business") {
     const bankNameParts = sellerType === "individual" ? [firstName, lastName] : ownerNameParts;
-    try {
-      const result = await verifyQoreIDNuban({
-        firstname: bankNameParts[0],
-        lastname: bankNameParts.slice(1).join(" "),
-        accountNumber: payoutDetails.accountNumber,
-        bankCode: payoutDetails.bankCode,
-      });
-      if (!result.matched) {
+    const bankVerificationInput = {
+      firstname: bankNameParts[0],
+      lastname: bankNameParts.slice(1).join(" "),
+      accountNumber: payoutDetails.accountNumber,
+      bankCode: payoutDetails.bankCode,
+    };
+    const verifiedReceipt = readVendorNubanVerificationReceipt(
+      payoutDetails.verificationReceipt,
+      bankVerificationInput,
+    );
+    if (verifiedReceipt) {
+      try {
+        const claimed = await consumeVendorNubanVerificationReceipt(
+          verifiedReceipt.receiptId,
+        );
+        if (!claimed) {
+          return {
+            error: "This bank verification was already used. Verify the account again to continue.",
+          };
+        }
+      } catch {
+        console.error("Vendor bank verification receipt could not be claimed");
         return {
-          error: sellerType === "business"
-            ? "The bank account name did not match the business owner's name. Check the account number and bank, then try again."
-            : "The bank account name did not match your personal details. Check the account number and bank, then try again.",
+          error: "Bank verification is temporarily unavailable. Please try again.",
         };
       }
-      payoutDetails = { ...payoutDetails, accountName: result.accountName };
-    } catch (error) {
-      if (!(error instanceof QoreIDError)) throw error;
-      if (error.diagnostic?.correlationId) {
-        console.warn("QoreID NUBAN registration verification failed", {
-          correlationId: error.diagnostic.correlationId,
-          phase: error.diagnostic.phase,
-          providerStatus: error.diagnostic.providerStatus,
-          outcome: error.kind,
-        });
+      payoutDetails = { ...payoutDetails, accountName: verifiedReceipt.accountName };
+    } else {
+      try {
+        const result = await verifyQoreIDNuban(bankVerificationInput);
+        if (!result.matched) {
+          return {
+            error: sellerType === "business"
+              ? "The bank account name did not match the business owner's name. Check the account number and bank, then try again."
+              : "The bank account name did not match your personal details. Check the account number and bank, then try again.",
+          };
+        }
+        payoutDetails = { ...payoutDetails, accountName: result.accountName };
+      } catch (error) {
+        if (!(error instanceof QoreIDError)) throw error;
+        if (error.diagnostic?.correlationId) {
+          console.warn("QoreID NUBAN registration verification failed", JSON.stringify({
+            correlationId: error.diagnostic.correlationId,
+            phase: error.diagnostic.phase,
+            providerStatus: error.diagnostic.providerStatus,
+            outcome: error.kind,
+          }));
+        }
+        if (error.kind === "lookup_rejected") {
+          return { error: "We could not verify this bank account. Check the details and try again." };
+        }
+        if (error.kind === "timeout") {
+          return { error: "Bank verification timed out. Please try again." };
+        }
+        if (error.kind === "configuration") {
+          return { error: "Bank verification is not configured. Please contact support." };
+        }
+        return { error: "Bank verification is temporarily unavailable. Please try again." };
       }
-      if (error.kind === "lookup_rejected") {
-        return { error: "We could not verify this bank account. Check the details and try again." };
-      }
-      if (error.kind === "timeout") {
-        return { error: "Bank verification timed out. Please try again." };
-      }
-      if (error.kind === "configuration") {
-        return { error: "Bank verification is not configured. Please contact support." };
-      }
-      return { error: "Bank verification is temporarily unavailable. Please try again." };
     }
   }
 

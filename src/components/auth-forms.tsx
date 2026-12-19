@@ -427,6 +427,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
     accountNumber: "",
     accountName: "",
     accountType: "personal",
+    verificationReceipt: "",
   });
   const selectedAccountType = accountTypes.find(({ value }) => value === selectedAccount)!;
   const options = roleOptions[selectedAccount];
@@ -533,6 +534,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       bankAccountNumber: vendorPayoutDetails.accountNumber,
       bankAccountName: vendorPayoutDetails.accountName,
       bankAccountType: vendorPayoutDetails.accountType,
+      bankVerificationReceipt: vendorPayoutDetails.verificationReceipt,
     };
     for (const [name, value] of Object.entries(fields)) formData.set(name, value);
 
@@ -567,6 +569,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       bankAccountNumber: payoutDetails.accountNumber,
       bankAccountName: payoutDetails.accountName,
       bankAccountType: payoutDetails.accountType,
+      bankVerificationReceipt: payoutDetails.verificationReceipt,
     };
     for (const [name, value] of Object.entries(fields)) formData.set(name, value);
 
@@ -586,7 +589,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       if (vendorStoreMedia.storeBanner) formData.set("storeBanner", vendorStoreMedia.storeBanner);
     }
 
-    vendorAction(formData);
+    startTransition(() => vendorAction(formData));
   }
 
   function continueBuyerSignup() {
@@ -1196,6 +1199,11 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           value={vendorPayoutDetails}
           onChange={setVendorPayoutDetails}
           sellerType={sellerType === "business" ? "business" : "individual"}
+          verificationName={
+            sellerType === "business"
+              ? vendorOwnerInformation.fullName
+              : vendorPersonalInformation.firstName
+          }
           error={sellerType === "individual" ? vendorState.error : undefined}
           pending={sellerType === "individual" && vendorPending}
           onBack={() => setStep(sellerType === "individual" ? "vendorStoreCategory" : "vendorDocuments")}
@@ -1309,6 +1317,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           <input name="bankAccountNumber" type="hidden" value={vendorPayoutDetails.accountNumber} />
           <input name="bankAccountName" type="hidden" value={vendorPayoutDetails.accountName} />
           <input name="bankAccountType" type="hidden" value={vendorPayoutDetails.accountType} />
+          <input name="bankVerificationReceipt" type="hidden" value={vendorPayoutDetails.verificationReceipt} />
           {sellerType === "individual" && !storeSkipped && (
             <>
               <input name="storeName" type="hidden" value={vendorStore.name} />

@@ -5,6 +5,8 @@ import Image from "next/image";
 import { BrandLink } from "@/components/brand-link";
 import { MarketplaceFooter } from "@/components/marketplace-footer";
 import { MarketplaceCartDrawer } from "@/components/marketplace-cart-drawer";
+import { MobileHubsSheet } from "@/components/mobile-hubs-sheet";
+import { MarketplaceNotificationButton } from "@/components/marketplace-notification-button";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { signOutAction } from "@/app/actions";
 import {
@@ -467,10 +469,12 @@ function MarketplaceSearchOverlay({
 
 function MobileMarketplaceBottomNavigation({
   cartCount,
+  isHubsOpen,
   onOpenSheet,
   signedInUser,
 }: {
   cartCount: number;
+  isHubsOpen: boolean;
   onOpenSheet: (sheet: MobileSheetName) => void;
   signedInUser?: { displayName: string; dashboardHref?: string };
 }) {
@@ -481,6 +485,8 @@ function MobileMarketplaceBottomNavigation({
         <span>Home</span>
       </Link>
       <button
+        aria-expanded={isHubsOpen}
+        aria-haspopup="dialog"
         className="mobile-bottom-nav-item"
         onClick={() => onOpenSheet("hubs")}
         type="button"
@@ -524,13 +530,9 @@ function MobileMarketplaceSheet({
   signedInUser?: { displayName: string; dashboardHref?: string };
 }) {
   if (sheet === "cart") return <MarketplaceCartDrawer onClose={onClose} />;
+  if (sheet === "hubs") return <MobileHubsSheet onClose={onClose} />;
 
-  const isHubs = sheet === "hubs";
-  const title = isHubs
-    ? "Explore hubs"
-    : signedInUser
-      ? `Welcome, ${signedInUser.displayName}`
-      : "Get started";
+  const title = signedInUser ? `Welcome, ${signedInUser.displayName}` : "Get started";
   const dashboardHref = signedInUser?.dashboardHref ?? "/dashboard/account/overview";
 
   return (
@@ -543,7 +545,7 @@ function MobileMarketplaceSheet({
       <section
         aria-labelledby="mobile-sheet-title"
         aria-modal="true"
-        className={`mobile-action-sheet${isHubs ? " mobile-hubs-sheet" : " mobile-account-sheet"}`}
+        className="mobile-action-sheet mobile-account-sheet"
         role="dialog"
       >
         <header className="mobile-sheet-header">
@@ -553,16 +555,7 @@ function MobileMarketplaceSheet({
             <X aria-hidden="true" size={20} />
           </button>
         </header>
-        {isHubs ? (
-          <nav aria-label="Hubs" className="mobile-hubs-grid">
-            <Link href="/mp" onClick={onClose}><Store aria-hidden="true" size={21} /><span>Marketplace</span></Link>
-            <Link href="/services" onClick={onClose}><HardHat aria-hidden="true" size={21} /><span>Artisans</span></Link>
-            <Link href="/food" onClick={onClose}><Utensils aria-hidden="true" size={21} /><span>Order Food</span></Link>
-            <Link href="/storage" onClick={onClose}><Warehouse aria-hidden="true" size={21} /><span>Find Storage</span></Link>
-            <Link href="/earn-with-us" onClick={onClose}><UsersRound aria-hidden="true" size={21} /><span>Agents</span></Link>
-            <Link href="/earn-with-us" onClick={onClose}><Gift aria-hidden="true" size={21} /><span>Earn Rewards</span></Link>
-          </nav>
-        ) : signedInUser ? (
+        {signedInUser ? (
           <div className="mobile-account-sheet-actions">
             <Link href={dashboardHref} onClick={onClose}>
               <UserRound aria-hidden="true" size={19} />
@@ -759,7 +752,7 @@ export function MarketplaceHome({
   }, []);
 
   useEffect(() => {
-    if (!mobileSheet || mobileSheet === "cart") return;
+    if (!mobileSheet || mobileSheet === "cart" || mobileSheet === "hubs") return;
 
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -929,20 +922,13 @@ export function MarketplaceHome({
               <MarketplaceAuthMenu />
             )}
           </nav>
-          <button
-            aria-label={`Cart, ${cartCount} items`}
-            className="market-cart-button market-cart-button-mobile"
-            onClick={() => setMobileSheet("cart")}
-            type="button"
-          >
-            <ShoppingCart aria-hidden="true" size={20} />
-            <span aria-hidden="true" className="market-cart-count">{cartCount}</span>
-          </button>
+          <MarketplaceNotificationButton signedInUser={signedInUser} />
         </div>
       </header>
 
       <MobileMarketplaceBottomNavigation
         cartCount={cartCount}
+        isHubsOpen={mobileSheet === "hubs"}
         onOpenSheet={(sheet) => setMobileSheet(sheet)}
         signedInUser={signedInUser}
       />

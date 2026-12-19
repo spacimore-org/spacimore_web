@@ -19,6 +19,8 @@ import {
 import { signOutAction } from "@/app/actions";
 import { BrandLink } from "@/components/brand-link";
 import { MarketplaceCartDrawer } from "@/components/marketplace-cart-drawer";
+import { MobileHubsSheet } from "@/components/mobile-hubs-sheet";
+import { MarketplaceNotificationButton } from "@/components/marketplace-notification-button";
 import { cartCount as getCartCount } from "@/lib/cart";
 import { findNearestDeliveryCity } from "@/lib/delivery-cities";
 import type { MarketplaceHeaderUser } from "@/lib/marketplace-header-user";
@@ -46,6 +48,7 @@ export function MarketplaceSectionHeader({
 }) {
   const [cartCount, setCartCount] = useState(0);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isHubsOpen, setIsHubsOpen] = useState(false);
   const [deliveryCity, setDeliveryCity] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
@@ -92,6 +95,7 @@ export function MarketplaceSectionHeader({
   };
 
   const closeCart = useCallback(() => setIsCartOpen(false), []);
+  const closeHubs = useCallback(() => setIsHubsOpen(false), []);
 
   return (
     <>
@@ -163,11 +167,7 @@ export function MarketplaceSectionHeader({
             />
             <AccountMenu signedInUser={signedInUser} />
           </nav>
-          <CartButton
-            cartCount={cartCount}
-            className="market-cart-button market-cart-button-mobile"
-            onClick={() => setIsCartOpen(true)}
-          />
+          <MarketplaceNotificationButton signedInUser={signedInUser} />
         </div>
       </header>
       <nav aria-label="Mobile navigation" className="mobile-bottom-nav">
@@ -175,10 +175,16 @@ export function MarketplaceSectionHeader({
           <House aria-hidden="true" size={21} />
           <span>Home</span>
         </Link>
-        <Link className="mobile-bottom-nav-item" href="/mp">
+        <button
+          aria-expanded={isHubsOpen}
+          aria-haspopup="dialog"
+          className="mobile-bottom-nav-item"
+          onClick={() => setIsHubsOpen(true)}
+          type="button"
+        >
           <LayoutGrid aria-hidden="true" size={21} />
           <span>Hubs</span>
-        </Link>
+        </button>
         <button
           aria-label={`Cart, ${cartCount} items`}
           className="mobile-bottom-nav-item mobile-bottom-nav-cart"
@@ -202,6 +208,7 @@ export function MarketplaceSectionHeader({
         </Link>
       </nav>
       {isCartOpen && <MarketplaceCartDrawer onClose={closeCart} />}
+      {isHubsOpen && <MobileHubsSheet onClose={closeHubs} />}
     </>
   );
 }

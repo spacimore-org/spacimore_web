@@ -86,6 +86,11 @@ function createHarness(fetchImpl, env = credentials, rateLimitOptions = {}) {
           },
         };
       }
+      if (name === "@/lib/vendor-nuban-receipt") {
+        return {
+          createVendorNubanVerificationReceipt: () => "signed-test-receipt",
+        };
+      }
       throw new Error(`Unexpected route import: ${name}`);
     },
     Response,
@@ -328,6 +333,7 @@ test("returns only account name and match status for successful route responses"
   assert.deepEqual(JSON.parse(await response.text()), {
     accountName: "Ada Lovelace",
     matched: true,
+    verificationReceipt: "signed-test-receipt",
   });
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.equal(harness.rateLimitRequests.length, 1);

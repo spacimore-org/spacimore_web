@@ -3,6 +3,7 @@ import {
   consumeVendorVerificationRateLimit,
   VendorVerificationRateLimitError,
 } from "@/lib/vendor-verification-rate-limit";
+import { createVendorNubanVerificationReceipt } from "@/lib/vendor-nuban-receipt";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 const MAX_BODY_BYTES = 4096;
@@ -132,7 +133,20 @@ export async function POST(request: Request) {
       accountNumber: body.accountNumber,
       bankCode: body.bankCode,
     });
-    return jsonResponse(result);
+    return jsonResponse({
+      ...result,
+      verificationReceipt: result.matched
+        ? createVendorNubanVerificationReceipt(
+            {
+              firstname: body.firstname,
+              lastname: body.lastname,
+              accountNumber: body.accountNumber,
+              bankCode: body.bankCode,
+            },
+            result.accountName,
+          )
+        : null,
+    });
   } catch (error) {
     if (error instanceof QoreIDError) {
       if (error.diagnostic?.correlationId) {
