@@ -60,6 +60,7 @@ export function VendorStoreBankForm({
   const [banksLoading, setBanksLoading] = useState(true);
   const [verificationPending, setVerificationPending] = useState(false);
   const [verificationError, setVerificationError] = useState("");
+  const [lookupAccountName, setLookupAccountName] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -107,6 +108,7 @@ export function VendorStoreBankForm({
         <form className="vendor-business-form vendor-store-form" onSubmit={async (event) => {
           event.preventDefault();
           setVerificationError("");
+          setLookupAccountName("");
           if (!value.verificationReceipt || !value.accountName) {
             const [firstname = "", ...lastnameParts] = verificationName.trim().split(/\s+/);
             setVerificationPending(true);
@@ -123,6 +125,18 @@ export function VendorStoreBankForm({
                 }),
               });
               const result: unknown = await response.json();
+              if (
+                response.ok &&
+                isRecord(result) &&
+                result.matched === false &&
+                typeof result.accountName === "string"
+              ) {
+                setLookupAccountName(result.accountName);
+                setVerificationError(
+                  "QoreID returned an account name but could not confirm it matches the personal details entered.",
+                );
+                return;
+              }
               if (
                 !response.ok ||
                 !isRecord(result) ||
@@ -173,6 +187,7 @@ export function VendorStoreBankForm({
                     accountName: "",
                     verificationReceipt: "",
                   });
+                  setLookupAccountName("");
                 }}
                 required
                 value={value.bankCode}
@@ -219,13 +234,16 @@ export function VendorStoreBankForm({
                   accountName: "",
                   verificationReceipt: "",
                 });
+                setLookupAccountName("");
               }} pattern="[0-9]{10}" placeholder="Enter 10-digit account number" required value={value.accountNumber} />
             </div>
           </div>
           <p className="form-message" role="status">
             {value.accountName
               ? `Verified account name: ${value.accountName}`
-              : "Continue to verify the account name against the account holder's details."}
+              : lookupAccountName
+                ? `QoreID returned account name: ${lookupAccountName}`
+                : "Continue to verify the account name against the account holder's details."}
           </p>
           {verificationError && <p className="form-message form-message-error" role="alert">{verificationError}</p>}
           {error && <p className="form-message form-message-error" role="alert">{error}</p>}

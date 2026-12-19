@@ -15,7 +15,7 @@ test("mobile hub headers show unread notifications for buyer and seller accounts
   for (const header of headers) {
     assert.match(header, /<MarketplaceNotificationButton signedInUser=\{signedInUser\}/);
   }
-  assert.match(notificationButton, /from\("notifications"\)/);
+  assert.match(notificationButton, /\.from\("notifications"\)/);
   assert.match(notificationButton, /\.is\("read_at", null\)/);
   assert.match(notificationButton, /"\/vendor\/notifications"/);
   assert.match(notificationButton, /"\/dashboard\/account\/notifications"/);

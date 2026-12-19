@@ -20,10 +20,7 @@ export function MarketplaceNotificationButton({
 
   useEffect(() => {
     let active = true;
-    if (!isSignedIn) {
-      setUnreadCount(0);
-      return () => { active = false; };
-    }
+    if (!isSignedIn) return () => { active = false; };
 
     async function loadUnreadCount() {
       const supabase = createClient();

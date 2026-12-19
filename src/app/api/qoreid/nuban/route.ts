@@ -150,15 +150,29 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof QoreIDError) {
       if (error.diagnostic?.correlationId) {
-        console.warn("QoreID NUBAN lookup failed", {
+        console.warn("QoreID NUBAN lookup failed", JSON.stringify({
           correlationId: error.diagnostic.correlationId,
           phase: error.diagnostic.phase,
           providerStatus: error.diagnostic.providerStatus,
           outcome: error.kind,
-        });
+        }));
+      }
+      if (
+        error.kind === "authentication" &&
+        error.diagnostic?.phase === "nuban_request" &&
+        error.diagnostic.providerStatus === 403
+      ) {
+        return jsonResponse(
+          { error: "QoreID has not authorized NUBAN verification. Confirm NUBAN Regular access is active." },
+          503,
+        );
       }
       if (error.kind === "lookup_rejected") {
-        return jsonResponse({ error: "We could not verify this bank account." }, 422);
+        const status = error.diagnostic?.providerStatus;
+        const message = status === 404
+          ? "QoreID could not find this bank account. Check the selected bank and account number."
+          : `QoreID rejected this bank lookup (HTTP ${status ?? "unknown"}). Check the selected bank and 10-digit account number.`;
+        return jsonResponse({ error: message }, 422);
       }
       if (error.kind === "timeout") {
         return jsonResponse({ error: "Bank verification timed out. Please try again." }, 504);

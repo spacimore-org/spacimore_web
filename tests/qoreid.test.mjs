@@ -264,13 +264,16 @@ test("records allowlisted diagnostics for provider rejections without sensitive 
   const firstBody = await firstResponse.text();
   const secondResponse = await harness.route.POST(validRouteRequest());
   assert.equal(firstResponse.status, 422);
-  assert.equal(firstBody, '{"error":"We could not verify this bank account."}');
+  assert.equal(
+    firstBody,
+    '{"error":"QoreID rejected this bank lookup (HTTP 422). Check the selected bank and 10-digit account number."}',
+  );
   assert.equal(secondResponse.status, 422);
   assert.equal(harness.diagnostics.length, 2);
 
   const records = harness.diagnostics.map(([message, fields]) => {
     assert.equal(message, "QoreID NUBAN lookup failed");
-    return fields;
+    return JSON.parse(fields);
   });
   for (const record of records) {
     assert.deepEqual(Object.keys(record).sort(), [
@@ -353,6 +356,37 @@ test("blocks billable NUBAN calls when the rate limit is reached or unavailable"
   });
   assert.equal((await unavailable.route.POST(validRouteRequest())).status, 503);
   assert.equal(providerCalls, 0);
+});
+
+test("reports inactive NUBAN entitlement and returns mismatched provider names clearly", async () => {
+  const entitlement = createHarness(async (url) =>
+    url.endsWith("/token")
+      ? responseWithToken()
+      : Response.json({ message: "private provider detail" }, { status: 403 }),
+  );
+  const entitlementResponse = await entitlement.route.POST(validRouteRequest());
+  assert.equal(entitlementResponse.status, 503);
+  assert.deepEqual(JSON.parse(await entitlementResponse.text()), {
+    error: "QoreID has not authorized NUBAN verification. Confirm NUBAN Regular access is active.",
+  });
+
+  const mismatchResponse = structuredClone(successResponse);
+  mismatchResponse.summary.nuban_check.fieldMatches.lastname = false;
+  const mismatch = createHarness(async (url) =>
+    url.endsWith("/token")
+      ? responseWithToken()
+      : Response.json({
+          ...mismatchResponse,
+          nuban: { accountName: "Ada Lovelace" },
+        }),
+  );
+  const response = await mismatch.route.POST(validRouteRequest());
+  assert.equal(response.status, 200);
+  assert.deepEqual(JSON.parse(await response.text()), {
+    accountName: "Ada Lovelace",
+    matched: false,
+    verificationReceipt: null,
+  });
 });
 
 test("rejects cross-origin calls and malformed request data", async () => {
