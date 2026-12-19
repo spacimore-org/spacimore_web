@@ -3,9 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Minus, Plus, ShieldCheck, ShoppingBag, ShoppingCart, Sparkles, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { readCart, removeFromCart, setCartQuantity, type CartItem } from "@/lib/cart";
+import { addToCart, readCart, removeFromCart, setCartQuantity, type CartItem } from "@/lib/cart";
 import { startCheckoutAction, type CheckoutState } from "./actions";
 import "../../marketplace.css";
 
@@ -17,12 +17,19 @@ type CartProduct = {
   product_images: { storage_path: string; position: number }[];
 };
 
+type RecommendedProduct = Omit<CartProduct, "product_images"> & {
+  color_options: string[] | null;
+  size_options: string[] | null;
+  imageUrl?: string;
+};
 type PendingRemoval = Pick<CartItem, "productId" | "color" | "size"> & { name: string };
 
 export default function CartPage() {
   const [items, setItems] = useState<(CartItem & { product?: CartProduct })[]>([]);
+  const [recommendedProducts, setRecommendedProducts] = useState<RecommendedProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [cartError, setCartError] = useState("");
+  const [recommendationError, setRecommendationError] = useState("");
   const [deliveryFeeKobo, setDeliveryFeeKobo] = useState<number | null>(null);
   const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(null);
   const [phone, setPhone] = useState("");
@@ -49,8 +56,41 @@ export default function CartPage() {
         if (active) {
           setItems([]);
           setDeliveryFeeKobo(null);
-          setLoading(false);
+          setRecommendationError("");
+          setLoading(true);
         }
+        const supabase = createClient();
+        const { data, error } = await supabase
+          .from("products")
+          .select("id, name, price_kobo, stock_quantity, color_options, size_options, product_images(storage_path, position)")
+          .eq("status", "live")
+          .gt("stock_quantity", 0)
+          .order("created_at", { ascending: false })
+          .limit(4);
+        if (!active) return;
+        if (error) {
+          console.error("Unable to load cart recommendations.", error);
+          setRecommendationError("We couldn’t load product suggestions right now.");
+          setRecommendedProducts([]);
+          setLoading(false);
+          return;
+        }
+        setRecommendedProducts((data ?? []).map((product) => {
+          const firstImage = [...(product.product_images ?? [])]
+            .sort((left, right) => left.position - right.position)[0];
+          return {
+            id: product.id,
+            name: product.name,
+            price_kobo: Number(product.price_kobo),
+            stock_quantity: product.stock_quantity,
+            color_options: product.color_options,
+            size_options: product.size_options,
+            imageUrl: firstImage
+              ? supabase.storage.from("product-images").getPublicUrl(firstImage.storage_path).data.publicUrl
+              : undefined,
+          };
+        }));
+        setLoading(false);
         return;
       }
 
@@ -65,6 +105,7 @@ export default function CartPage() {
       ]);
 
       if (!active) return;
+      setRecommendedProducts([]);
       if (productsResult.error) {
         setCartError("Your cart could not be refreshed. Checkout is disabled until products can be checked.");
         setLoading(false);
@@ -139,9 +180,26 @@ export default function CartPage() {
 
   return (
     <main className="cart-page">
-      <Link className="cart-back" href="/mp">← Continue shopping</Link>
-      <h1>Shopping cart</h1>
-      {loading ? <p>Loading cart...</p> : items.length ? (
+      <div className="cart-page-topline">
+        <Link className="cart-back" href="/mp"><ArrowLeft aria-hidden="true" size={16} /> Continue shopping</Link>
+        <span><ShieldCheck aria-hidden="true" size={15} /> Safe, secure checkout</span>
+      </div>
+      <header className="cart-page-heading">
+        <div>
+          <span className="cart-page-eyebrow">YOUR SPACIMORE BAG</span>
+          <h1>Shopping cart</h1>
+          <p>Take a moment to review your picks before you check out.</p>
+        </div>
+        {!loading && items.length > 0 ? (
+          <span className="cart-item-count">{items.reduce((count, item) => count + item.quantity, 0)} items</span>
+        ) : null}
+      </header>
+      {loading ? (
+        <div aria-label="Loading your cart" className="cart-loading-state" role="status">
+          <span className="cart-loading-spinner" />
+          <p>Gathering your cart and a few lovely finds…</p>
+        </div>
+      ) : items.length ? (
         <>
           <div className="cart-layout">
             <section className="cart-items" aria-label="Cart items">
@@ -258,9 +316,65 @@ export default function CartPage() {
           </div>
         </>
       ) : (
-        <div className="cart-empty">
-          {cartError ? <p className="checkout-error" role="alert">{cartError}</p> : null}
-          <h2>Your cart is empty</h2><Link href="/mp">Browse products</Link>
+        <div className="cart-empty-content">
+          <section className="cart-empty">
+            <div className="cart-empty-art" aria-hidden="true">
+              <span className="cart-empty-spark cart-empty-spark-one"><Sparkles size={20} /></span>
+              <span className="cart-empty-spark cart-empty-spark-two"><Sparkles size={14} /></span>
+              <span className="cart-empty-bag"><ShoppingBag size={54} strokeWidth={1.5} /></span>
+            </div>
+            <span className="cart-empty-kicker">A LITTLE ROOM FOR SOMETHING GOOD</span>
+            <h2>Your cart is waiting for its first find</h2>
+            <p>Explore thoughtful finds from local sellers and add something you love.</p>
+            {cartError ? <p className="checkout-error" role="alert">{cartError}</p> : null}
+            <Link className="cart-empty-shop-button" href="/mp">
+              <ShoppingCart aria-hidden="true" size={18} /> Shop all products <ArrowRight aria-hidden="true" size={17} />
+            </Link>
+            <div className="cart-empty-assurance">
+              <span><ShieldCheck aria-hidden="true" size={15} /> Secure checkout</span>
+              <span><ShoppingBag aria-hidden="true" size={15} /> Great local finds</span>
+            </div>
+          </section>
+          <section aria-labelledby="cart-recommendations-title" className="cart-recommendations">
+            <div className="cart-recommendations-heading">
+              <div>
+                <span>HANDPICKED FOR YOU</span>
+                <h2 id="cart-recommendations-title">A few lovely places to start</h2>
+              </div>
+              <Link href="/mp">Explore marketplace <ArrowRight aria-hidden="true" size={16} /></Link>
+            </div>
+            {recommendationError ? <p className="cart-recommendations-message" role="status">{recommendationError}</p> : null}
+            {recommendedProducts.length ? (
+              <div className="cart-recommendations-grid">
+                {recommendedProducts.map((product) => (
+                  <article className="cart-recommendation-card" key={product.id}>
+                    <Link className="cart-recommendation-image" href={`/mp/products/${product.id}`}>
+                      {product.imageUrl ? (
+                        <Image alt={product.name} height={220} src={product.imageUrl} unoptimized width={220} />
+                      ) : (
+                        <span><ShoppingBag aria-hidden="true" size={34} /></span>
+                      )}
+                    </Link>
+                    <div className="cart-recommendation-info">
+                      <Link className="cart-recommendation-name" href={`/mp/products/${product.id}`}>{product.name}</Link>
+                      <strong>₦{(product.price_kobo / 100).toLocaleString("en-NG")}</strong>
+                      {product.color_options?.length || product.size_options?.length ? (
+                        <Link className="cart-recommendation-options" href={`/mp/products/${product.id}`}>
+                          Choose options <ArrowRight aria-hidden="true" size={15} />
+                        </Link>
+                      ) : (
+                        <button onClick={() => addToCart(product.id)} type="button">
+                          <Plus aria-hidden="true" size={16} /> Add to cart
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : !recommendationError ? (
+              <p className="cart-recommendations-message">New finds are on their way. Browse the marketplace to see what’s available.</p>
+            ) : null}
+          </section>
         </div>
       )}
       {pendingRemoval && (

@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -11,6 +11,11 @@ import { sessionOnlyCookie } from "@/lib/supabase/session-cookies";
 import { isValidResetPassword } from "@/lib/reset-password";
 import { isVendorProductType, vendorProductCategories } from "@/lib/vendor-product-categories";
 import { parseVendorPayoutDetails } from "@/lib/vendor-payout";
+import { QoreIDError, verifyQoreIDCAC, verifyQoreIDNin, verifyQoreIDNuban } from "@/lib/qoreid";
+import {
+  consumeVendorVerificationRateLimit,
+  VendorVerificationRateLimitError,
+} from "@/lib/vendor-verification-rate-limit";
 import { meetsSignupPasswordRequirements } from "@/lib/signup-password";
 import {
   checkSignupPhoneOtp,
@@ -709,6 +714,12 @@ export async function vendorSignUpAction(
   const ownerFullName = readText(formData, "ownerFullName");
   const ownerEmail = readEmailField(formData, "ownerEmail");
   const ownerPhone = readText(formData, "ownerPhone");
+  const nin = sellerType === "individual"
+    ? readText(formData, "personalNin")
+    : readText(formData, "ownerNin");
+  const ninConsent = sellerType === "individual"
+    ? readText(formData, "personalNinConsent")
+    : readText(formData, "ownerNinConsent");
   const accountFromOwner = sellerType === "business" && readText(formData, "accountFromOwner") === "1";
   const individualNameParts = personalFirstName.trim().split(/\s+/);
   const ownerNameParts = ownerFullName.trim().split(/\s+/);
@@ -739,6 +750,12 @@ export async function vendorSignUpAction(
   if (sellerType !== "individual" && sellerType !== "business") {
     return { error: "Choose an individual or registered business seller type." };
   }
+  if (!/^\d{11}$/.test(nin)) {
+    return { error: "Enter a valid 11-digit NIN." };
+  }
+  if (ninConsent !== "1") {
+    return { error: "Consent is required to verify the NIN for this registration." };
+  }
   if (
     sellerType === "business" && !accountFromOwner &&
     (!firstName || !lastName || !/^\d{7,10}$/.test(phone) ||
@@ -754,9 +771,18 @@ export async function vendorSignUpAction(
       return { error: "Those passwords do not match." };
     }
   }
-  const payoutDetailsResult = parseVendorPayoutDetails(formData);
+  const payoutDetailsResult = parseVendorPayoutDetails(formData, {
+    requireAccountName: false,
+  });
   if ("error" in payoutDetailsResult) return { error: payoutDetailsResult.error };
-  const payoutDetails = payoutDetailsResult.details;
+  let payoutDetails = payoutDetailsResult.details;
+  if (payoutDetails.accountType !== "personal") {
+    return {
+      error: sellerType === "business"
+        ? "Business bank accounts are not available yet. Choose a personal account in the owner's name."
+        : "Choose a personal account for vendor payouts.",
+    };
+  }
 
   const dateOfBirth = readText(formData, "personalDateOfBirth") || null;
   const personalGender = readText(formData, "personalGender");
@@ -871,6 +897,13 @@ export async function vendorSignUpAction(
       return { error: "Complete the owner's personal information with a valid date of birth and phone number." };
     }
     if (
+      ownerNameParts.length < 2 ||
+      ownerNameParts[0].length > 100 ||
+      ownerNameParts.slice(1).join(" ").length > 100
+    ) {
+      return { error: "Enter the business owner's first and last names as shown on their personal bank account." };
+    }
+    if (
       (businessCategory || businessDescription || yearsInBusiness) &&
       (!vendorProductCategories.some(({ category }) => category === businessCategory) ||
         !businessDescription || businessDescription.length > 500 ||
@@ -896,6 +929,142 @@ export async function vendorSignUpAction(
     }
     if (formData.has("businessDocumentsStep") && !identityDocument) {
       return { error: "Upload the owner's ID card." };
+    }
+  }
+
+  let canVerifyIdentity: boolean;
+  try {
+    canVerifyIdentity = await consumeVendorVerificationRateLimit(
+      await headers(),
+      "nin",
+      nin,
+    );
+  } catch (error) {
+    console.error("Vendor identity verification rate limit failed", {
+      reason:
+        error instanceof VendorVerificationRateLimitError
+          ? error.kind
+          : "unexpected",
+    });
+    return {
+      error: "Secure identity verification could not start. Please try again shortly.",
+    };
+  }
+  if (!canVerifyIdentity) {
+    return {
+      error: "Too many verification attempts. Please wait before trying again.",
+    };
+  }
+
+  const ninNameParts = sellerType === "individual" ? [firstName, lastName] : ownerNameParts;
+  try {
+    const result = await verifyQoreIDNin({
+      idNumber: nin,
+      firstname: ninNameParts[0],
+      lastname: ninNameParts.slice(1).join(" "),
+    });
+    if (!result.matched) {
+      return {
+        error: sellerType === "business"
+          ? "The NIN details did not match the business owner's name. Check the NIN and owner details, then try again."
+          : "The NIN details did not match your name. Check the NIN and personal details, then try again.",
+      };
+    }
+  } catch (error) {
+    if (!(error instanceof QoreIDError)) throw error;
+    if (error.diagnostic?.correlationId) {
+      console.warn("QoreID NIN registration verification failed", {
+        correlationId: error.diagnostic.correlationId,
+        phase: error.diagnostic.phase,
+        providerStatus: error.diagnostic.providerStatus,
+        outcome: error.kind,
+      });
+    }
+    if (error.kind === "lookup_rejected") {
+      return { error: "We could not verify the NIN. Check it and try again." };
+    }
+    if (error.kind === "timeout") {
+      return { error: "NIN verification timed out. Please try again." };
+    }
+    if (error.kind === "configuration") {
+      return { error: "NIN verification is not configured. Please contact support." };
+    }
+    return { error: "NIN verification is temporarily unavailable. Please try again." };
+  }
+
+  if (sellerType === "business") {
+    try {
+      const result = await verifyQoreIDCAC(registrationNumber);
+      if (!result.verified) {
+        return { error: "CAC could not verify this business registration number. Check it and try again." };
+      }
+      const normalizeBusinessName = (value: string) =>
+        value.trim().replace(/\s+/g, " ").toLowerCase();
+      if (normalizeBusinessName(result.companyName) !== normalizeBusinessName(businessName)) {
+        return {
+          error: "The business name does not match the CAC record. Enter the registered name shown by CAC and try again.",
+        };
+      }
+    } catch (error) {
+      if (!(error instanceof QoreIDError)) throw error;
+      if (error.diagnostic?.correlationId) {
+        console.warn("QoreID CAC registration verification failed", {
+          correlationId: error.diagnostic.correlationId,
+          phase: error.diagnostic.phase,
+          providerStatus: error.diagnostic.providerStatus,
+          outcome: error.kind,
+        });
+      }
+      if (error.kind === "lookup_rejected") {
+        return { error: "We could not verify this business registration number. Check it and try again." };
+      }
+      if (error.kind === "timeout") {
+        return { error: "Business verification timed out. Please try again." };
+      }
+      if (error.kind === "configuration") {
+        return { error: "Business verification is not configured. Please contact support." };
+      }
+      return { error: "Business verification is temporarily unavailable. Please try again." };
+    }
+  }
+
+  if (sellerType === "individual" || sellerType === "business") {
+    const bankNameParts = sellerType === "individual" ? [firstName, lastName] : ownerNameParts;
+    try {
+      const result = await verifyQoreIDNuban({
+        firstname: bankNameParts[0],
+        lastname: bankNameParts.slice(1).join(" "),
+        accountNumber: payoutDetails.accountNumber,
+        bankCode: payoutDetails.bankCode,
+      });
+      if (!result.matched) {
+        return {
+          error: sellerType === "business"
+            ? "The bank account name did not match the business owner's name. Check the account number and bank, then try again."
+            : "The bank account name did not match your personal details. Check the account number and bank, then try again.",
+        };
+      }
+      payoutDetails = { ...payoutDetails, accountName: result.accountName };
+    } catch (error) {
+      if (!(error instanceof QoreIDError)) throw error;
+      if (error.diagnostic?.correlationId) {
+        console.warn("QoreID NUBAN registration verification failed", {
+          correlationId: error.diagnostic.correlationId,
+          phase: error.diagnostic.phase,
+          providerStatus: error.diagnostic.providerStatus,
+          outcome: error.kind,
+        });
+      }
+      if (error.kind === "lookup_rejected") {
+        return { error: "We could not verify this bank account. Check the details and try again." };
+      }
+      if (error.kind === "timeout") {
+        return { error: "Bank verification timed out. Please try again." };
+      }
+      if (error.kind === "configuration") {
+        return { error: "Bank verification is not configured. Please contact support." };
+      }
+      return { error: "Bank verification is temporarily unavailable. Please try again." };
     }
   }
 
@@ -1142,6 +1311,7 @@ export async function vendorSignUpAction(
     bank_code: payoutDetails.bankCode,
     account_number: payoutDetails.accountNumber,
     account_name: payoutDetails.accountName,
+    account_type: payoutDetails.accountType,
   });
   if (payoutDetailsError) {
     const cleanupError = await removeVendorDocuments(

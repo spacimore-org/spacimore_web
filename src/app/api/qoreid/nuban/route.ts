@@ -1,4 +1,8 @@
 import { QoreIDError, verifyQoreIDNuban } from "@/lib/qoreid";
+import {
+  consumeVendorVerificationRateLimit,
+  VendorVerificationRateLimitError,
+} from "@/lib/vendor-verification-rate-limit";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 const MAX_BODY_BYTES = 4096;
@@ -93,6 +97,32 @@ export async function POST(request: Request) {
     !/^[A-Za-z0-9_-]{1,10}$/.test(body.bankCode)
   ) {
     return jsonResponse({ error: "Enter valid bank account details." }, 400);
+  }
+
+  let canVerifyAccount: boolean;
+  try {
+    canVerifyAccount = await consumeVendorVerificationRateLimit(
+      request.headers,
+      "bank_account",
+      body.accountNumber,
+    );
+  } catch (error) {
+    console.error("NUBAN verification rate limit failed", {
+      reason:
+        error instanceof VendorVerificationRateLimitError
+          ? error.kind
+          : "unexpected",
+    });
+    return jsonResponse(
+      { error: "Bank verification is temporarily unavailable. Please try again." },
+      503,
+    );
+  }
+  if (!canVerifyAccount) {
+    return jsonResponse(
+      { error: "Too many bank verification attempts. Please wait before trying again." },
+      429,
+    );
   }
 
   try {

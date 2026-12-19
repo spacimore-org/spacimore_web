@@ -1,6 +1,8 @@
 import "../marketplace.css";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { StoragePage } from "@/components/storage-page";
+import { getMarketplaceHeaderUser } from "@/lib/marketplace-header-user";
 
 export const metadata: Metadata = {
   title: "Storage Spaces | SpaciMore",
@@ -8,5 +10,14 @@ export const metadata: Metadata = {
 };
 
 export default function Storage() {
-  return <StoragePage />;
+  return (
+    <Suspense fallback={<StoragePage />}>
+      <SignedInStoragePage />
+    </Suspense>
+  );
+}
+
+async function SignedInStoragePage() {
+  const signedInUser = await getMarketplaceHeaderUser();
+  return <StoragePage signedInUser={signedInUser} />;
 }

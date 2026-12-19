@@ -11,6 +11,8 @@ export type VendorIndividualPersonalInformation = {
   dateOfBirth: string;
   gender: string;
   phone: string;
+  nin: string;
+  ninConsent: boolean;
 };
 
 interface VendorIndividualPersonalInformationProps {
@@ -99,6 +101,24 @@ export function VendorIndividualPersonalInformationForm({
               <Phone aria-hidden="true" />
               <input autoComplete="tel" id="vendor-personal-phone" inputMode="numeric" maxLength={11} name="personalPhone" onChange={(event) => update("phone", event.currentTarget.value.replace(/\D/g, "").slice(0, 11))} pattern="[0-9]{11}" placeholder="08152022000" required title="Enter exactly 11 digits." type="tel" value={value.phone} />
             </div>
+          </div>
+          <div className="vendor-business-field">
+            <label htmlFor="vendor-personal-nin">National Identification Number (NIN) *</label>
+            <div className="vendor-business-input">
+              <UserRound aria-hidden="true" />
+              <input autoComplete="off" id="vendor-personal-nin" inputMode="numeric" maxLength={11} onChange={(event) => update("nin", event.currentTarget.value.replace(/\D/g, "").slice(0, 11))} pattern="[0-9]{11}" placeholder="Enter your 11-digit NIN" required value={value.nin} />
+            </div>
+          </div>
+          <div className="vendor-business-field">
+            <label>
+              <input
+                checked={value.ninConsent}
+                onChange={(event) => onChange({ ...value, ninConsent: event.currentTarget.checked })}
+                required
+                type="checkbox"
+              />
+              I authorize QoreID to verify my NIN with NIMC for this registration.
+            </label>
           </div>
           <button className="vendor-business-next" type="submit">Continue</button>
         </form>

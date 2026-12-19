@@ -13,6 +13,21 @@ export type QoreIDNubanResult = {
   matched: boolean;
 };
 
+export type QoreIDCACResult = {
+  companyName: string;
+  verified: boolean;
+};
+
+export type QoreIDNinInput = {
+  idNumber: string;
+  firstname: string;
+  lastname: string;
+};
+
+export type QoreIDNinResult = {
+  matched: boolean;
+};
+
 type QoreIDErrorKind =
   | "configuration"
   | "authentication"
@@ -24,6 +39,8 @@ type QoreIDErrorKind =
 type QoreIDOperationPhase =
   | "input_validation"
   | "token_request"
+  | "cac_request"
+  | "nin_request"
   | "nuban_request"
   | "response_validation";
 
@@ -78,6 +95,36 @@ function validateInput(input: QoreIDNubanInput): QoreIDNubanInput {
     throw new QoreIDError("Invalid NUBAN verification input.", "lookup_rejected");
   }
   return { ...input, firstname, lastname, bankCode: input.bankCode.trim() };
+}
+
+function validateCACInput(regNumber: string): string {
+  const normalized = regNumber.trim();
+  if (
+    !normalized ||
+    normalized.length > 100 ||
+    /[\u0000-\u001f\u007f]/.test(normalized)
+  ) {
+    throw new QoreIDError("Invalid CAC verification input.", "lookup_rejected");
+  }
+  return normalized;
+}
+
+function validateNinInput(input: QoreIDNinInput): QoreIDNinInput {
+  const idNumber = input.idNumber.trim();
+  const firstname = input.firstname.trim();
+  const lastname = input.lastname.trim();
+  if (
+    !/^\d{11}$/.test(idNumber) ||
+    !firstname ||
+    firstname.length > 100 ||
+    /[\u0000-\u001f\u007f]/.test(firstname) ||
+    !lastname ||
+    lastname.length > 100 ||
+    /[\u0000-\u001f\u007f]/.test(lastname)
+  ) {
+    throw new QoreIDError("Invalid NIN verification input.", "lookup_rejected");
+  }
+  return { idNumber, firstname, lastname };
 }
 
 function getCredentials() {
@@ -293,6 +340,215 @@ export async function verifyQoreIDNuban(
         nubanCheck.status === "EXACT_MATCH" &&
         fieldMatches.firstname === true &&
         fieldMatches.lastname === true,
+    };
+  } catch (error) {
+    if (!(error instanceof QoreIDError)) throw error;
+
+    const diagnostic: QoreIDDiagnostic = {
+      correlationId,
+      phase: error.diagnostic?.phase ?? phase,
+      providerStatus: error.diagnostic?.providerStatus ?? providerStatus,
+      outcome: error.kind,
+    };
+    throw new QoreIDError(error.message, error.kind, diagnostic);
+  }
+}
+
+export async function verifyQoreIDCAC(regNumber: string): Promise<QoreIDCACResult> {
+  const correlationId = randomUUID();
+  let phase: QoreIDOperationPhase = "input_validation";
+  let providerStatus: number | null = null;
+  try {
+    const validatedRegNumber = validateCACInput(regNumber);
+    phase = "token_request";
+    const accessToken = await getAccessToken();
+
+    phase = "cac_request";
+    let response: Response;
+    try {
+      response = await fetch(`${BASE_URL}/v2/ng/identities/cac-basic`, {
+        method: "POST",
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ regNumber: validatedRegNumber }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch (error) {
+      throw new QoreIDError(
+        "QoreID CAC verification could not be reached.",
+        isTimeout(error) ? "timeout" : "provider",
+      );
+    }
+
+    providerStatus = response.status;
+    if (response.status === 401 || response.status === 403) {
+      throw new QoreIDError("QoreID rejected the access token.", "authentication", {
+        phase: "cac_request",
+        providerStatus,
+      });
+    }
+    if (response.status === 400 || response.status === 404 || response.status === 422) {
+      throw new QoreIDError("QoreID could not verify this business.", "lookup_rejected", {
+        phase: "cac_request",
+        providerStatus,
+      });
+    }
+    if (!response.ok) {
+      throw new QoreIDError("QoreID CAC verification is unavailable.", "provider", {
+        phase: "cac_request",
+        providerStatus,
+      });
+    }
+
+    phase = "response_validation";
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch (error) {
+      throw new QoreIDError(
+        "QoreID returned an invalid CAC response.",
+        isTimeout(error) ? "timeout" : "invalid_response",
+      );
+    }
+
+    const summary = isRecord(body) && isRecord(body.summary) ? body.summary : undefined;
+    const cacCheck = summary?.cac_check;
+    const providerResultStatus =
+      isRecord(body) && isRecord(body.status) ? body.status : undefined;
+    const cac = isRecord(body) && isRecord(body.cac) ? body.cac : undefined;
+    if (
+      typeof cacCheck !== "string" ||
+      !providerResultStatus ||
+      typeof providerResultStatus.state !== "string" ||
+      typeof providerResultStatus.status !== "string" ||
+      !cac ||
+      typeof cac.companyName !== "string" ||
+      cac.companyName.trim().length < 2 ||
+      cac.companyName.trim().length > 200 ||
+      /[\u0000-\u001f\u007f]/.test(cac.companyName)
+    ) {
+      throw new QoreIDError("QoreID returned an invalid CAC response.", "invalid_response");
+    }
+
+    return {
+      companyName: cac.companyName.trim(),
+      verified:
+        providerResultStatus.state === "complete" &&
+        providerResultStatus.status === "verified" &&
+        cacCheck === "verified",
+    };
+  } catch (error) {
+    if (!(error instanceof QoreIDError)) throw error;
+
+    const diagnostic: QoreIDDiagnostic = {
+      correlationId,
+      phase: error.diagnostic?.phase ?? phase,
+      providerStatus: error.diagnostic?.providerStatus ?? providerStatus,
+      outcome: error.kind,
+    };
+    throw new QoreIDError(error.message, error.kind, diagnostic);
+  }
+}
+
+export async function verifyQoreIDNin(input: QoreIDNinInput): Promise<QoreIDNinResult> {
+  const correlationId = randomUUID();
+  let phase: QoreIDOperationPhase = "input_validation";
+  let providerStatus: number | null = null;
+  try {
+    const validatedInput = validateNinInput(input);
+    phase = "token_request";
+    const accessToken = await getAccessToken();
+
+    phase = "nin_request";
+    let response: Response;
+    try {
+      response = await fetch(
+        `${BASE_URL}/v1/ng/identities/nin/${encodeURIComponent(validatedInput.idNumber)}`,
+        {
+          method: "POST",
+          cache: "no-store",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            firstname: validatedInput.firstname,
+            lastname: validatedInput.lastname,
+          }),
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        },
+      );
+    } catch (error) {
+      throw new QoreIDError(
+        "QoreID NIN verification could not be reached.",
+        isTimeout(error) ? "timeout" : "provider",
+      );
+    }
+
+    providerStatus = response.status;
+    if (response.status === 401 || response.status === 403) {
+      throw new QoreIDError("QoreID rejected the access token.", "authentication", {
+        phase: "nin_request",
+        providerStatus,
+      });
+    }
+    if (response.status === 400 || response.status === 404 || response.status === 422) {
+      throw new QoreIDError("QoreID could not verify this identity.", "lookup_rejected", {
+        phase: "nin_request",
+        providerStatus,
+      });
+    }
+    if (!response.ok) {
+      throw new QoreIDError("QoreID NIN verification is unavailable.", "provider", {
+        phase: "nin_request",
+        providerStatus,
+      });
+    }
+
+    phase = "response_validation";
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch (error) {
+      throw new QoreIDError(
+        "QoreID returned an invalid NIN response.",
+        isTimeout(error) ? "timeout" : "invalid_response",
+      );
+    }
+
+    const summary = isRecord(body) && isRecord(body.summary) ? body.summary : undefined;
+    const ninCheck = isRecord(summary?.nin_check) ? summary.nin_check : undefined;
+    const fieldMatches =
+      isRecord(ninCheck?.fieldMatches) ? ninCheck.fieldMatches : undefined;
+    const providerResultStatus =
+      isRecord(body) && isRecord(body.status) ? body.status : undefined;
+    const nin = isRecord(body) && isRecord(body.nin) ? body.nin : undefined;
+    if (
+      !ninCheck ||
+      typeof ninCheck.status !== "string" ||
+      !fieldMatches ||
+      typeof fieldMatches.firstname !== "boolean" ||
+      typeof fieldMatches.lastname !== "boolean" ||
+      !providerResultStatus ||
+      typeof providerResultStatus.state !== "string" ||
+      typeof providerResultStatus.status !== "string" ||
+      !nin ||
+      typeof nin.nin !== "string"
+    ) {
+      throw new QoreIDError("QoreID returned an invalid NIN response.", "invalid_response");
+    }
+
+    return {
+      matched:
+        providerResultStatus.state === "complete" &&
+        providerResultStatus.status === "verified" &&
+        ninCheck.status === "EXACT_MATCH" &&
+        fieldMatches.firstname === true &&
+        fieldMatches.lastname === true &&
+        nin.nin === validatedInput.idNumber,
     };
   } catch (error) {
     if (!(error instanceof QoreIDError)) throw error;

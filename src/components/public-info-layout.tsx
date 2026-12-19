@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { BrandLink } from "@/components/brand-link";
+import { MarketplaceFooter } from "@/components/marketplace-footer";
+import "../app/marketplace.css";
 import "./public-info-layout.css";
 
 export type PublicInfoSection = {
@@ -79,31 +81,7 @@ export function PublicInfoLayout({
         </article>
       </div>
 
-      <footer className="public-info-footer">
-        <div className="public-info-footer-inner">
-          <div className="public-info-footer-brand">
-            <BrandLink className="public-info-footer-logo" />
-            <p>A little more for everyday life.</p>
-          </div>
-          <nav aria-label="Help and support">
-            <strong>HELP &amp; SUPPORT</strong>
-            <Link href="/service-center">Service Center</Link>
-            <Link href="/contact">Contact us</Link>
-            <Link href="/return-policy">Returns</Link>
-            <Link href="/sell-on-spacimore">Sell on SpaciMore</Link>
-          </nav>
-          <nav aria-label="Legal information">
-            <strong>LEGAL</strong>
-            <Link href="/terms">Terms and Conditions</Link>
-            <Link href="/privacy-policy">Privacy Notice</Link>
-            <Link href="/return-policy">Return Policy</Link>
-          </nav>
-        </div>
-        <div className="public-info-footer-bottom">
-          <span>© 2026 SpaciMore. All rights reserved.</span>
-          <Link href="/">Back to marketplace <ArrowRight aria-hidden="true" size={14} /></Link>
-        </div>
-      </footer>
+      <MarketplaceFooter />
     </main>
   );
 }

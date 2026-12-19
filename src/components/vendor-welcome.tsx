@@ -13,8 +13,8 @@ interface VendorWelcomeProps {
 export function VendorWelcome({ sellerType, onContinue, onCancel }: VendorWelcomeProps) {
   const isIndividual = sellerType === "individual";
   const requirements = isIndividual
-    ? ["Store Information", "Owner's Personal Information", "Store Logo & Banner", "Store Category", "Bank Details (test only)", "Email Verification & Password"]
-    : ["Business Information", "Valid ID (BVN or NIN)", "Business Address", "Owner Information", "Bank Details (test only)", "Email Verification"];
+    ? ["Store Information", "Owner's Personal Information and NIN", "Store Logo & Banner", "Store Category", "Bank Details (test only)", "Email Verification & Password"]
+    : ["Business Information", "Business Owner NIN", "Business Address", "Owner Information", "Bank Details (test only)", "Email Verification"];
 
   return (
     <div className={`vendor-welcome-container${isIndividual ? " vendor-welcome-individual" : ""}`}>

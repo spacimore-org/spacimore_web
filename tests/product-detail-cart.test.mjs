@@ -63,6 +63,18 @@ test("cart deletion requires confirmation", () => {
   assert.match(cartPage, /removeFromCart\(pendingRemoval\.productId/);
 });
 
+test("empty cart offers shopping links and live products that can be added directly", () => {
+  const cartPage = read("src/app/mp/cart/page.tsx");
+  assert.match(cartPage, /Your cart is waiting for its first find/);
+  assert.match(cartPage, /Shop all products/);
+  assert.match(cartPage, /A few lovely places to start/);
+  assert.match(cartPage, /\.eq\("status", "live"\)/);
+  assert.match(cartPage, /\.gt\("stock_quantity", 0\)/);
+  assert.match(cartPage, /onClick=\{\(\) => addToCart\(product\.id\)\}/);
+  assert.match(cartPage, /product\.color_options\?\.length \|\| product\.size_options\?\.length/);
+  assert.match(cartPage, /Choose options/);
+});
+
 test("legacy cart and checkout URLs redirect to the marketplace routes", () => {
   const cartPage = read("src/app/cart/page.tsx");
   const nextConfig = read("next.config.ts");

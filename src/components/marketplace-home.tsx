@@ -3,17 +3,14 @@
 import Link from "next/link";
 import Image from "next/image";
 import { BrandLink } from "@/components/brand-link";
+import { MarketplaceFooter } from "@/components/marketplace-footer";
+import { MarketplaceCartDrawer } from "@/components/marketplace-cart-drawer";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { signOutAction } from "@/app/actions";
 import {
   addToCart,
   cartCount as getCartCount,
-  readCart,
-  removeFromCart,
-  setCartQuantity,
-  type CartItem,
 } from "@/lib/cart";
-import { createClient } from "@/lib/supabase/client";
 import {
   ArrowRight,
   BadgeCheck,
@@ -29,19 +26,12 @@ import {
   Heart,
   Home,
   LayoutGrid,
-  Camera,
   LogOut,
-  MessageCircle,
-  Minus,
-  Play,
-  Plus,
-  Music2,
   MapPin,
   Search,
   ShieldCheck,
   ShoppingCart,
   Store,
-  Trash2,
   Utensils,
   UserRound,
   UsersRound,
@@ -89,15 +79,6 @@ const serviceListings = [
 ];
 
 type MobileSheetName = "hubs" | "cart" | "account";
-type MobileCartProduct = {
-  id: string;
-  name: string;
-  price_kobo: number;
-  stock_quantity: number;
-  imageUrl?: string;
-};
-type MobileCartEntry = CartItem & { product?: MobileCartProduct };
-
 const riderBenefits = [
   {
     title: "Local Deliveries",
@@ -216,7 +197,7 @@ const featuredPromotions = [
   {
     title: "Agent",
     subtitle: "Products and inspections",
-    href: "#earn-with-us",
+    href: "/earn-with-us",
     image: "https://images.pexels.com/photos/8815820/pexels-photo-8815820.jpeg?auto=compress&cs=tinysrgb&w=600",
     imagePosition: "center 42%",
   },
@@ -230,7 +211,7 @@ const featuredPromotions = [
   {
     title: "Earn Rewards",
     subtitle: "Share & Get Paid",
-    href: "#earn-with-us",
+    href: "/earn-with-us",
     image: "https://images.pexels.com/photos/5486778/pexels-photo-5486778.jpeg?auto=compress&cs=tinysrgb&w=600",
     imagePosition: "center",
   },
@@ -578,8 +559,8 @@ function MobileMarketplaceSheet({
             <Link href="/services" onClick={onClose}><HardHat aria-hidden="true" size={21} /><span>Artisans</span></Link>
             <Link href="/food" onClick={onClose}><Utensils aria-hidden="true" size={21} /><span>Order Food</span></Link>
             <Link href="/storage" onClick={onClose}><Warehouse aria-hidden="true" size={21} /><span>Find Storage</span></Link>
-            <a href="#earn-with-us" onClick={onClose}><UsersRound aria-hidden="true" size={21} /><span>Agents</span></a>
-            <a href="#earn-with-us" onClick={onClose}><Gift aria-hidden="true" size={21} /><span>Earn Rewards</span></a>
+            <Link href="/earn-with-us" onClick={onClose}><UsersRound aria-hidden="true" size={21} /><span>Agents</span></Link>
+            <Link href="/earn-with-us" onClick={onClose}><Gift aria-hidden="true" size={21} /><span>Earn Rewards</span></Link>
           </nav>
         ) : signedInUser ? (
           <div className="mobile-account-sheet-actions">
@@ -611,196 +592,6 @@ function MobileMarketplaceSheet({
   );
 }
 
-function MarketplaceCartDrawer({ onClose }: { onClose: () => void }) {
-  const [items, setItems] = useState<MobileCartEntry[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    const supabase = createClient();
-
-    async function refreshCart() {
-      if (!active) return;
-      const cart = readCart();
-      setErrorMessage("");
-      if (!cart.length) {
-        if (active) {
-          setItems([]);
-          setIsLoading(false);
-        }
-        return;
-      }
-
-      if (active) setIsLoading(true);
-      const { data, error } = await supabase
-        .from("products")
-        .select("id, name, price_kobo, stock_quantity, product_images(storage_path, position)")
-        .eq("status", "live")
-        .in("id", cart.map((item) => item.productId));
-
-      if (!active) return;
-      if (error) {
-        console.error("Unable to load products for the mobile cart.", error);
-        setErrorMessage("Your cart couldn't be loaded. Please try again or open the full cart.");
-        setIsLoading(false);
-        return;
-      }
-
-      const productsById = new Map((data ?? []).map((product) => {
-        const firstImage = [...(product.product_images ?? [])]
-          .sort((left, right) => left.position - right.position)[0];
-        const imageUrl = firstImage
-          ? supabase.storage.from("product-images").getPublicUrl(firstImage.storage_path).data.publicUrl
-          : undefined;
-        return [product.id, {
-          id: product.id,
-          name: product.name,
-          price_kobo: Number(product.price_kobo),
-          stock_quantity: product.stock_quantity,
-          imageUrl,
-        }] as const;
-      }));
-
-      setItems(cart.map((item) => ({
-        ...item,
-        product: productsById.get(item.productId),
-      })));
-      setIsLoading(false);
-    }
-
-    void refreshCart();
-    const handleCartChange = () => { void refreshCart(); };
-    window.addEventListener("spacimore-cart-change", handleCartChange);
-    return () => {
-      active = false;
-      window.removeEventListener("spacimore-cart-change", handleCartChange);
-    };
-  }, []);
-
-  const subtotal = items.reduce(
-    (total, item) => total + (item.product ? item.product.price_kobo / 100 * item.quantity : 0),
-    0,
-  );
-
-  return (
-    <div
-      className="market-cart-drawer-backdrop"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <section
-        aria-labelledby="market-cart-title"
-        aria-modal="true"
-        className="market-cart-drawer"
-        role="dialog"
-      >
-        <header className="market-cart-drawer-header">
-          <div className="market-cart-drawer-heading">
-            <h2 id="market-cart-title">Shopping Cart</h2>
-            <p>
-              {isLoading
-                ? "Loading your cart…"
-                : errorMessage
-                  ? "Cart unavailable"
-                  : items.length
-                    ? `${items.length} ${items.length === 1 ? "item" : "items"} in your cart`
-                    : "Your Cart Is Empty"}
-            </p>
-          </div>
-          <button aria-label="Close cart" className="market-cart-drawer-close" onClick={onClose} type="button">
-            <X aria-hidden="true" size={20} />
-          </button>
-        </header>
-        {isLoading ? (
-          <p className="mobile-cart-state">Loading your cart…</p>
-        ) : errorMessage ? (
-          <div className="mobile-cart-state">
-            <p role="alert">{errorMessage}</p>
-            <Link href="/mp/cart" onClick={onClose}>Open full cart</Link>
-          </div>
-        ) : items.length ? (
-          <>
-            <div className="mobile-cart-items">
-              {items.map(({ productId, quantity, color, size, product }) => (
-                <article className="mobile-cart-item" key={`${productId}:${color ?? ""}:${size ?? ""}`}>
-                  {product?.imageUrl ? (
-                    <Image
-                      alt={product.name}
-                      className="mobile-cart-item-image"
-                      height={68}
-                      src={product.imageUrl}
-                      unoptimized
-                      width={68}
-                    />
-                  ) : (
-                    <span className="mobile-cart-item-image mobile-cart-item-placeholder">
-                      <ShoppingCart aria-hidden="true" size={21} />
-                    </span>
-                  )}
-                  <div className="mobile-cart-item-details">
-                    <strong>{product?.name ?? "This product is no longer available"}</strong>
-                    {color || size ? (
-                      <small>{[color && `Color: ${color}`, size && `Size: ${size}`].filter(Boolean).join(" · ")}</small>
-                    ) : null}
-                    {product ? (
-                      <>
-                        <span>{formatPrice(product.price_kobo / 100)}</span>
-                        <div aria-label={`Quantity for ${product.name}`} className="mobile-cart-quantity" role="group">
-                          <button
-                            aria-label={`Decrease quantity of ${product.name}`}
-                            disabled={quantity <= 1}
-                            onClick={() => setCartQuantity(product.id, quantity - 1, { color, size })}
-                            type="button"
-                          >
-                            <Minus aria-hidden="true" size={14} />
-                          </button>
-                          <output>{quantity}</output>
-                          <button
-                            aria-label={`Increase quantity of ${product.name}`}
-                            disabled={quantity >= product.stock_quantity}
-                            onClick={() => setCartQuantity(product.id, quantity + 1, { color, size })}
-                            type="button"
-                          >
-                            <Plus aria-hidden="true" size={14} />
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <small>Remove this item to continue.</small>
-                    )}
-                  </div>
-                  <button
-                    aria-label={`Remove ${product?.name ?? "unavailable product"} from cart`}
-                    className="mobile-cart-remove"
-                    onClick={() => removeFromCart(productId, { color, size })}
-                    type="button"
-                  >
-                    <Trash2 aria-hidden="true" size={17} />
-                  </button>
-                </article>
-              ))}
-            </div>
-            <footer className="mobile-cart-footer">
-              <div><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div>
-              <Link href="/mp/cart" onClick={onClose}>Continue to checkout</Link>
-            </footer>
-          </>
-        ) : (
-          <div className="mobile-cart-state">
-            <span aria-hidden="true" className="market-cart-empty-illustration">
-              <ShoppingCart size={42} />
-            </span>
-            <h3>Your Cart Is Empty</h3>
-            <p>Looks like you haven&apos;t added anything to your cart yet!</p>
-            <Link className="market-cart-empty-action" href="/mp" onClick={onClose}>Shop Now</Link>
-          </div>
-        )}
-      </section>
-    </div>
-  );
-}
 function MarketplaceAccountMenu({
   signedInUser,
 }: {
@@ -968,7 +759,7 @@ export function MarketplaceHome({
   }, []);
 
   useEffect(() => {
-    if (!mobileSheet) return;
+    if (!mobileSheet || mobileSheet === "cart") return;
 
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -1120,7 +911,7 @@ export function MarketplaceHome({
             <Link href="/services"><HardHat aria-hidden="true" size={15} /><span>Artisans</span></Link>
             <Link href="/food"><Utensils aria-hidden="true" size={15} /><span>Food</span></Link>
             <Link href="/storage"><Warehouse aria-hidden="true" size={15} /><span>Storage</span></Link>
-            <a href="#earn-with-us"><UsersRound aria-hidden="true" size={15} /><span>Earn With Us</span></a>
+            <Link href="/earn-with-us"><UsersRound aria-hidden="true" size={15} /><span>Earn With Us</span></Link>
           </nav>
           <nav className="market-account-actions" aria-label="Account">
             <button
@@ -1401,108 +1192,7 @@ export function MarketplaceHome({
         </section>
       </main>
 
-      <footer className="market-footer market-home-footer">
-        <div className="market-container footer-promo-row">
-          <section className="footer-app-promo" aria-labelledby="footer-app-promo-title">
-            <div>
-              <h2 id="footer-app-promo-title">SpaciMore, wherever you go</h2>
-              <p>Shop everyday finds, discover local services and earn rewards with the SpaciMore app.</p>
-            </div>
-            <div className="footer-app-badges">
-              <a href="#" aria-label="Download on the App Store">
-                <Image alt="" height={400} sizes="145px" src="/app-store-badge.png" width={400} />
-              </a>
-              <a href="#" aria-label="Get it on Google Play">
-                <Image alt="" height={400} sizes="145px" src="/google-play-badge.png" width={400} />
-              </a>
-            </div>
-          </section>
-          <section className="footer-grow-promo" aria-labelledby="footer-grow-promo-title">
-            <div>
-              <h2 id="footer-grow-promo-title">Grow with SpaciMore</h2>
-              <p>Join our community and turn your store, skills or network into opportunity.</p>
-            </div>
-            <div className="footer-grow-actions">
-              <Link href="/sell-on-spacimore"><Store aria-hidden="true" size={16} />As a Seller</Link>
-              <Link href="/signup"><UsersRound aria-hidden="true" size={16} />Become an Agent</Link>
-            </div>
-          </section>
-        </div>
-        <div className="market-container footer-main">
-          <div className="footer-brand-column">
-            <BrandLink className="footer-brand" />
-            <p className="footer-tagline">Smart Shopping. Delivered.</p>
-            <p className="footer-description">Shop from trusted markets and stores across Nigeria without leaving home.</p>
-            <p className="footer-address"><MapPin aria-hidden="true" size={15} /><span>23 Golden Valley Estate,<br />Port Harcourt, Rivers State, Nigeria</span></p>
-            <div className="footer-socials" aria-label="Social links">
-              <a href="#" aria-label="Facebook"><MessageCircle size={16} /></a>
-              <a href="#" aria-label="Instagram"><Camera size={16} /></a>
-              <a href="#" aria-label="YouTube"><Play size={16} /></a>
-              <a href="#" aria-label="TikTok"><Music2 size={16} /></a>
-            </div>
-          </div>
-
-          <nav className="footer-link-column" aria-label="Company">
-            <b>Company</b>
-            <Link href="/about">About Us</Link>
-            <Link href="/signup">Careers</Link>
-            <Link href="/signup">Press</Link>
-            <Link href="/signup">Blog</Link>
-          </nav>
-          <nav className="footer-link-column" aria-label="Resources">
-            <b>Resources</b>
-            <Link href="/about">How It Works</Link>
-            <Link href="/signup">Become an Agent</Link>
-            <Link href="/sell-on-spacimore">Sell on SpaciMore</Link>
-            <Link href="#storage">Locations</Link>
-          </nav>
-          <nav className="footer-link-column" aria-label="Support">
-            <b>Support</b>
-            <Link href="/service-center">Help Center</Link>
-            <Link href="/contact">Contact Us</Link>
-            <Link href="/service-center">Safety</Link>
-            <Link href="/service-center">FAQs</Link>
-          </nav>
-          <nav className="footer-link-column" aria-label="Legal">
-            <b>Legal</b>
-            <Link href="/terms">Terms of Service</Link>
-            <Link href="/privacy-policy">Privacy Policy</Link>
-            <Link href="/privacy-policy#cookies-and-security">Cookie Policy</Link>
-            <Link href="/return-policy">Refund Policy</Link>
-            <Link href="/dashboard/account/close-account">Delete Account</Link>
-          </nav>
-        </div>
-
-        <div className="footer-info-band">
-          <div className="market-container footer-info-grid">
-            <nav aria-label="Help and useful links">
-              <b>NEED HELP?</b>
-              <Link href="/contact">Chat with us</Link>
-              <Link href="/service-center">Help Center</Link>
-              <Link href="/contact">Contact Us</Link>
-            </nav>
-            <nav aria-label="Useful links">
-              <b>USEFUL LINKS</b>
-              <Link href="/service-center">Service Center</Link>
-              <Link href="/sell-on-spacimore">Sell on SpaciMore</Link>
-              <Link href="/sell-on-spacimore">Vendor Hub</Link>
-              <Link href="/return-policy">Return Policy</Link>
-            </nav>
-            <nav aria-label="About SpaciMore">
-              <b>ABOUT SPACIMORE</b>
-              <Link href="/about">About us</Link>
-              <Link href="/signup">Careers</Link>
-              <Link href="/terms">Terms and Conditions</Link>
-              <Link href="/privacy-policy">Privacy Notice</Link>
-            </nav>
-            <nav aria-label="Payment methods">
-              <b>PAYMENT METHODS</b>
-              <div className="footer-payment-methods"><span>Paystack</span><span>Visa</span><span>Mastercard</span></div>
-            </nav>
-          </div>
-          <div className="market-container footer-bottom"><span>© 2026 SpaciMore. All rights reserved.</span><span>Built for Nigerian communities</span></div>
-        </div>
-      </footer>
+      <MarketplaceFooter />
 
     </div>
   );

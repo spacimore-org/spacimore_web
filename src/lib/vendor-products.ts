@@ -6,6 +6,10 @@ export type ProductInput = {
   categoryId: string | null;
   colorOptions: string[];
   sizeOptions: string[];
+  unitWeightKg: number | null;
+  unitLengthCm: number | null;
+  unitWidthCm: number | null;
+  unitHeightCm: number | null;
   submitForReview: boolean;
 };
 
@@ -60,6 +64,35 @@ function parseOptions(value: string, label: string): { options: string[] } | { e
   return { options };
 }
 
+function parseShippingMeasurements(
+  formData: FormData,
+):
+  | { measurements: readonly [number | null, number | null, number | null, number | null] }
+  | { error: string } {
+  const fields = [
+    ["unit_weight_kg", "weight"],
+    ["unit_length_cm", "length"],
+    ["unit_width_cm", "width"],
+    ["unit_height_cm", "height"],
+  ] as const;
+  const values = fields.map(([key]) => String(formData.get(key) ?? "").trim());
+  if (values.every((value) => value === "")) {
+    return { measurements: [null, null, null, null] as const };
+  }
+  if (values.some((value) => value === "")) {
+    return { error: "Enter the product weight and all three dimensions, or leave all four blank." };
+  }
+
+  const measurements = values.map((value) => (
+    /^\d{1,6}(?:\.\d{1,3})?$/.test(value) ? Number(value) : NaN
+  ));
+  if (measurements.some((value) => !Number.isFinite(value) || value <= 0 || value > 100000)) {
+    return { error: "Shipping measurements must be positive values with at most three decimal places." };
+  }
+
+  return { measurements: measurements as [number, number, number, number] };
+}
+
 export function parseProductForm(formData: FormData): { input: ProductInput } | { error: string } {
   const name = String(formData.get("name") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
@@ -68,6 +101,7 @@ export function parseProductForm(formData: FormData): { input: ProductInput } | 
   const categoryId = String(formData.get("categoryId") ?? "");
   const colorOptions = parseOptions(String(formData.get("colorOptions") ?? ""), "Color");
   const sizeOptions = parseOptions(String(formData.get("sizeOptions") ?? ""), "Size");
+  const shipping = parseShippingMeasurements(formData);
 
   if (name.length < 2 || name.length > 160) return { error: "Enter a product name between 2 and 160 characters." };
   if (description.length > 5000) return { error: "Keep the description under 5,000 characters." };
@@ -76,6 +110,7 @@ export function parseProductForm(formData: FormData): { input: ProductInput } | 
   if (categoryId && !uuidPattern.test(categoryId)) return { error: "Choose a valid category." };
   if ("error" in colorOptions) return { error: colorOptions.error };
   if ("error" in sizeOptions) return { error: sizeOptions.error };
+  if ("error" in shipping) return { error: shipping.error };
 
   return {
     input: {
@@ -86,6 +121,10 @@ export function parseProductForm(formData: FormData): { input: ProductInput } | 
       categoryId: categoryId || null,
       colorOptions: colorOptions.options,
       sizeOptions: sizeOptions.options,
+      unitWeightKg: shipping.measurements[0],
+      unitLengthCm: shipping.measurements[1],
+      unitWidthCm: shipping.measurements[2],
+      unitHeightCm: shipping.measurements[3],
       submitForReview: formData.get("intent") === "submit",
     },
   };

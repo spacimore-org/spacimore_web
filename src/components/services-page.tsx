@@ -1,8 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeCheck, MapPin, Search, Star } from "lucide-react";
-import { BrandLink } from "@/components/brand-link";
+import { BadgeCheck, MapPin, Star } from "lucide-react";
+import { MarketplaceFooter } from "@/components/marketplace-footer";
+import { MarketplaceHeroSlider } from "@/components/marketplace-hero-slider";
+import { MarketplaceSectionHeader } from "@/components/marketplace-section-header";
+import type { MarketplaceHeaderUser } from "@/lib/marketplace-header-user";
+import { artisanHeroSlides } from "@/lib/hub-hero-slides";
 import { useMemo, useState } from "react";
 
 const services = [
@@ -14,7 +18,11 @@ const services = [
   ["royal-tailoring", "Royal Stitch Tailoring", "Tailoring", "Yaba, Lagos", "4.6", "64", 5000, "https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=700&q=80"],
 ] as const;
 
-export function ServicesPage() {
+export function ServicesPage({
+  signedInUser,
+}: {
+  signedInUser?: MarketplaceHeaderUser;
+}) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const categories = ["All", "Plumbing", "Electrical", "Cleaning", "Beauty", "Carpentry", "Tailoring"];
@@ -29,38 +37,15 @@ export function ServicesPage() {
 
   return (
     <div className="vertical-page">
-      <header className="market-header">
-        <div className="market-container market-header-inner">
-          <BrandLink className="market-brand" />
-          <nav className="market-primary-nav" aria-label="Main navigation">
-            <Link href="/mp">Marketplace</Link>
-            <Link className="is-active" href="/services">Services</Link>
-            <Link href="/food">Food</Link>
-            <Link href="/storage">Storage</Link>
-            <Link href="/#earn-with-us">Earn With Us</Link>
-          </nav>
-          <nav className="market-account-actions" aria-label="Account">
-            <Link className="market-login-link" href="/login">Log In</Link>
-            <Link className="market-join-button" href="/signup">Get Started</Link>
-          </nav>
-        </div>
-      </header>
+      <MarketplaceSectionHeader
+        activeSection="artisans"
+        onSearchChange={setQuery}
+        searchValue={query}
+        signedInUser={signedInUser}
+      />
 
       <main className="vertical-main market-container">
-        <section className="vertical-hero services-hero">
-          <span>LOCAL SKILLS. TRUSTED PROFESSIONALS.</span>
-          <h1>Find the right pro<br />for every job.</h1>
-          <form onSubmit={(event) => event.preventDefault()} role="search">
-            <Search size={20} />
-            <input
-              aria-label="Search services"
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="What service do you need?"
-              value={query}
-            />
-            <button type="submit">Search</button>
-          </form>
-        </section>
+        <MarketplaceHeroSlider ariaLabel="Featured artisan and home services" slides={artisanHeroSlides} />
 
         <section className="vertical-content" aria-labelledby="service-list-title">
           <div className="vertical-heading">
@@ -101,6 +86,7 @@ export function ServicesPage() {
           </div>
         </section>
       </main>
+      <MarketplaceFooter />
     </div>
   );
 }

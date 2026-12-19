@@ -98,6 +98,10 @@ export async function createProductAction(
     stock_quantity: input.stockQuantity,
     color_options: input.colorOptions,
     size_options: input.sizeOptions,
+    unit_weight_kg: input.unitWeightKg,
+    unit_length_cm: input.unitLengthCm,
+    unit_width_cm: input.unitWidthCm,
+    unit_height_cm: input.unitHeightCm,
     status: input.submitForReview ? "pending" : "draft",
   }).select("id").single();
 
@@ -237,6 +241,10 @@ export async function updateProductAction(
       stock_quantity: input.stockQuantity,
       color_options: input.colorOptions,
       size_options: input.sizeOptions,
+      unit_weight_kg: input.unitWeightKg,
+      unit_length_cm: input.unitLengthCm,
+      unit_width_cm: input.unitWidthCm,
+      unit_height_cm: input.unitHeightCm,
       status: product.status === "live" || input.submitForReview ? "pending" : "draft",
       review_note: null,
       reviewed_by: null,

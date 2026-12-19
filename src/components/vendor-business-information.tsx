@@ -95,17 +95,17 @@ export function VendorBusinessInformationForm({
           onContinue();
         }}>
           <div className="vendor-business-field">
-            <label htmlFor="business-info-name">Business Name <span>*</span></label>
+            <label htmlFor="business-info-name">Registered Business Name <span>*</span></label>
             <div className="vendor-business-input">
               <Store aria-hidden="true" />
-              <input autoComplete="organization" id="business-info-name" maxLength={200} name="businessName" onChange={(event) => { event.currentTarget.setCustomValidity(""); update("businessName", event.target.value); }} placeholder="Enter your business name" required value={value.businessName} />
+              <input autoComplete="organization" id="business-info-name" maxLength={200} name="businessName" onChange={(event) => { event.currentTarget.setCustomValidity(""); update("businessName", event.target.value); }} placeholder="Enter the name registered with CAC" required value={value.businessName} />
             </div>
           </div>
           <div className="vendor-business-field">
             <label htmlFor="business-info-registration-number">Business Registration Number <span>*</span></label>
             <div className="vendor-business-input">
               <FileText aria-hidden="true" />
-              <input autoComplete="off" id="business-info-registration-number" maxLength={100} onChange={(event) => update("registrationNumber", event.target.value)} placeholder="Enter your registration number" required value={value.registrationNumber} />
+              <input autoComplete="off" id="business-info-registration-number" maxLength={100} onChange={(event) => update("registrationNumber", event.target.value)} placeholder="Enter your RC, BN or IT number" required value={value.registrationNumber} />
             </div>
           </div>
           <div className="vendor-business-field">

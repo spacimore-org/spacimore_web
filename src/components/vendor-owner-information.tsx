@@ -11,6 +11,8 @@ export type VendorOwnerInformation = {
   dateOfBirth: string;
   gender: string;
   phone: string;
+  nin: string;
+  ninConsent: boolean;
 };
 
 interface VendorOwnerInformationProps {
@@ -40,7 +42,7 @@ export function VendorOwnerInformationForm({
         <VendorBusinessProgress current={2} />
         <Image alt="" className="vendor-business-hero" height={573} src="/man3.svg" width={1000} priority />
         <h1 className="vendor-business-title vendor-owner-title" id="signup-title">Owner&apos;s Personal <span>Information</span></h1>
-        <p className="vendor-business-subtitle">Tell us about the business owner.</p>
+        <p className="vendor-business-subtitle">Enter the owner&apos;s full name exactly as it appears on their personal bank account for payout verification.</p>
 
         <form className="vendor-business-form" onSubmit={(event) => {
           event.preventDefault();
@@ -63,7 +65,7 @@ export function VendorOwnerInformationForm({
             <label htmlFor="owner-full-name">Full Name <span>*</span></label>
             <div className="vendor-business-input">
               <UserRound aria-hidden="true" />
-              <input autoComplete="name" id="owner-full-name" maxLength={200} name="ownerFullName" onChange={(event) => { event.currentTarget.setCustomValidity(""); update("fullName", event.target.value); }} placeholder="Enter owner's full name" required value={value.fullName} />
+              <input autoComplete="name" id="owner-full-name" maxLength={200} name="ownerFullName" onChange={(event) => { event.currentTarget.setCustomValidity(""); update("fullName", event.target.value); }} placeholder="Enter full name as shown on personal bank account" required value={value.fullName} />
             </div>
           </div>
           <div className="vendor-business-field">
@@ -100,6 +102,24 @@ export function VendorOwnerInformationForm({
               <Phone aria-hidden="true" />
               <input autoComplete="tel-national" id="owner-phone" inputMode="numeric" maxLength={11} onChange={(event) => update("phone", event.currentTarget.value.replace(/\D/g, "").slice(0, 11))} pattern="[0-9]{11}" placeholder="07022123232" required title="Enter exactly 11 digits." type="tel" value={value.phone} />
             </div>
+          </div>
+          <div className="vendor-business-field">
+            <label htmlFor="owner-nin">National Identification Number (NIN) <span>*</span></label>
+            <div className="vendor-business-input">
+              <UserRound aria-hidden="true" />
+              <input autoComplete="off" id="owner-nin" inputMode="numeric" maxLength={11} onChange={(event) => update("nin", event.currentTarget.value.replace(/\D/g, "").slice(0, 11))} pattern="[0-9]{11}" placeholder="Enter the owner's 11-digit NIN" required value={value.nin} />
+            </div>
+          </div>
+          <div className="vendor-business-field">
+            <label>
+              <input
+                checked={value.ninConsent}
+                onChange={(event) => onChange({ ...value, ninConsent: event.currentTarget.checked })}
+                required
+                type="checkbox"
+              />
+              I authorize QoreID to verify the business owner&apos;s NIN with NIMC for this registration.
+            </label>
           </div>
           <button className="vendor-business-next" type="submit">Continue</button>
           <button className="vendor-business-back-link" onClick={onBack} type="button">Back</button>

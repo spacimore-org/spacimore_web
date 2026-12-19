@@ -17,6 +17,7 @@ export type VendorPayoutDetails = {
   bankCode: string;
   accountNumber: string;
   accountName: string;
+  accountType: "personal" | "business";
 };
 
 function isBankOption(value: unknown): value is BankOption {
@@ -93,8 +94,10 @@ export function VendorStoreBankForm({
         {sellerType === "individual" && <Image alt="" className="vendor-business-hero" height={410} src="/ind5icon.svg" width={800} priority />}
         <h1 className="vendor-business-title vendor-owner-title" id="signup-title">Bank &amp; Payout <span>Information</span></h1>
         <p className="vendor-business-subtitle">
-          Enter your bank details for vendor payouts. Account details are not verified during registration.<br />
-          Withdrawals remain unavailable until approval.
+          {sellerType === "individual"
+            ? "Enter your personal bank details. QoreID will verify the account name against your personal information."
+            : "Use a personal account owned by the business owner. QoreID will verify the account name against the owner's details."}
+          <br />Withdrawals remain unavailable until approval.
         </p>
         <form className="vendor-business-form vendor-store-form" onSubmit={(event) => {
           event.preventDefault();
@@ -129,6 +132,27 @@ export function VendorStoreBankForm({
             </div>
             {bankListError && <p className="form-message form-message-error" role="alert">{bankListError}</p>}
           </div>
+          {sellerType === "business" && (
+            <div className="vendor-business-field">
+              <label htmlFor="vendor-payout-account-type">Payout Account Type *</label>
+              <div className="vendor-business-input">
+                <UserRound aria-hidden="true" />
+                <select
+                  id="vendor-payout-account-type"
+                  onChange={(event) => {
+                    if (event.target.value === "personal") {
+                      onChange({ ...value, accountType: "personal" });
+                    }
+                  }}
+                  required
+                  value={value.accountType}
+                >
+                  <option value="personal">Personal account (business owner)</option>
+                  <option disabled value="business">Business account (coming soon)</option>
+                </select>
+              </div>
+            </div>
+          )}
           <div className="vendor-business-field">
             <label htmlFor="vendor-bank-number">Account Number *</label>
             <div className="vendor-business-input">
@@ -141,24 +165,18 @@ export function VendorStoreBankForm({
               }} pattern="[0-9]{10}" placeholder="Enter 10-digit account number" required value={value.accountNumber} />
             </div>
           </div>
-          <div className="vendor-business-field">
-            <label htmlFor="vendor-bank-account-name">Account Name *</label>
-            <div className="vendor-business-input">
-              <UserRound aria-hidden="true" />
-              <input
-                autoComplete="name"
-                id="vendor-bank-account-name"
-                maxLength={120}
-                onChange={(event) => onChange({ ...value, accountName: event.target.value })}
-                placeholder="Enter account name"
-                required
-                value={value.accountName}
-              />
-            </div>
-          </div>
+          <p className="form-message" role="status">
+            {sellerType === "individual"
+              ? "QoreID will retrieve and verify the account name."
+              : "QoreID will match the returned account holder name to the business owner's name."}
+          </p>
           {error && <p className="form-message form-message-error" role="alert">{error}</p>}
           <button className="vendor-business-next" disabled={pending || banksLoading || !banks.length} type="submit">
-            {pending ? "Creating your account..." : "Continue registration"}
+            {pending
+              ? sellerType === "individual"
+                ? "Verifying bank and creating account..."
+                : "Verifying owner's account and creating account..."
+              : "Continue registration"}
           </button>
           <button className="vendor-business-back-link" onClick={onBack} type="button">Back</button>
         </form>

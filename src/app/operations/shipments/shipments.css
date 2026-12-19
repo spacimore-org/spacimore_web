@@ -326,6 +326,45 @@
   font-size: 13px;
 }
 
+.operations-form {
+  display: grid;
+  gap: 14px;
+  padding: 18px 22px 22px;
+}
+
+.operations-shipbubble-rates {
+  display: grid;
+  gap: 10px;
+  padding: 0 22px 22px;
+}
+
+.operations-shipbubble-rates > p {
+  margin: 0;
+  color: #77718d;
+  font-size: 12px;
+}
+
+.operations-shipbubble-rate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid #e8e4f0;
+  border-radius: 10px;
+}
+
+.operations-shipbubble-rate > div {
+  display: grid;
+  gap: 5px;
+}
+
+.operations-shipbubble-rate span,
+.operations-shipbubble-rate small {
+  color: #77718d;
+  font-size: 12px;
+}
+
 .operations-event-list {
   display: grid;
   gap: 12px;
@@ -382,6 +421,11 @@
 
   .operations-plan-fields {
     grid-template-columns: 1fr;
+  }
+
+  .operations-shipbubble-rate {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .operations-heading {

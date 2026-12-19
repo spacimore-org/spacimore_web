@@ -380,6 +380,8 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
     dateOfBirth: "",
     gender: "",
     phone: "",
+    nin: "",
+    ninConsent: false,
   });
   const [storeSkipped, setStoreSkipped] = useState(true);
   const [vendorStoreMedia, setVendorStoreMedia] = useState<VendorStoreMedia>({
@@ -405,6 +407,8 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
     dateOfBirth: "",
     gender: "",
     phone: "",
+    nin: "",
+    ninConsent: false,
   });
   const [vendorBusinessContact, setVendorBusinessContact] = useState<VendorBusinessContact>({
     phone: "", alternativePhone: "", email: "", website: "", preferredMethod: "phone",
@@ -422,6 +426,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
     bankCode: "",
     accountNumber: "",
     accountName: "",
+    accountType: "personal",
   });
   const selectedAccountType = accountTypes.find(({ value }) => value === selectedAccount)!;
   const options = roleOptions[selectedAccount];
@@ -506,6 +511,8 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       ownerDateOfBirth: vendorOwnerInformation.dateOfBirth,
       ownerGender: vendorOwnerInformation.gender,
       ownerPhone: vendorOwnerInformation.phone,
+      ownerNin: vendorOwnerInformation.nin,
+      ownerNinConsent: vendorOwnerInformation.ninConsent ? "1" : "0",
       businessAddress: vendorBusinessAddress.street,
       businessCity: vendorBusinessAddress.city,
       businessState: vendorBusinessAddress.state,
@@ -525,6 +532,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       bankCode: vendorPayoutDetails.bankCode,
       bankAccountNumber: vendorPayoutDetails.accountNumber,
       bankAccountName: vendorPayoutDetails.accountName,
+      bankAccountType: vendorPayoutDetails.accountType,
     };
     for (const [name, value] of Object.entries(fields)) formData.set(name, value);
 
@@ -552,10 +560,13 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       personalDateOfBirth: vendorPersonalInformation.dateOfBirth,
       personalGender: vendorPersonalInformation.gender,
       personalPhone: vendorPersonalInformation.phone,
+      personalNin: vendorPersonalInformation.nin,
+      personalNinConsent: vendorPersonalInformation.ninConsent ? "1" : "0",
       bankName: payoutDetails.bankName,
       bankCode: payoutDetails.bankCode,
       bankAccountNumber: payoutDetails.accountNumber,
       bankAccountName: payoutDetails.accountName,
+      bankAccountType: payoutDetails.accountType,
     };
     for (const [name, value] of Object.entries(fields)) formData.set(name, value);
 
@@ -1297,6 +1308,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           <input name="bankCode" type="hidden" value={vendorPayoutDetails.bankCode} />
           <input name="bankAccountNumber" type="hidden" value={vendorPayoutDetails.accountNumber} />
           <input name="bankAccountName" type="hidden" value={vendorPayoutDetails.accountName} />
+          <input name="bankAccountType" type="hidden" value={vendorPayoutDetails.accountType} />
           {sellerType === "individual" && !storeSkipped && (
             <>
               <input name="storeName" type="hidden" value={vendorStore.name} />
@@ -1319,6 +1331,8 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
               <input name="personalDateOfBirth" type="hidden" value={vendorPersonalInformation.dateOfBirth} />
               <input name="personalGender" type="hidden" value={vendorPersonalInformation.gender} />
               <input name="personalPhone" type="hidden" value={vendorPersonalInformation.phone} />
+              <input name="personalNin" type="hidden" value={vendorPersonalInformation.nin} />
+              <input name="personalNinConsent" type="hidden" value={vendorPersonalInformation.ninConsent ? "1" : "0"} />
             </>
           )}
           <button

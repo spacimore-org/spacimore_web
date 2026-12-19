@@ -1,12 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, MapPin, Search, Warehouse } from "lucide-react";
-import { BrandLink } from "@/components/brand-link";
+import { ChevronRight, MapPin, Warehouse } from "lucide-react";
+import { MarketplaceFooter } from "@/components/marketplace-footer";
+import { MarketplaceHeroSlider } from "@/components/marketplace-hero-slider";
+import { MarketplaceSectionHeader } from "@/components/marketplace-section-header";
+import type { MarketplaceHeaderUser } from "@/lib/marketplace-header-user";
 import { storageSpaces } from "@/lib/storage-spaces";
+import { storageHeroSlides } from "@/lib/hub-hero-slides";
 import { useMemo, useState } from "react";
 
-export function StoragePage() {
+export function StoragePage({
+  signedInUser,
+}: {
+  signedInUser?: MarketplaceHeaderUser;
+}) {
   const [query, setQuery] = useState("");
 
   const filteredSpaces = useMemo(() => {
@@ -18,38 +26,15 @@ export function StoragePage() {
 
   return (
     <div className="vertical-page">
-      <header className="market-header">
-        <div className="market-container market-header-inner">
-          <BrandLink className="market-brand" />
-          <nav className="market-primary-nav" aria-label="Main navigation">
-            <Link href="/mp">Marketplace</Link>
-            <Link href="/services">Services</Link>
-            <Link href="/food">Food</Link>
-            <Link className="is-active" href="/storage">Storage</Link>
-            <Link href="/#earn-with-us">Earn With Us</Link>
-          </nav>
-          <nav className="market-account-actions" aria-label="Account">
-            <Link className="market-login-link" href="/login">Log In</Link>
-            <Link className="market-join-button" href="/signup">Get Started</Link>
-          </nav>
-        </div>
-      </header>
+      <MarketplaceSectionHeader
+        activeSection="storage"
+        onSearchChange={setQuery}
+        searchValue={query}
+        signedInUser={signedInUser}
+      />
 
       <main className="vertical-main market-container">
-        <section className="vertical-hero storage-hero">
-          <span>SPACE FOR YOUR INVENTORY</span>
-          <h1>Find storage<br />close to your customers.</h1>
-          <form onSubmit={(event) => event.preventDefault()} role="search">
-            <Search aria-hidden="true" size={20} />
-            <input
-              aria-label="Search storage spaces"
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search by space or location"
-              value={query}
-            />
-            <button type="submit">Search</button>
-          </form>
-        </section>
+        <MarketplaceHeroSlider ariaLabel="Featured storage spaces" slides={storageHeroSlides} />
 
         <section aria-labelledby="storage-list-title" className="vertical-content">
           <div className="vertical-heading">
@@ -87,6 +72,7 @@ export function StoragePage() {
           <p className="storage-space-note">Please confirm current availability and pricing before making arrangements.</p>
         </section>
       </main>
+      <MarketplaceFooter />
     </div>
   );
 }

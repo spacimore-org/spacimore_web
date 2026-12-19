@@ -140,6 +140,17 @@ export function ProductForm({
         <p className="vendor-add-note">Separate options with commas. All choices share this product’s price and stock.</p>
       </div>
 
+      <fieldset className="vendor-product-shipping-fields">
+        <legend>Shipping measurements (optional)</legend>
+        <p className="vendor-add-note">Enter the packed unit measurements. Shipbubble booking requires all four values.</p>
+        <div className="vendor-product-row">
+          <label>Unit weight (kg)<input inputMode="decimal" min="0.001" name="unit_weight_kg" placeholder="e.g. 0.5" step="0.001" type="number" /></label>
+          <label>Unit length (cm)<input inputMode="decimal" min="0.001" name="unit_length_cm" placeholder="e.g. 20" step="0.001" type="number" /></label>
+          <label>Unit width (cm)<input inputMode="decimal" min="0.001" name="unit_width_cm" placeholder="e.g. 15" step="0.001" type="number" /></label>
+          <label>Unit height (cm)<input inputMode="decimal" min="0.001" name="unit_height_cm" placeholder="e.g. 5" step="0.001" type="number" /></label>
+        </div>
+      </fieldset>
+
       <div className="vendor-add-field">
         <label htmlFor="product-description">Product Description</label>
         <DescriptionField />
@@ -205,6 +216,10 @@ type EditableProduct = {
   categoryId: string | null;
   colorOptions: string[];
   sizeOptions: string[];
+  unitWeightKg: number | null;
+  unitLengthCm: number | null;
+  unitWidthCm: number | null;
+  unitHeightCm: number | null;
   requiresReview: boolean;
 };
 
@@ -240,6 +255,16 @@ export function ProductEditForm({
         <label>Colors (comma-separated)<input defaultValue={product.colorOptions.join(", ")} maxLength={819} name="colorOptions" placeholder="Black, White, Navy" /></label>
         <label>Sizes (comma-separated)<input defaultValue={product.sizeOptions.join(", ")} maxLength={819} name="sizeOptions" placeholder="S, M, L, XL" /></label>
       </div>
+      <fieldset className="vendor-product-shipping-fields">
+        <legend>Shipping measurements (optional)</legend>
+        <p className="vendor-products-note">Enter the packed unit measurements. Shipbubble booking requires all four values.</p>
+        <div className="vendor-product-row">
+          <label>Unit weight (kg)<input defaultValue={product.unitWeightKg ?? ""} inputMode="decimal" min="0.001" name="unit_weight_kg" placeholder="e.g. 0.5" step="0.001" type="number" /></label>
+          <label>Unit length (cm)<input defaultValue={product.unitLengthCm ?? ""} inputMode="decimal" min="0.001" name="unit_length_cm" placeholder="e.g. 20" step="0.001" type="number" /></label>
+          <label>Unit width (cm)<input defaultValue={product.unitWidthCm ?? ""} inputMode="decimal" min="0.001" name="unit_width_cm" placeholder="e.g. 15" step="0.001" type="number" /></label>
+          <label>Unit height (cm)<input defaultValue={product.unitHeightCm ?? ""} inputMode="decimal" min="0.001" name="unit_height_cm" placeholder="e.g. 5" step="0.001" type="number" /></label>
+        </div>
+      </fieldset>
       <p className="vendor-products-note">All choices share this product’s price and stock.</p>
       {images.length > 0 ? (
         <fieldset className="vendor-product-existing-images">

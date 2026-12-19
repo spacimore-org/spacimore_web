@@ -72,7 +72,7 @@ export function VendorSignupForm({
             </li>
             <li>
               <Check size={18} />
-              <span>Valid ID (BVN or NIN)</span>
+              <span>NIN verification</span>
             </li>
             <li>
               <Check size={18} />

@@ -1,8 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Clock3, MapPin, Search, Star, Utensils } from "lucide-react";
-import { BrandLink } from "@/components/brand-link";
+import { Clock3, MapPin, Star, Utensils } from "lucide-react";
+import { MarketplaceFooter } from "@/components/marketplace-footer";
+import { MarketplaceHeroSlider } from "@/components/marketplace-hero-slider";
+import { MarketplaceSectionHeader } from "@/components/marketplace-section-header";
+import type { MarketplaceHeaderUser } from "@/lib/marketplace-header-user";
+import { foodHeroSlides } from "@/lib/hub-hero-slides";
 import { useMemo, useState } from "react";
 
 const restaurants = [
@@ -14,7 +18,11 @@ const restaurants = [
   ["green-leaf", "Green Leaf Kitchen", "African", "GRA, Port Harcourt", "4.5", "25-35 min", "₦750", "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=700&q=80"],
 ] as const;
 
-export function FoodPage() {
+export function FoodPage({
+  signedInUser,
+}: {
+  signedInUser?: MarketplaceHeaderUser;
+}) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const categories = ["All", "Fast Food", "African", "Grills", "Swallows", "Pastries"];
@@ -29,38 +37,15 @@ export function FoodPage() {
 
   return (
     <div className="vertical-page">
-      <header className="market-header">
-        <div className="market-container market-header-inner">
-          <BrandLink className="market-brand" />
-          <nav className="market-primary-nav" aria-label="Main navigation">
-            <Link href="/mp">Marketplace</Link>
-            <Link href="/services">Services</Link>
-            <Link className="is-active" href="/food">Food</Link>
-            <Link href="/storage">Storage</Link>
-            <Link href="/#earn-with-us">Earn With Us</Link>
-          </nav>
-          <nav className="market-account-actions" aria-label="Account">
-            <Link className="market-login-link" href="/login">Log In</Link>
-            <Link className="market-join-button" href="/signup">Get Started</Link>
-          </nav>
-        </div>
-      </header>
+      <MarketplaceSectionHeader
+        activeSection="food"
+        onSearchChange={setQuery}
+        searchValue={query}
+        signedInUser={signedInUser}
+      />
 
       <main className="vertical-main market-container">
-        <section className="vertical-hero food-hero">
-          <span>FROM LOCAL KITCHENS TO YOUR DOOR</span>
-          <h1>What are you<br />craving today?</h1>
-          <form onSubmit={(event) => event.preventDefault()} role="search">
-            <Search size={20} />
-            <input
-              aria-label="Search restaurants"
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search restaurants or cuisines"
-              value={query}
-            />
-            <button type="submit">Search</button>
-          </form>
-        </section>
+        <MarketplaceHeroSlider ariaLabel="Featured food and restaurants" slides={foodHeroSlides} />
 
         <section className="vertical-content" aria-labelledby="restaurant-list-title">
           <div className="vertical-heading">
@@ -102,6 +87,7 @@ export function FoodPage() {
           </div>
         </section>
       </main>
+      <MarketplaceFooter />
     </div>
   );
 }

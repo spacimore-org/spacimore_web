@@ -40,9 +40,10 @@ const successResponse = {
   nuban: { accountName: "Ada Lovelace" },
 };
 
-function createHarness(fetchImpl, env = credentials) {
+function createHarness(fetchImpl, env = credentials, rateLimitOptions = {}) {
   let now = 1_000;
   const diagnostics = [];
+  const rateLimitRequests = [];
   class TestDate extends Date {
     static now() {
       return now;
@@ -65,10 +66,26 @@ function createHarness(fetchImpl, env = credentials) {
   });
 
   const routeExports = {};
+  class MockVendorVerificationRateLimitError extends Error {
+    constructor(kind) {
+      super("Vendor verification rate limiting is unavailable.");
+      this.kind = kind;
+    }
+  }
   vm.runInNewContext(routeCompiled, {
     exports: routeExports,
     require(name) {
       if (name === "@/lib/qoreid") return helperExports;
+      if (name === "@/lib/vendor-verification-rate-limit") {
+        return {
+          VendorVerificationRateLimitError: MockVendorVerificationRateLimitError,
+          consumeVendorVerificationRateLimit: async (...parameters) => {
+            rateLimitRequests.push(parameters);
+            if (rateLimitOptions.error) throw rateLimitOptions.error;
+            return rateLimitOptions.allowed !== false;
+          },
+        };
+      }
       throw new Error(`Unexpected route import: ${name}`);
     },
     Response,
@@ -79,6 +96,7 @@ function createHarness(fetchImpl, env = credentials) {
     JSON,
     console: {
       warn: (...args) => diagnostics.push(args),
+      error: (...args) => diagnostics.push(args),
     },
   });
 
@@ -86,6 +104,7 @@ function createHarness(fetchImpl, env = credentials) {
     helper: helperExports,
     route: routeExports,
     diagnostics,
+    rateLimitRequests,
     advanceTime(milliseconds) {
       now += milliseconds;
     },
@@ -311,6 +330,23 @@ test("returns only account name and match status for successful route responses"
     matched: true,
   });
   assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(harness.rateLimitRequests.length, 1);
+});
+
+test("blocks billable NUBAN calls when the rate limit is reached or unavailable", async () => {
+  let providerCalls = 0;
+  const fetchImpl = async () => {
+    providerCalls += 1;
+    return responseWithToken();
+  };
+  const blocked = createHarness(fetchImpl, credentials, { allowed: false });
+  assert.equal((await blocked.route.POST(validRouteRequest())).status, 429);
+
+  const unavailable = createHarness(fetchImpl, credentials, {
+    error: new Error("database detail"),
+  });
+  assert.equal((await unavailable.route.POST(validRouteRequest())).status, 503);
+  assert.equal(providerCalls, 0);
 });
 
 test("rejects cross-origin calls and malformed request data", async () => {

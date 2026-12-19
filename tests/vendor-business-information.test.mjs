@@ -17,12 +17,40 @@ const compiledPayout = ts.transpileModule(payoutSource, {
 const payoutExports = {};
 vm.runInNewContext(compiledPayout, { exports: payoutExports });
 
-function setup() {
+class MockQoreIDError extends Error {
+  constructor(message, kind, diagnostic) {
+    super(message);
+    this.kind = kind;
+    this.diagnostic = diagnostic;
+  }
+}
+
+class MockVendorVerificationRateLimitError extends Error {
+  constructor(kind) {
+    super("Vendor verification rate limiting is unavailable.");
+    this.kind = kind;
+  }
+}
+
+function setup({
+  ninResult = { matched: true },
+  ninError = null,
+  nubanResult = { accountName: "Ada Example", matched: true },
+  nubanError = null,
+  cacResult = { companyName: "Sample Shop", verified: true },
+  cacError = null,
+  rateLimitAllowed = true,
+  rateLimitError = null,
+} = {}) {
   let profile;
   let payoutDetails;
   let signupParameters;
   let uuid = 0;
   const uploads = [];
+  const ninRequests = [];
+  const qoreidRequests = [];
+  const cacRequests = [];
+  const rateLimitRequests = [];
   const admin = {
     storage: { from: () => ({
       upload: async (path, file) => { uploads.push({ path, name: file.name }); return { error: null }; },
@@ -37,7 +65,10 @@ function setup() {
   const modules = {
     "node:crypto": { randomUUID: () => `uuid-${++uuid}` },
     "@supabase/supabase-js": {},
-    "next/headers": { cookies: async () => ({ set() {}, delete() {} }) },
+    "next/headers": {
+      cookies: async () => ({ set() {}, delete() {} }),
+      headers: async () => new Headers({ "x-forwarded-for": "203.0.113.42" }),
+    },
     "next/navigation": { redirect: (url) => { throw new Error(`redirect:${url}`); } },
     "@/lib/supabase/admin": { createAdminClient: () => admin },
     "@/lib/supabase/server": { createClient: async () => ({ auth: {
@@ -52,6 +83,32 @@ function setup() {
     "@/lib/signup-phone-otp": {},
     "@/lib/vendor-product-categories": vendorProductCategories,
     "@/lib/vendor-payout": payoutExports,
+    "@/lib/qoreid": {
+      QoreIDError: MockQoreIDError,
+      verifyQoreIDNin: async (input) => {
+        ninRequests.push(input);
+        if (ninError) throw ninError;
+        return ninResult;
+      },
+      verifyQoreIDCAC: async (registrationNumber) => {
+        cacRequests.push(registrationNumber);
+        if (cacError) throw cacError;
+        return cacResult;
+      },
+      verifyQoreIDNuban: async (input) => {
+        qoreidRequests.push(input);
+        if (nubanError) throw nubanError;
+        return nubanResult;
+      },
+    },
+    "@/lib/vendor-verification-rate-limit": {
+      VendorVerificationRateLimitError: MockVendorVerificationRateLimitError,
+      consumeVendorVerificationRateLimit: async (...parameters) => {
+        rateLimitRequests.push(parameters);
+        if (rateLimitError) throw rateLimitError;
+        return rateLimitAllowed;
+      },
+    },
     "@/lib/signup-password": signupPassword,
   };
   const exports = {};
@@ -70,6 +127,10 @@ function setup() {
     getProfile: () => profile,
     getPayoutDetails: () => payoutDetails,
     getSignupParameters: () => signupParameters,
+    getNINRequests: () => ninRequests,
+    getQoreIDRequests: () => qoreidRequests,
+    getCACRequests: () => cacRequests,
+    getRateLimitRequests: () => rateLimitRequests,
     uploads,
   };
 }
@@ -83,14 +144,17 @@ test("vendor registration requires valid payout details for both seller types", 
       ["bankCode", "bad code"],
       ["bankAccountNumber", "123456789"],
       ["bankAccountNumber", "12345678901"],
-      ["bankAccountName", " "],
-      ["bankAccountName", "X".repeat(121)],
     ]) {
       form.set(field, value);
       assert.match((await setup().action({}, form)).error, /bank|account number/i, `${field}=${value}`);
       form.set(field, field === "bankName" ? "Test Bank"
         : field === "bankCode" ? "058"
           : field === "bankAccountNumber" ? "1234567890" : "Ada Example");
+    }
+    for (const value of ["X".repeat(121)]) {
+      const form = businessForm();
+      form.set("bankAccountName", value);
+      assert.match((await setup().action({}, form)).error, /bank|account details/i);
     }
   }
 });
@@ -115,39 +179,207 @@ test("business documents are stored privately and associated with the profile", 
     bank_code: "058",
     account_number: "1234567890",
     account_name: "Ada Example",
+    account_type: "personal",
   });
   assert.equal("accountNumber" in profile, false);
 });
 
-test("vendor registration saves manually entered 10-digit payout details without account resolution", async () => {
+test("individual registration verifies NIN and NUBAN server-side without persisting the NIN", async () => {
   const form = individualForm();
   form.set("bankAccountNumber", "1234567890");
-  form.set("bankAccountName", "Name supplied by the vendor");
-  const { action, getPayoutDetails } = setup();
+  form.delete("bankAccountName");
+  const { action, getPayoutDetails, getNINRequests, getQoreIDRequests, getProfile } = setup();
   await assert.rejects(action({}, form), /redirect:\/verify-account/);
+  assert.deepEqual(JSON.parse(JSON.stringify(getNINRequests())), [{
+    idNumber: "12345678901",
+    firstname: "Ada",
+    lastname: "Example",
+  }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(getQoreIDRequests())), [{
+    firstname: "Ada",
+    lastname: "Example",
+    accountNumber: "1234567890",
+    bankCode: "058",
+  }]);
   assert.deepEqual({ ...getPayoutDetails() }, {
     vendor_id: "vendor",
     bank_name: "Test Bank",
     bank_code: "058",
     account_number: "1234567890",
-    account_name: "Name supplied by the vendor",
+    account_name: "Ada Example",
+    account_type: "personal",
   });
+  assert.equal("nin" in getProfile(), false);
+  assert.equal("personalNin" in getProfile(), false);
+});
+
+test("individual registration requires a valid NIN and explicit consent before provider access", async () => {
+  for (const [field, value] of [
+    ["personalNin", ""],
+    ["personalNin", "1234567890"],
+    ["personalNin", "12345ABC901"],
+    ["personalNinConsent", "0"],
+  ]) {
+    const form = individualForm();
+    form.set(field, value);
+    const { action, getNINRequests, getSignupParameters } = setup();
+    const result = await action({}, form);
+    assert.match(result.error, /NIN|consent/i);
+    assert.equal(getNINRequests().length, 0);
+    assert.equal(getSignupParameters(), undefined);
+  }
+});
+
+test("vendor registration is blocked before paid checks when its rate limit is reached", async () => {
+  const harness = setup({ rateLimitAllowed: false });
+  const result = await harness.action({}, individualForm());
+  assert.match(result.error, /too many verification attempts/i);
+  assert.equal(harness.getRateLimitRequests().length, 1);
+  assert.equal(harness.getNINRequests().length, 0);
+  assert.equal(harness.getQoreIDRequests().length, 0);
+});
+
+test("vendor registration fails closed when the rate-limit store is unavailable", async () => {
+  const harness = setup({
+    rateLimitError: new MockVendorVerificationRateLimitError("storage"),
+  });
+  const result = await harness.action({}, individualForm());
+  assert.match(result.error, /could not start/i);
+  assert.equal(harness.getNINRequests().length, 0);
+  assert.equal(harness.getQoreIDRequests().length, 0);
+});
+
+test("individual registration stops when NIN name matching fails", async () => {
+  const { action, getNINRequests, getQoreIDRequests, getSignupParameters } = setup({
+    ninResult: { matched: false },
+  });
+  const result = await action({}, individualForm());
+  assert.match(result.error, /NIN details did not match your name/i);
+  assert.equal(getNINRequests().length, 1);
+  assert.equal(getQoreIDRequests().length, 0);
+  assert.equal(getSignupParameters(), undefined);
+});
+
+test("individual registration reports NIN configuration errors without creating an account", async () => {
+  const { action, getSignupParameters } = setup({
+    ninError: new MockQoreIDError("credentials missing", "configuration"),
+  });
+  const result = await action({}, individualForm());
+  assert.match(result.error, /NIN verification is not configured/i);
+  assert.equal(getSignupParameters(), undefined);
+});
+
+test("individual registration stops before account creation when NUBAN name does not match", async () => {
+  const form = individualForm();
+  const { action, getSignupParameters, getQoreIDRequests } = setup({
+    nubanResult: { accountName: "Different Person", matched: false },
+  });
+  const result = await action({}, form);
+  assert.match(result.error, /did not match your personal details/i);
+  assert.equal(getSignupParameters(), undefined);
+  assert.equal(getQoreIDRequests().length, 1);
+});
+
+test("individual registration reports QoreID configuration errors without creating an account", async () => {
+  const form = individualForm();
+  const { action, getSignupParameters } = setup({
+    nubanError: new MockQoreIDError("credentials missing", "configuration"),
+  });
+  const result = await action({}, form);
+  assert.match(result.error, /not configured/i);
+  assert.equal(getSignupParameters(), undefined);
+});
+
+test("business registration verifies the owner's NIN, personal payout account, and CAC", async () => {
+  const form = businessForm();
+  form.set("businessName", "  sample   SHOP ");
+  form.set("firstName", "Vendor");
+  form.set("lastName", "Login");
+  const { action, getNINRequests, getCACRequests, getQoreIDRequests, getPayoutDetails } = setup();
+  await assert.rejects(action({}, form), /redirect:\/verify-account/);
+  assert.deepEqual(JSON.parse(JSON.stringify(getNINRequests())), [{
+    idNumber: "12345678901",
+    firstname: "Ada",
+    lastname: "Example",
+  }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(getCACRequests())), ["123"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(getQoreIDRequests())), [{
+    firstname: "Ada",
+    lastname: "Example",
+    accountNumber: "1234567890",
+    bankCode: "058",
+  }]);
+  assert.equal(getPayoutDetails().account_name, "Ada Example");
+  assert.equal(getPayoutDetails().account_type, "personal");
+});
+
+test("business registration validates the registration number before calling QoreID", async () => {
+  const form = businessForm();
+  form.set("registrationNumber", "");
+  const { action, getCACRequests } = setup();
+  const result = await action({}, form);
+  assert.match(result.error, /registered business and contact details/i);
+  assert.equal(getCACRequests().length, 0);
+});
+
+test("business registration stops before account creation for CAC number or name mismatches", async () => {
+  for (const [cacResult, expectedError] of [
+    [{ companyName: "Sample Shop", verified: false }, /could not verify this business registration number/i],
+    [{ companyName: "Different Shop", verified: true }, /does not match the CAC record/i],
+  ]) {
+    const { action, getSignupParameters } = setup({ cacResult });
+    const result = await action({}, businessForm());
+    assert.match(result.error, expectedError);
+    assert.equal(getSignupParameters(), undefined);
+  }
+});
+
+test("business registration reports CAC configuration errors without creating an account", async () => {
+  const { action, getSignupParameters } = setup({
+    cacError: new MockQoreIDError("credentials missing", "configuration"),
+  });
+  const result = await action({}, businessForm());
+  assert.match(result.error, /not configured/i);
+  assert.equal(getSignupParameters(), undefined);
+});
+
+test("business registration rejects business payout accounts on the server", async () => {
+  const form = businessForm();
+  form.set("bankAccountType", "business");
+  const { action, getCACRequests, getQoreIDRequests, getSignupParameters } = setup();
+  const result = await action({}, form);
+  assert.match(result.error, /business bank accounts are not available/i);
+  assert.equal(getCACRequests().length, 0);
+  assert.equal(getQoreIDRequests().length, 0);
+  assert.equal(getSignupParameters(), undefined);
+});
+
+test("business registration rejects a personal account name mismatch with the owner", async () => {
+  const { action, getSignupParameters } = setup({
+    nubanResult: { accountName: "Different Person", matched: false },
+  });
+  const result = await action({}, businessForm());
+  assert.match(result.error, /did not match the business owner's name/i);
+  assert.equal(getSignupParameters(), undefined);
 });
 
 test("vendor registration does not require the Paystack API at form submission", () => {
   assert.doesNotMatch(source, /@\/lib\/payments\/paystack/);
 });
 
-test("vendor payout form keeps the bank dropdown but accepts manual account details", () => {
+test("business payout form enables owner personal accounts and disables business accounts", () => {
   const form = readFileSync(new URL("../src/components/vendor-store-bank.tsx", import.meta.url), "utf8");
-  const migration = readFileSync(new URL("../supabase/migrations/20261208130000_vendor_payout_manual_account_details.sql", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../supabase/migrations/20261219010000_vendor_payout_account_type.sql", import.meta.url), "utf8");
 
   assert.match(form, /<select[\s\S]*banks\.map/);
   assert.match(form, /maxLength=\{10\}/);
   assert.match(form, /pattern="\[0-9\]\{10\}"/);
-  assert.match(form, /onChange=\{\(event\) => onChange\(\{ \.\.\.value, accountName: event\.target\.value \}\)\}/);
+  assert.match(form, /Personal account \(business owner\)/);
+  assert.match(form, /option disabled value="business">Business account \(coming soon\)/);
+  assert.doesNotMatch(form, /registered business account name/);
+  assert.match(form, /sellerType === "individual"[\s\S]*QoreID will retrieve and verify the account name/i);
   assert.doesNotMatch(form, /resolve-account|readOnly/);
-  assert.match(migration, /account_number ~ '\^\[0-9\]\{10\}\$'/);
+  assert.match(migration, /account_type in \('personal', 'business'\)/);
 });
 
 test("new business document step requires ID and validates optional uploads and total size", async () => {
@@ -179,7 +411,11 @@ function businessForm() {
     businessContactPhone: "07022123232", businessCategory: "Fashion",
     businessDescription: "Locally made fashion.", yearsInBusiness: "3_to_5",
     bankName: "Test Bank", bankCode: "058",
-    bankAccountNumber: "1234567890", bankAccountName: "Ada Example",
+    bankAccountNumber: "1234567890", bankAccountName: "",
+    bankAccountType: "personal",
+    ownerNin: "12345678901", ownerNinConsent: "1",
+    ownerFullName: "Ada Example", ownerEmail: "ada@example.test",
+    ownerDateOfBirth: "1990-04-15", ownerGender: "female", ownerPhone: "07022123232",
   })) form.set(key, value);
   form.set("businessDocument", new File(["%PDF-test"], "business.pdf", { type: "application/pdf" }));
   return form;
@@ -193,8 +429,10 @@ function individualForm() {
     personalFirstName: "Ada Example", personalEmail: "ada@example.test",
     personalDateOfBirth: "1990-04-15", personalGender: "female",
     personalPhone: "08152022000",
+    personalNin: "12345678901", personalNinConsent: "1",
     bankName: "Test Bank", bankCode: "058",
-    bankAccountNumber: "1234567890", bankAccountName: "Ada Example",
+    bankAccountNumber: "1234567890", bankAccountName: "",
+    bankAccountType: "personal",
   })) form.set(key, value);
   return form;
 }
@@ -418,17 +656,15 @@ test("business wizard uses owner details for signup and preserves business conta
   assert.equal(profile.preferred_contact_method, "whatsapp");
 });
 
-test("business owner account supports a single name without inventing a surname", async () => {
+test("business owner payout verification requires first and last names", async () => {
   const form = businessForm();
   for (const [key, value] of Object.entries({
     accountFromOwner: "1", ownerFullName: "Ada", ownerEmail: "owner@example.test",
     ownerDateOfBirth: "1990-04-15", ownerGender: "female", ownerPhone: "07022123232",
   })) form.set(key, value);
   const { action, getProfile } = setup();
-  await assert.rejects(action({}, form), /redirect:\/verify-account/);
-  assert.equal(getProfile().first_name, "Ada");
-  assert.equal(getProfile().last_name, "");
-  assert.equal(getProfile().legal_full_name, "Ada");
+  assert.match((await action({}, form)).error, /first and last names as shown on their personal bank account/i);
+  assert.equal(getProfile(), undefined);
 });
 
 test("business owner account rejects missing or invalid owner details", async () => {

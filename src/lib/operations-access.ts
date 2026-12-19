@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 export type OperationsPermission =
   | "shipments.read"
   | "shipments.manage"
+  | "shipments.address.read"
   | "warehousing.read"
   | "warehousing.manage"
   | "warehousing.pricing.manage";

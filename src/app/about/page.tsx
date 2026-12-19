@@ -4,17 +4,13 @@ import Link from "next/link";
 import {
   ArrowRight,
   BadgeCheck,
-  Camera,
-  MapPin,
-  MessageCircle,
-  Music2,
-  Play,
   ShieldCheck,
   Sparkles,
   Users,
   Zap,
 } from "lucide-react";
 import { BrandLink } from "@/components/brand-link";
+import { MarketplaceFooter } from "@/components/marketplace-footer";
 import "../marketplace.css";
 import "./about.css";
 
@@ -33,7 +29,7 @@ export default function AboutPage() {
             <Link href="/">Marketplace</Link>
             <Link href="/#services">Services</Link>
             <Link href="/#storage">Storage</Link>
-            <Link href="/#earn-with-us">Earn with Us</Link>
+            <Link href="/earn-with-us">Earn with Us</Link>
           </nav>
           <div className="about-header-actions">
             <Link href="/login">Log In</Link>
@@ -110,87 +106,7 @@ export default function AboutPage() {
         <Link className="about-cta-button" href="/signup">Get Started <ArrowRight aria-hidden="true" size={18} /></Link>
       </section>
 
-      <footer className="market-footer">
-        <div className="market-container footer-main">
-          <div className="footer-brand-column">
-            <BrandLink className="footer-brand" />
-            <p className="footer-tagline">Smart Shopping. Delivered.</p>
-            <p className="footer-description">Shop from trusted markets and stores across Nigeria without leaving home.</p>
-            <p className="footer-address"><MapPin aria-hidden="true" size={15} /><span>23 Golden Valley Estate,<br />Port Harcourt, Rivers State, Nigeria</span></p>
-            <div className="footer-app-title">Get the app</div>
-            <div className="footer-app-badges">
-              <a href="#" aria-label="Download on the App Store"><span className="footer-app-icon">●</span><span><small>Download on the</small><strong>App Store</strong></span></a>
-              <a href="#" aria-label="Get it on Google Play"><span className="footer-app-icon footer-play-icon">▶</span><span><small>GET IT ON</small><strong>Google Play</strong></span></a>
-            </div>
-            <div className="footer-socials" aria-label="Social links">
-              <a href="#" aria-label="Facebook"><MessageCircle size={16} /></a>
-              <a href="#" aria-label="Instagram"><Camera size={16} /></a>
-              <a href="#" aria-label="YouTube"><Play size={16} /></a>
-              <a href="#" aria-label="TikTok"><Music2 size={16} /></a>
-            </div>
-          </div>
-
-          <nav className="footer-link-column" aria-label="Company">
-            <b>Company</b>
-            <Link href="/about">About Us</Link>
-            <Link href="/signup">Careers</Link>
-            <Link href="/signup">Press</Link>
-            <Link href="/signup">Blog</Link>
-          </nav>
-          <nav className="footer-link-column" aria-label="Resources">
-            <b>Resources</b>
-            <Link href="/about">How It Works</Link>
-            <Link href="/signup">Become an Agent</Link>
-            <Link href="/sell-on-spacimore">Sell on SpaciMore</Link>
-            <Link href="#storage">Locations</Link>
-          </nav>
-          <nav className="footer-link-column" aria-label="Support">
-            <b>Support</b>
-            <Link href="/service-center">Help Center</Link>
-            <Link href="/contact">Contact Us</Link>
-            <Link href="/service-center">Safety</Link>
-            <Link href="/service-center">FAQs</Link>
-          </nav>
-          <nav className="footer-link-column" aria-label="Legal">
-            <b>Legal</b>
-            <Link href="/terms">Terms of Service</Link>
-            <Link href="/privacy-policy">Privacy Policy</Link>
-            <Link href="/privacy-policy#cookies-and-security">Cookie Policy</Link>
-            <Link href="/return-policy">Refund Policy</Link>
-            <Link href="/dashboard/account/close-account">Delete Account</Link>
-          </nav>
-        </div>
-
-        <div className="footer-info-band">
-          <div className="market-container footer-info-grid">
-            <nav aria-label="Help and useful links">
-              <b>NEED HELP?</b>
-              <Link href="/contact">Chat with us</Link>
-              <Link href="/service-center">Help Center</Link>
-              <Link href="/contact">Contact Us</Link>
-            </nav>
-            <nav aria-label="Useful links">
-              <b>USEFUL LINKS</b>
-              <Link href="/service-center">Service Center</Link>
-              <Link href="/sell-on-spacimore">Sell on SpaciMore</Link>
-              <Link href="/sell-on-spacimore">Vendor Hub</Link>
-              <Link href="/return-policy">Return Policy</Link>
-            </nav>
-            <nav aria-label="About SpaciMore">
-              <b>ABOUT SPACIMORE</b>
-              <Link href="/about">About us</Link>
-              <Link href="/signup">Careers</Link>
-              <Link href="/terms">Terms and Conditions</Link>
-              <Link href="/privacy-policy">Privacy Notice</Link>
-            </nav>
-            <nav aria-label="Payment methods">
-              <b>PAYMENT METHODS</b>
-              <div className="footer-payment-methods"><span>Paystack</span><span>Visa</span><span>Mastercard</span></div>
-            </nav>
-          </div>
-          <div className="market-container footer-bottom"><span>© 2026 SpaciMore. All rights reserved.</span><span>Built for Nigerian communities</span></div>
-        </div>
-      </footer>
+      <MarketplaceFooter />
     </main>
   );
 }
