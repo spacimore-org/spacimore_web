@@ -21,9 +21,9 @@ import { BrandLink } from "@/components/brand-link";
 import { MarketplaceCartDrawer } from "@/components/marketplace-cart-drawer";
 import { MobileHubsSheet } from "@/components/mobile-hubs-sheet";
 import { MobileAccountSheet } from "@/components/mobile-account-sheet";
-import { MarketplaceNotificationButton } from "@/components/marketplace-notification-button";
+import { MarketplaceHeaderUtilities } from "@/components/marketplace-header-utilities";
 import { cartCount as getCartCount } from "@/lib/cart";
-import { findNearestDeliveryCity } from "@/lib/delivery-cities";
+import { useDeviceLocation } from "@/lib/use-device-location";
 import type { MarketplaceHeaderUser } from "@/lib/marketplace-header-user";
 
 type MarketplaceSection = "artisans" | "food" | "storage" | "earn";
@@ -51,9 +51,7 @@ export function MarketplaceSectionHeader({
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isHubsOpen, setIsHubsOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
-  const [deliveryCity, setDeliveryCity] = useState<string | null>(null);
-  const [isLocating, setIsLocating] = useState(false);
-  const [locationMessage, setLocationMessage] = useState("");
+  const { deliveryCity, isLocating, locationMessage, findMyLocation } = useDeviceLocation();
 
   useEffect(() => {
     const refresh = () => setCartCount(getCartCount());
@@ -62,39 +60,6 @@ export function MarketplaceSectionHeader({
     return () => window.removeEventListener("spacimore-cart-change", refresh);
   }, []);
 
-  const findMyLocation = () => {
-    setLocationMessage("");
-    if (!navigator.geolocation) {
-      setLocationMessage("Location isn't available in this browser.");
-      return;
-    }
-
-    setIsLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const nearestCity = findNearestDeliveryCity(coords.latitude, coords.longitude);
-        setIsLocating(false);
-        if (!nearestCity) {
-          setDeliveryCity(null);
-          setLocationMessage("No supported city was found near your location.");
-          return;
-        }
-
-        setDeliveryCity(nearestCity);
-      },
-      (error) => {
-        setIsLocating(false);
-        if (error.code === error.PERMISSION_DENIED) {
-          setLocationMessage("Allow location access in your browser and try again.");
-        } else if (error.code === error.TIMEOUT) {
-          setLocationMessage("Location timed out. Please try again.");
-        } else {
-          setLocationMessage("Couldn't determine your location. Please try again.");
-        }
-      },
-      { enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 },
-    );
-  };
 
   const closeCart = useCallback(() => setIsCartOpen(false), []);
   const closeHubs = useCallback(() => setIsHubsOpen(false), []);
@@ -110,8 +75,8 @@ export function MarketplaceSectionHeader({
             <button
               aria-describedby={locationMessage ? "section-location-message" : undefined}
               aria-label={deliveryCity
-                ? `Delivery location, approximately ${deliveryCity}. Click to update.`
-                : "Use your device location to find your nearest city"}
+                ? `Current location: ${deliveryCity}. Click to refresh.`
+                : "Detect your current location"}
               aria-busy={isLocating}
               className="market-location-button"
               disabled={isLocating}
@@ -120,10 +85,8 @@ export function MarketplaceSectionHeader({
             >
               <MapPin aria-hidden="true" size={19} />
               <span className="market-location-copy">
-                <small>{deliveryCity ? "Approximate location" : "Deliver to"}</small>
-                <strong>{isLocating ? "Finding city..." : deliveryCity ?? "Use my location"}</strong>
+                <strong>{isLocating ? "Locating..." : deliveryCity ?? "Location unavailable"}</strong>
               </span>
-              <ChevronDown aria-hidden="true" size={14} />
             </button>
             {locationMessage && (
               <span
@@ -169,7 +132,7 @@ export function MarketplaceSectionHeader({
             />
             <AccountMenu signedInUser={signedInUser} />
           </nav>
-          <MarketplaceNotificationButton signedInUser={signedInUser} />
+          <MarketplaceHeaderUtilities signedInUser={signedInUser} />
         </div>
       </header>
       <nav aria-label="Mobile navigation" className="mobile-bottom-nav">

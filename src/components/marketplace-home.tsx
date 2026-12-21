@@ -6,7 +6,7 @@ import { MarketplaceFooter } from "@/components/marketplace-footer";
 import { MarketplaceCartDrawer } from "@/components/marketplace-cart-drawer";
 import { MobileHubsSheet } from "@/components/mobile-hubs-sheet";
 import { MobileAccountSheet } from "@/components/mobile-account-sheet";
-import { MarketplaceNotificationButton } from "@/components/marketplace-notification-button";
+import { MarketplaceHeaderUtilities } from "@/components/marketplace-header-utilities";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { signOutAction } from "@/app/actions";
 import {
@@ -46,7 +46,7 @@ import {
   marketplaceProducts,
   type MarketplaceProduct,
 } from "@/lib/marketplace-products";
-import { findNearestDeliveryCity } from "@/lib/delivery-cities";
+import { useDeviceLocation } from "@/lib/use-device-location";
 import { heroSlides } from "@/lib/marketplace-hero-slides";
 import { storageSpaces } from "@/lib/storage-spaces";
 import { DiscoveryVerticals } from "@/components/discovery-verticals";
@@ -678,9 +678,7 @@ export function MarketplaceHome({
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileSheet, setMobileSheet] = useState<MobileSheetName | null>(null);
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const [deliveryCity, setDeliveryCity] = useState<string | null>(null);
-  const [isLocating, setIsLocating] = useState(false);
-  const [locationMessage, setLocationMessage] = useState("");
+  const { deliveryCity, isLocating, locationMessage, findMyLocation } = useDeviceLocation();
 
   useEffect(() => {
     const initialRefresh = window.setTimeout(() => setCartCount(getCartCount()), 0);
@@ -741,39 +739,6 @@ export function MarketplaceHome({
   const closeSearch = useCallback(() => setShowSearch(false), []);
   const closeMobileSheet = useCallback(() => setMobileSheet(null), []);
 
-  const findMyLocation = () => {
-    setLocationMessage("");
-    if (!navigator.geolocation) {
-      setLocationMessage("Location isn't available in this browser.");
-      return;
-    }
-
-    setIsLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const nearestCity = findNearestDeliveryCity(coords.latitude, coords.longitude);
-        setIsLocating(false);
-        if (!nearestCity) {
-          setDeliveryCity(null);
-          setLocationMessage("No supported city was found near your location.");
-          return;
-        }
-
-        setDeliveryCity(nearestCity);
-      },
-      (error) => {
-        setIsLocating(false);
-        if (error.code === error.PERMISSION_DENIED) {
-          setLocationMessage("Allow location access in your browser and try again.");
-        } else if (error.code === error.TIMEOUT) {
-          setLocationMessage("Location timed out. Please try again.");
-        } else {
-          setLocationMessage("Couldn't determine your location. Please try again.");
-        }
-      },
-      { enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 },
-    );
-  };
 
   const selectSearchResult = useCallback(
     (destination: "products" | "services" | "storage", selectedQuery?: string) => {
@@ -806,8 +771,8 @@ export function MarketplaceHome({
             <button
               aria-describedby={locationMessage ? "market-location-message" : undefined}
               aria-label={deliveryCity
-                ? `Delivery location, approximately ${deliveryCity}. Click to update.`
-                : "Use your device location to find your nearest city"}
+                ? `Current location: ${deliveryCity}. Click to refresh.`
+                : "Detect your current location"}
               aria-busy={isLocating}
               className="market-location-button"
               disabled={isLocating}
@@ -816,10 +781,8 @@ export function MarketplaceHome({
             >
               <MapPin aria-hidden="true" size={19} />
               <span className="market-location-copy">
-                <small>{deliveryCity ? "Approximate location" : "Deliver to"}</small>
-                <strong>{isLocating ? "Finding city..." : deliveryCity ?? "Use my location"}</strong>
+                <strong>{isLocating ? "Locating..." : deliveryCity ?? "Location unavailable"}</strong>
               </span>
-              <ChevronDown aria-hidden="true" size={14} />
             </button>
             {locationMessage && (
               <span
@@ -863,7 +826,7 @@ export function MarketplaceHome({
               <MarketplaceAuthMenu />
             )}
           </nav>
-          <MarketplaceNotificationButton signedInUser={signedInUser} />
+          <MarketplaceHeaderUtilities signedInUser={signedInUser} />
         </div>
       </header>
 

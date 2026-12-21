@@ -296,6 +296,33 @@
   color: #633c90;
 }
 
+.market-header-utilities {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  grid-column: 5;
+  justify-content: flex-end;
+}
+
+.market-header-settings-button {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #dedede;
+  border-radius: 50%;
+  color: #444;
+  display: inline-flex;
+  height: 38px;
+  justify-content: center;
+  position: relative;
+  text-decoration: none;
+  width: 38px;
+}
+
+.market-header-settings-button:hover {
+  border-color: #633c90;
+  color: #633c90;
+}
+
 .market-cart-drawer-backdrop {
   align-items: stretch;
   animation: market-cart-backdrop-enter 180ms ease-out both;
@@ -3684,9 +3711,9 @@
   }
 
   .market-header-inner {
-    column-gap: 10px;
-    grid-template-columns: minmax(0, 1fr) 44px;
-    grid-template-rows: 36px 46px 46px;
+    column-gap: 8px;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: 38px 46px;
     height: auto;
     padding-block: 9px;
     row-gap: 8px;
@@ -3695,7 +3722,7 @@
   .market-header-brand-group {
     align-items: center;
     display: flex;
-    grid-column: 1 / -1;
+    grid-column: 1;
     grid-row: 1;
     justify-content: flex-start;
     min-width: 0;
@@ -3717,8 +3744,8 @@
 
   .market-location-control {
     display: block;
-    grid-column: 1;
-    grid-row: 2;
+    grid-column: 2;
+    grid-row: 1;
     min-width: 0;
   }
 
@@ -3726,12 +3753,12 @@
     align-items: center;
     background: transparent;
     border: 0;
-    gap: 9px;
-    height: 46px;
-    justify-content: flex-start;
+    gap: 5px;
+    height: 38px;
+    justify-content: center;
     min-width: 0;
     padding: 0;
-    width: 100%;
+    width: auto;
   }
 
   .market-location-button:hover {
@@ -3740,19 +3767,16 @@
   }
 
   .market-location-button > svg:first-child {
-    background: #f0eafa;
-    border-radius: 14px;
-    box-sizing: border-box;
+    background: transparent;
     color: #633c90;
-    flex: 0 0 46px;
-    height: 46px;
-    padding: 12px;
-    width: 46px;
+    flex: 0 0 19px;
+    height: 19px;
+    padding: 0;
+    width: 19px;
   }
 
   .market-location-button > svg:last-child {
-    color: #766b80;
-    flex: 0 0 auto;
+    display: none;
   }
 
   .market-location-copy small {
@@ -3760,8 +3784,8 @@
   }
 
   .market-location-copy strong {
-    font-size: 12px;
-    max-width: 200px;
+    font-size: 11px;
+    max-width: 82px;
   }
 
   .market-account-actions {
@@ -3773,20 +3797,30 @@
     display: none;
   }
 
-  .market-header-notification-button {
+  .market-header-utilities {
     background: #f0eafa;
-    border: 0;
     border-radius: 14px;
-    color: #4f4268;
-    display: inline-flex;
-    grid-column: 2;
-    grid-row: 2;
-    height: 46px;
-    justify-self: end;
-    width: 46px;
+    display: flex;
+    gap: 2px;
+    grid-column: 3;
+    grid-row: 1;
+    height: 38px;
+    justify-content: center;
+    padding: 0 2px;
   }
 
-  .market-header-notification-button:hover {
+  .market-header-notification-button,
+  .market-header-settings-button {
+    background: transparent;
+    border: 0;
+    color: #4f4268;
+    display: inline-flex;
+    height: 38px;
+    width: 38px;
+  }
+
+  .market-header-notification-button:hover,
+  .market-header-settings-button:hover {
     background: #e8ddff;
     border-color: transparent;
     color: #633c90;
@@ -3796,7 +3830,7 @@
     border-radius: 14px;
     gap: 12px;
     grid-column: 1 / -1;
-    grid-row: 3;
+    grid-row: 2;
     height: 46px;
     justify-content: flex-start;
     justify-self: stretch;

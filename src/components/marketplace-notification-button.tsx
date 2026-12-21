@@ -10,6 +10,8 @@ export function MarketplaceNotificationButton({
 }: {
   signedInUser?: { dashboardHref?: string };
 }) {
+  if (!signedInUser) return null;
+
   const [unreadCount, setUnreadCount] = useState<number | null>(signedInUser ? null : 0);
   const isSignedIn = Boolean(signedInUser);
   const notificationsHref = signedInUser
