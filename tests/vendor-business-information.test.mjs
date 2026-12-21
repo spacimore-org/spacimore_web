@@ -233,13 +233,13 @@ test("business registration rejects business payout accounts on the server", asy
   assert.equal(getSignupParameters(), undefined);
 });
 
-test("business registration rejects a Paystack account name mismatch with the owner", async () => {
+test("business registration accepts the Paystack lookup without comparing the owner's name", async () => {
   const harness = setup({
     paystackResult: { accountNumber: "1234567890", accountName: "Different Person" },
   });
-  const result = await harness.action({}, businessForm());
-  assert.match(result.error, /did not match the business owner's name/i);
-  assert.equal(harness.getSignupParameters(), undefined);
+  await assert.rejects(harness.action({}, businessForm()), /redirect:\/verify-account/);
+  assert.equal(harness.getPaystackRequests().length, 1);
+  assert.equal(harness.getPayoutDetails().account_name, "Different Person");
 });
 
 test("vendor registration verifies the Paystack account again at form submission", () => {

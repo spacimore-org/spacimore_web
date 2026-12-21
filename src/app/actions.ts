@@ -962,19 +962,6 @@ export async function vendorSignUpAction(
         payoutDetails.accountNumber,
         payoutDetails.bankCode,
       );
-      const ownerName = (sellerType === "individual" ? [firstName, lastName] : ownerNameParts)
-        .join(" ")
-        .trim()
-        .replace(/\s+/g, " ")
-        .toLowerCase();
-      const accountName = account.accountName.trim().replace(/\s+/g, " ").toLowerCase();
-      if (accountName !== ownerName) {
-        return {
-          error: sellerType === "business"
-            ? "The bank account name did not match the business owner's name. Check the account number and bank, then try again."
-            : "The bank account name did not match your personal details. Check the account number and bank, then try again.",
-        };
-      }
       payoutDetails = { ...payoutDetails, accountName: account.accountName };
     } catch (error) {
       if (!(error instanceof PaystackApiError)) throw error;
