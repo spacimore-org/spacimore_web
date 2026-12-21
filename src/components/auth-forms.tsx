@@ -19,6 +19,7 @@ import {
   Share2,
   ShoppingCart,
   Store,
+  Utensils,
   UsersRound,
   UserRound,
   Warehouse,
@@ -30,6 +31,7 @@ import { VendorWelcome } from "@/components/vendor-welcome";
 import { ArtisanWelcome } from "@/components/artisan-welcome";
 import { ArtisanAccountForm, type ArtisanAccountDetails } from "@/components/artisan-account";
 import { ArtisanPasswordForm, type ArtisanPassword } from "@/components/artisan-password";
+import { FoodVendorWelcome } from "@/components/food-vendor-welcome";
 import { VendorStoreInformationForm, VendorStoreProgress, type VendorStoreInformation } from "@/components/vendor-store-information";
 import { VendorIndividualPersonalInformationForm, type VendorIndividualPersonalInformation } from "@/components/vendor-individual-personal-information";
 import { VendorStoreMediaForm, type VendorStoreMedia } from "@/components/vendor-store-media";
@@ -63,6 +65,7 @@ import {
 
 const accountTypes = [
   { value: "customer", label: "Marketplace", description: "Shop from stores or sell products to customers.", icon: Store },
+  { value: "food", label: "Food", description: "Sell meals, snacks, drinks and food products.", icon: Utensils },
   { value: "service_provider", label: "Artisans", description: "Offer your services and get clients.", icon: Hammer },
   { value: "storage", label: "Storage", description: "Offer your services and get clients.", icon: Warehouse },
   { value: "business", label: "Marketers", description: "Offer your services and get clients.", icon: Share2 },
@@ -70,7 +73,7 @@ const accountTypes = [
 ] as const;
 
 type AccountType = (typeof accountTypes)[number]["value"];
-type AccountOption = "buyer" | "seller" | "book_service" | "provide_service" | "rent_space" | "lease_space";
+type AccountOption = "buyer" | "seller" | "sell_food" | "book_service" | "provide_service" | "rent_space" | "lease_space";
 type SellerType = "individual" | "business";
 type VendorCredentials = {
   firstName: string;
@@ -362,7 +365,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
   const [selectedAccount, setSelectedAccount] = useState<AccountType>("customer");
   const [selectedOption, setSelectedOption] = useState<AccountOption | "">(initialRole ?? "");
   const [step, setStep] = useState<
-    "account" | "option" | "credentials" | "artisanWelcome" | "artisanAccount" | "artisanPassword" | "vendorWelcome" | "vendorStore" | "vendorPersonal" | "vendorStoreMedia" | "vendorStoreCategory" | "vendorStoreBank" | "vendorBusiness" | "vendorOwner" | "vendorContact" | "vendorAddress" | "vendorProduct" | "vendorDocuments" | "vendorPassword" | "sellerType" | "sellerDetails"
+    "account" | "option" | "credentials" | "artisanWelcome" | "artisanAccount" | "artisanPassword" | "foodWelcome" | "vendorWelcome" | "vendorStore" | "vendorPersonal" | "vendorStoreMedia" | "vendorStoreCategory" | "vendorStoreBank" | "vendorBusiness" | "vendorOwner" | "vendorContact" | "vendorAddress" | "vendorProduct" | "vendorDocuments" | "vendorPassword" | "sellerType" | "sellerDetails"
   >(initialRole === "seller" ? "sellerType" : initialRole ? "credentials" : "account");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [phoneCountryCode, setPhoneCountryCode] = useState("+234");
@@ -447,7 +450,8 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
   const options = roleOptions[selectedAccount];
   const selectedRole = options?.find(({ value }) => value === selectedOption);
   const isBuyerSignup = selectedOption === "buyer";
-  const isVendorSignup = selectedOption === "seller";
+  const isFoodSignup = selectedOption === "sell_food";
+  const isVendorSignup = selectedOption === "seller" || isFoodSignup;
   const isMarketplaceRoleSignup = isBuyerSignup || isVendorSignup;
 
   useEffect(() => {
@@ -473,6 +477,12 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
 
   function chooseAccount(accountType: AccountType) {
     setSelectedAccount(accountType);
+    if (accountType === "food") {
+      setSelectedOption("sell_food");
+      setSellerType("business");
+      setStep("foodWelcome");
+      return;
+    }
     if (accountType === "service_provider") {
       setSelectedOption("provide_service");
       setStep("artisanWelcome");
@@ -684,7 +694,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
 
   return (
     <div
-      className={`signup-flow${step === "account" ? " signup-account-stage" : ""}${step === "option" && selectedAccount === "customer" ? " signup-marketplace-option-stage" : ""}${step === "artisanWelcome" ? " signup-artisan-welcome-stage" : ""}${step === "artisanAccount" ? " signup-artisan-account-stage" : ""}${step === "artisanPassword" ? " signup-artisan-password-stage" : ""}${step === "vendorWelcome" ? " signup-vendor-welcome-stage" : ""}${step === "vendorStore" || step === "vendorPersonal" || step === "vendorStoreMedia" || step === "vendorStoreCategory" || step === "vendorStoreBank" || step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" || step === "vendorAddress" || step === "vendorProduct" || step === "vendorDocuments" || step === "vendorPassword" ? " signup-vendor-business-stage" : ""}${step === "sellerType" ? " signup-vendor-category-stage" : ""}`}
+      className={`signup-flow${step === "account" ? " signup-account-stage" : ""}${step === "option" && selectedAccount === "customer" ? " signup-marketplace-option-stage" : ""}${step === "artisanWelcome" ? " signup-artisan-welcome-stage" : ""}${step === "artisanAccount" ? " signup-artisan-account-stage" : ""}${step === "artisanPassword" ? " signup-artisan-password-stage" : ""}${step === "foodWelcome" ? " signup-vendor-welcome-stage" : ""}${step === "vendorWelcome" ? " signup-vendor-welcome-stage" : ""}${step === "vendorStore" || step === "vendorPersonal" || step === "vendorStoreMedia" || step === "vendorStoreCategory" || step === "vendorStoreBank" || step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" || step === "vendorAddress" || step === "vendorProduct" || step === "vendorDocuments" || step === "vendorPassword" ? " signup-vendor-business-stage" : ""}${step === "sellerType" ? " signup-vendor-category-stage" : ""}`}
     >
       {step === "account" && (
         <header className="signup-account-header">
@@ -763,10 +773,14 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           ? isBuyerSignup
             ? "Create Shopper Account"
             : isVendorSignup
-              ? "Create Vendor Account"
+            ? isFoodSignup
+              ? "Create Food Vendor Account"
+              : "Create Vendor Account"
             : "Create your account"
           : step === "sellerType"
-            ? <>Vendor <span>Category</span></>
+            ? isFoodSignup
+              ? <>Food Vendor <span>Category</span></>
+              : <>Vendor <span>Category</span></>
             : step === "sellerDetails"
               ? sellerType === "individual"
                 ? "Individual seller details"
@@ -784,10 +798,14 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
             ? isBuyerSignup
               ? "Join SpaciMore to discover and shop from trusted sellers"
               : isVendorSignup
-                ? "Create your account to start selling on SpaciMore"
+                ? isFoodSignup
+                  ? "Create your account to start selling food on SpaciMore"
+                  : "Create your account to start selling on SpaciMore"
                 : credentialsDescription
             : step === "sellerType"
-              ? "Choose your vendor seller category"
+              ? isFoodSignup
+                ? "Choose how you want to sell food"
+                : "Choose your vendor seller category"
               : step === "sellerDetails"
                 ? sellerType === "individual"
                   ? "Enter your legal details for your individual seller account"
@@ -1210,11 +1228,16 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           error={state.error}
           pending={pending}
         />
+      ) : step === "foodWelcome" ? (
+        <FoodVendorWelcome
+          onContinue={() => setStep("vendorWelcome")}
+          onCancel={() => setStep("account")}
+        />
       ) : step === "vendorWelcome" ? (
         <VendorWelcome
           sellerType={sellerType === "individual" ? "individual" : "business"}
           onContinue={() => setStep(sellerType === "individual" ? "vendorStore" : "vendorBusiness")}
-          onCancel={() => setStep("sellerType")}
+          onCancel={() => setStep(isFoodSignup ? "foodWelcome" : "sellerType")}
         />
       ) : step === "vendorStore" ? (
         <VendorStoreInformationForm
@@ -1376,6 +1399,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           <input name="password" type="hidden" value={vendorCredentials.password} />
           <input name="confirmPassword" type="hidden" value={vendorCredentials.confirmPassword} />
           <input name="sellerType" type="hidden" value={sellerType} />
+          <input name="sellerKind" type="hidden" value={isFoodSignup ? "food" : "marketplace"} />
           <input name="bankName" type="hidden" value={vendorPayoutDetails.bankName} />
           <input name="bankCode" type="hidden" value={vendorPayoutDetails.bankCode} />
           <input name="bankAccountNumber" type="hidden" value={vendorPayoutDetails.accountNumber} />

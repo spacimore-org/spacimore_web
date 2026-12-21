@@ -738,6 +738,7 @@ export async function vendorSignUpAction(
   formData: FormData,
 ): Promise<AuthActionState> {
   const sellerType = readText(formData, "sellerType");
+  const sellerKind = readText(formData, "sellerKind") === "food" ? "food" : "marketplace";
   const personalFirstName = readText(formData, "personalFirstName");
   const personalLastName = readText(formData, "personalLastName");
   const personalEmail = readEmailField(formData, "personalEmail");
@@ -1237,6 +1238,7 @@ export async function vendorSignUpAction(
         account_type: "customer",
         account_role: "seller",
         seller_type: sellerType,
+        seller_kind: sellerKind,
         account_verified: false,
       },
     },
