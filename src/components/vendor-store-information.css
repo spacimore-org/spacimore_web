@@ -201,6 +201,12 @@
   margin-bottom: 8px;
 }
 
+.vendor-store-hours legend span {
+  color: #817ab7;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .vendor-store-hours > div {
   align-items: center;
   display: grid;

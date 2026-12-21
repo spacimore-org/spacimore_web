@@ -48,7 +48,6 @@ export const heroSlides = [
     kicker: "Connect People, Properties and Opportunity",
     title: <>Become a trusted<br /><span>agent.</span></>,
     description: "Help people find landlords, properties and vehicle dealers while earning on every successful connection",
-    primary: null,
     secondary: "Become an Agent",
     primaryHref: "/signup",
     secondaryHref: "/signup",

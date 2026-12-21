@@ -32,18 +32,23 @@ class MockVendorVerificationRateLimitError extends Error {
   }
 }
 
+class MockPaystackApiError extends Error {
+  constructor(message, definitive, configurationError = false) {
+    super(message);
+    this.definitive = definitive;
+    this.configurationError = configurationError;
+  }
+}
+
 function setup({
   ninResult = { matched: true },
   ninError = null,
-  nubanResult = { accountName: "Ada Example", matched: true },
-  nubanError = null,
+  paystackResult = { accountNumber: "1234567890", accountName: "Ada Example" },
+  paystackError = null,
   cacResult = { companyName: "Sample Shop", verified: true },
   cacError = null,
   rateLimitAllowed = true,
   rateLimitError = null,
-  receiptAccountName = "Ada Example",
-  receiptClaimed = true,
-  receiptClaimError = null,
 } = {}) {
   let profile;
   let payoutDetails;
@@ -51,8 +56,8 @@ function setup({
   let uuid = 0;
   const uploads = [];
   const ninRequests = [];
-  const qoreidRequests = [];
   const cacRequests = [];
+  const paystackRequests = [];
   const rateLimitRequests = [];
   const admin = {
     storage: { from: () => ({
@@ -98,10 +103,13 @@ function setup({
         if (cacError) throw cacError;
         return cacResult;
       },
-      verifyQoreIDNuban: async (input) => {
-        qoreidRequests.push(input);
-        if (nubanError) throw nubanError;
-        return nubanResult;
+    },
+    "@/lib/payments/paystack": {
+      PaystackApiError: MockPaystackApiError,
+      resolvePaystackAccount: async (accountNumber, bankCode) => {
+        paystackRequests.push({ accountNumber, bankCode });
+        if (paystackError) throw paystackError;
+        return paystackResult;
       },
     },
     "@/lib/vendor-verification-rate-limit": {
@@ -110,15 +118,6 @@ function setup({
         rateLimitRequests.push(parameters);
         if (rateLimitError) throw rateLimitError;
         return rateLimitAllowed;
-      },
-    },
-    "@/lib/vendor-nuban-receipt": {
-      readVendorNubanVerificationReceipt: (receipt) => receipt
-        ? { accountName: receiptAccountName, receiptId: "receipt-uuid" }
-        : null,
-      consumeVendorNubanVerificationReceipt: async () => {
-        if (receiptClaimError) throw receiptClaimError;
-        return receiptClaimed;
       },
     },
     "@/lib/signup-password": signupPassword,
@@ -140,8 +139,8 @@ function setup({
     getPayoutDetails: () => payoutDetails,
     getSignupParameters: () => signupParameters,
     getNINRequests: () => ninRequests,
-    getQoreIDRequests: () => qoreidRequests,
     getCACRequests: () => cacRequests,
+    getPaystackRequests: () => paystackRequests,
     getRateLimitRequests: () => rateLimitRequests,
     uploads,
   };
@@ -196,20 +195,18 @@ test("business documents are stored privately and associated with the profile", 
   assert.equal("accountNumber" in profile, false);
 });
 
-test("individual registration verifies NIN and NUBAN server-side without persisting the NIN", async () => {
+test("individual registration verifies NIN and resolves the Paystack account server-side", async () => {
   const form = individualForm();
   form.set("bankAccountNumber", "1234567890");
   form.delete("bankAccountName");
-  const { action, getPayoutDetails, getNINRequests, getQoreIDRequests, getProfile } = setup();
+  const { action, getPayoutDetails, getNINRequests, getPaystackRequests, getProfile } = setup();
   await assert.rejects(action({}, form), /redirect:\/verify-account/);
   assert.deepEqual(JSON.parse(JSON.stringify(getNINRequests())), [{
     idNumber: "12345678901",
     firstname: "Ada",
     lastname: "Example",
   }]);
-  assert.deepEqual(JSON.parse(JSON.stringify(getQoreIDRequests())), [{
-    firstname: "Ada",
-    lastname: "Example",
+  assert.deepEqual(JSON.parse(JSON.stringify(getPaystackRequests())), [{
     accountNumber: "1234567890",
     bankCode: "058",
   }]);
@@ -221,29 +218,36 @@ test("individual registration verifies NIN and NUBAN server-side without persist
     account_name: "Ada Example",
     account_type: "personal",
   });
-
-  test("signup accepts a signed NUBAN result without charging for the lookup twice", async () => {
-    const harness = setup();
-    const form = individualForm();
-    form.set("bankAccountName", "Ada Example");
-    form.set("bankVerificationReceipt", "signed-test-receipt");
-    await assert.rejects(harness.action({}, form), /redirect:\/verify-account/);
-    assert.equal(harness.getQoreIDRequests().length, 0);
-    assert.equal(harness.getPayoutDetails().account_name, "Ada Example");
-  });
-
-  test("signup rejects a reused bank verification receipt", async () => {
-    const harness = setup({ receiptClaimed: false });
-    const form = individualForm();
-    form.set("bankAccountName", "Ada Example");
-    form.set("bankVerificationReceipt", "signed-test-receipt");
-    const result = await harness.action({}, form);
-    assert.match(result.error, /already used/i);
-    assert.equal(harness.getQoreIDRequests().length, 0);
-    assert.equal(harness.getSignupParameters(), undefined);
-  });
   assert.equal("nin" in getProfile(), false);
   assert.equal("personalNin" in getProfile(), false);
+});
+
+test("vendor registration saves the name returned by Paystack instead of the submitted name", async () => {
+  const harness = setup({
+    paystackResult: { accountNumber: "1234567890", accountName: "Ada Example" },
+  });
+  const form = individualForm();
+  form.set("bankAccountName", "Unverified Client Name");
+  await assert.rejects(harness.action({}, form), /redirect:\/verify-account/);
+  assert.equal(harness.getPayoutDetails().account_name, "Ada Example");
+});
+
+test("vendor registration stops when Paystack cannot resolve the account", async () => {
+  const harness = setup({
+    paystackError: new MockPaystackApiError("account not found", true),
+  });
+  const result = await harness.action({}, individualForm());
+  assert.match(result.error, /could not verify this bank account/i);
+  assert.equal(harness.getSignupParameters(), undefined);
+});
+
+test("vendor registration reports Paystack configuration errors", async () => {
+  const harness = setup({
+    paystackError: new MockPaystackApiError("missing key", false, true),
+  });
+  const result = await harness.action({}, individualForm());
+  assert.match(result.error, /Paystack account verification is not configured/i);
+  assert.equal(harness.getSignupParameters(), undefined);
 });
 
 test("individual registration requires a valid NIN and explicit consent before provider access", async () => {
@@ -269,7 +273,7 @@ test("vendor registration is blocked before paid checks when its rate limit is r
   assert.match(result.error, /too many verification attempts/i);
   assert.equal(harness.getRateLimitRequests().length, 1);
   assert.equal(harness.getNINRequests().length, 0);
-  assert.equal(harness.getQoreIDRequests().length, 0);
+  assert.equal(harness.getPaystackRequests().length, 0);
 });
 
 test("vendor registration fails closed when the rate-limit store is unavailable", async () => {
@@ -279,17 +283,17 @@ test("vendor registration fails closed when the rate-limit store is unavailable"
   const result = await harness.action({}, individualForm());
   assert.match(result.error, /could not start/i);
   assert.equal(harness.getNINRequests().length, 0);
-  assert.equal(harness.getQoreIDRequests().length, 0);
+  assert.equal(harness.getPaystackRequests().length, 0);
 });
 
 test("individual registration stops when NIN name matching fails", async () => {
-  const { action, getNINRequests, getQoreIDRequests, getSignupParameters } = setup({
+  const { action, getNINRequests, getPaystackRequests, getSignupParameters } = setup({
     ninResult: { matched: false },
   });
   const result = await action({}, individualForm());
   assert.match(result.error, /NIN details did not match your name/i);
   assert.equal(getNINRequests().length, 1);
-  assert.equal(getQoreIDRequests().length, 0);
+  assert.equal(getPaystackRequests().length, 0);
   assert.equal(getSignupParameters(), undefined);
 });
 
@@ -302,33 +306,12 @@ test("individual registration reports NIN configuration errors without creating 
   assert.equal(getSignupParameters(), undefined);
 });
 
-test("individual registration stops before account creation when NUBAN name does not match", async () => {
-  const form = individualForm();
-  const { action, getSignupParameters, getQoreIDRequests } = setup({
-    nubanResult: { accountName: "Different Person", matched: false },
-  });
-  const result = await action({}, form);
-  assert.match(result.error, /did not match your personal details/i);
-  assert.equal(getSignupParameters(), undefined);
-  assert.equal(getQoreIDRequests().length, 1);
-});
-
-test("individual registration reports QoreID configuration errors without creating an account", async () => {
-  const form = individualForm();
-  const { action, getSignupParameters } = setup({
-    nubanError: new MockQoreIDError("credentials missing", "configuration"),
-  });
-  const result = await action({}, form);
-  assert.match(result.error, /not configured/i);
-  assert.equal(getSignupParameters(), undefined);
-});
-
 test("business registration verifies the owner's NIN, personal payout account, and CAC", async () => {
   const form = businessForm();
   form.set("businessName", "  sample   SHOP ");
   form.set("firstName", "Vendor");
   form.set("lastName", "Login");
-  const { action, getNINRequests, getCACRequests, getQoreIDRequests, getPayoutDetails } = setup();
+  const { action, getNINRequests, getCACRequests, getPaystackRequests, getPayoutDetails } = setup();
   await assert.rejects(action({}, form), /redirect:\/verify-account/);
   assert.deepEqual(JSON.parse(JSON.stringify(getNINRequests())), [{
     idNumber: "12345678901",
@@ -336,9 +319,7 @@ test("business registration verifies the owner's NIN, personal payout account, a
     lastname: "Example",
   }]);
   assert.deepEqual(JSON.parse(JSON.stringify(getCACRequests())), ["123"]);
-  assert.deepEqual(JSON.parse(JSON.stringify(getQoreIDRequests())), [{
-    firstname: "Ada",
-    lastname: "Example",
+  assert.deepEqual(JSON.parse(JSON.stringify(getPaystackRequests())), [{
     accountNumber: "1234567890",
     bankCode: "058",
   }]);
@@ -379,25 +360,27 @@ test("business registration reports CAC configuration errors without creating an
 test("business registration rejects business payout accounts on the server", async () => {
   const form = businessForm();
   form.set("bankAccountType", "business");
-  const { action, getCACRequests, getQoreIDRequests, getSignupParameters } = setup();
+  const { action, getCACRequests, getPaystackRequests, getSignupParameters } = setup();
   const result = await action({}, form);
   assert.match(result.error, /business bank accounts are not available/i);
   assert.equal(getCACRequests().length, 0);
-  assert.equal(getQoreIDRequests().length, 0);
+  assert.equal(getPaystackRequests().length, 0);
   assert.equal(getSignupParameters(), undefined);
 });
 
-test("business registration rejects a personal account name mismatch with the owner", async () => {
-  const { action, getSignupParameters } = setup({
-    nubanResult: { accountName: "Different Person", matched: false },
+test("business registration rejects a Paystack account name mismatch with the owner", async () => {
+  const harness = setup({
+    paystackResult: { accountNumber: "1234567890", accountName: "Different Person" },
   });
-  const result = await action({}, businessForm());
+  const result = await harness.action({}, businessForm());
   assert.match(result.error, /did not match the business owner's name/i);
-  assert.equal(getSignupParameters(), undefined);
+  assert.equal(harness.getSignupParameters(), undefined);
 });
 
-test("vendor registration does not require the Paystack API at form submission", () => {
-  assert.doesNotMatch(source, /@\/lib\/payments\/paystack/);
+test("vendor registration verifies the Paystack account again at form submission", () => {
+  assert.match(source, /@\/lib\/payments\/paystack/);
+  assert.match(source, /resolvePaystackAccount\(/);
+  assert.doesNotMatch(source, /verifyQoreIDNuban|vendor-nuban-receipt/);
 });
 
 test("business payout form enables owner personal accounts and disables business accounts", () => {
@@ -410,9 +393,11 @@ test("business payout form enables owner personal accounts and disables business
   assert.match(form, /Personal account \(business owner\)/);
   assert.match(form, /option disabled value="business">Business account \(coming soon\)/);
   assert.doesNotMatch(form, /registered business account name/);
-  assert.match(form, /Verified account name: \$\{value\.accountName\}/);
-  assert.match(form, /fetch\("\/api\/qoreid\/nuban"/);
-  assert.doesNotMatch(form, /resolve-account|readOnly/);
+  assert.match(form, /fetch\("\/api\/paystack\/resolve-account"/);
+  assert.match(form, /<label htmlFor="vendor-bank-account-name">Account Name<\/label>/);
+  assert.match(form, /readOnly/);
+  assert.doesNotMatch(form, /qoreid\/nuban|QoreID/);
+  assert.doesNotMatch(form, /verificationReceipt/);
   assert.match(migration, /account_type in \('personal', 'business'\)/);
 });
 
@@ -586,10 +571,24 @@ test("individual store category and hours are saved or skipped", async () => {
   assert.equal(skipped.getProfile().store_category, undefined);
 });
 
+test("individual store operating hours are optional", async () => {
+  const form = individualForm();
+  form.set("storeCategory", "Fashion");
+  form.set("storeAddress", "123 Market Street");
+  form.set("storeOpeningTime", "");
+  form.set("storeClosingTime", "");
+  const saved = setup();
+  await assert.rejects(saved.action({}, form), /redirect:\/verify-account/);
+  assert.equal(saved.getProfile().store_address, "123 Market Street");
+  assert.equal(saved.getProfile().store_opening_time, "");
+  assert.equal(saved.getProfile().store_closing_time, "");
+});
+
 test("individual store category rejects invalid or incomplete details", async () => {
   for (const [field, value] of [
     ["storeCategory", "invalid"], ["storeAddress", " "], ["storeAddress", "x".repeat(301)],
-    ["storeOpeningTime", "24:00"], ["storeClosingTime", "15:99"], ["storeClosingTime", ""],
+    ["storeOpeningTime", "24:00"], ["storeClosingTime", "15:99"],
+    ["storeClosingTime", ""],
   ]) {
     const form = individualForm();
     for (const [key, text] of Object.entries({
@@ -597,7 +596,7 @@ test("individual store category rejects invalid or incomplete details", async ()
     })) form.set(key, text);
     form.set(field, value);
     const { action, getProfile } = setup();
-    assert.match((await action({}, form)).error, /valid store category/);
+    assert.match((await action({}, form)).error, /valid category|pickup address|Operating hours/);
     assert.equal(getProfile(), undefined);
   }
 });
@@ -654,7 +653,9 @@ test("owner information is saved separately from account and business contacts",
     ownerFullName: "Owner Example", ownerEmail: "owner@example.test",
     ownerDateOfBirth: "1990-04-15", ownerGender: "prefer_not_to_say", ownerPhone: "07022123232",
   })) form.set(key, value);
-  const { action, getProfile } = setup();
+  const { action, getProfile } = setup({
+    paystackResult: { accountNumber: "1234567890", accountName: "Owner Example" },
+  });
   await assert.rejects(action({}, form), /redirect:\/verify-account/);
   const profile = getProfile();
   assert.equal(profile.owner_full_name, "Owner Example");
@@ -676,7 +677,9 @@ test("business wizard uses owner details for signup and preserves business conta
     businessAlternativePhone: "09012345678", businessEmail: "shop@example.test",
     businessWebsite: "https://example.test/shop", preferredContactMethod: "whatsapp",
   })) form.set(key, value);
-  const { action, getProfile, getSignupParameters } = setup();
+  const { action, getProfile, getSignupParameters } = setup({
+    paystackResult: { accountNumber: "1234567890", accountName: "Owner Example" },
+  });
   await assert.rejects(action({}, form), /redirect:\/verify-account/);
   const profile = getProfile();
   assert.equal(getSignupParameters().email, "owner@example.test");
@@ -762,7 +765,9 @@ test("business profile contact details fall back to the owner when no business-c
   form.set("ownerGender", "female");
   form.set("ownerPhone", "07022123232");
 
-  const { action, getProfile } = setup();
+  const { action, getProfile } = setup({
+    paystackResult: { accountNumber: "1234567890", accountName: "Owner Example" },
+  });
   await assert.rejects(action({}, form), /redirect:\/verify-account/);
 
   const profile = getProfile();

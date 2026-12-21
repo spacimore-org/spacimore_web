@@ -27,6 +27,9 @@ import {
 } from "lucide-react";
 import { BrandLink } from "@/components/brand-link";
 import { VendorWelcome } from "@/components/vendor-welcome";
+import { ArtisanWelcome } from "@/components/artisan-welcome";
+import { ArtisanAccountForm, type ArtisanAccountDetails } from "@/components/artisan-account";
+import { ArtisanPasswordForm, type ArtisanPassword } from "@/components/artisan-password";
 import { VendorStoreInformationForm, VendorStoreProgress, type VendorStoreInformation } from "@/components/vendor-store-information";
 import { VendorIndividualPersonalInformationForm, type VendorIndividualPersonalInformation } from "@/components/vendor-individual-personal-information";
 import { VendorStoreMediaForm, type VendorStoreMedia } from "@/components/vendor-store-media";
@@ -359,10 +362,21 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
   const [selectedAccount, setSelectedAccount] = useState<AccountType>("customer");
   const [selectedOption, setSelectedOption] = useState<AccountOption | "">(initialRole ?? "");
   const [step, setStep] = useState<
-    "account" | "option" | "credentials" | "vendorWelcome" | "vendorStore" | "vendorPersonal" | "vendorStoreMedia" | "vendorStoreCategory" | "vendorStoreBank" | "vendorBusiness" | "vendorOwner" | "vendorContact" | "vendorAddress" | "vendorProduct" | "vendorDocuments" | "vendorPassword" | "sellerType" | "sellerDetails"
+    "account" | "option" | "credentials" | "artisanWelcome" | "artisanAccount" | "artisanPassword" | "vendorWelcome" | "vendorStore" | "vendorPersonal" | "vendorStoreMedia" | "vendorStoreCategory" | "vendorStoreBank" | "vendorBusiness" | "vendorOwner" | "vendorContact" | "vendorAddress" | "vendorProduct" | "vendorDocuments" | "vendorPassword" | "sellerType" | "sellerDetails"
   >(initialRole === "seller" ? "sellerType" : initialRole ? "credentials" : "account");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [phoneCountryCode, setPhoneCountryCode] = useState("+234");
+  const [artisanAccountDetails, setArtisanAccountDetails] = useState<ArtisanAccountDetails>({
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    phoneCountryCode: "+234",
+  });
+  const [artisanPassword, setArtisanPassword] = useState<ArtisanPassword>({
+    password: "",
+    confirmPassword: "",
+  });
   const [buyerSignupStage, setBuyerSignupStage] = useState(1);
   const [profilePhotoPreview, setProfilePhotoPreview] = useState("");
   const [profilePhotoError, setProfilePhotoError] = useState("");
@@ -375,6 +389,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
   const [vendorStore, setVendorStore] = useState<VendorStoreInformation>({ name: "", description: "", socialMedia: "" });
   const [vendorPersonalInformation, setVendorPersonalInformation] = useState<VendorIndividualPersonalInformation>({
     firstName: "",
+    lastName: "",
     email: "",
     dateOfBirth: "",
     gender: "",
@@ -401,7 +416,8 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
     yearsInBusiness: "",
   });
   const [vendorOwnerInformation, setVendorOwnerInformation] = useState<VendorOwnerInformation>({
-    fullName: "",
+    firstName: "",
+    lastName: "",
     email: "",
     dateOfBirth: "",
     gender: "",
@@ -426,7 +442,6 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
     accountNumber: "",
     accountName: "",
     accountType: "personal",
-    verificationReceipt: "",
   });
   const selectedAccountType = accountTypes.find(({ value }) => value === selectedAccount)!;
   const options = roleOptions[selectedAccount];
@@ -458,6 +473,11 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
 
   function chooseAccount(accountType: AccountType) {
     setSelectedAccount(accountType);
+    if (accountType === "service_provider") {
+      setSelectedOption("provide_service");
+      setStep("artisanWelcome");
+      return;
+    }
     setSelectedOption(accountType === "customer" ? "buyer" : "");
     if (roleOptions[accountType]) {
       setStep("option");
@@ -486,6 +506,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
     setVendorPersonalInformation((current) => ({
       ...current,
       firstName: current.firstName || firstName,
+      lastName: current.lastName || String(formData.get("lastName") ?? ""),
       email: current.email || email,
       phone: current.phone || `${phoneCountryCode}${phone}`,
     }));
@@ -506,7 +527,9 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       businessType: vendorBusinessInformation.businessType,
       businessDescription: vendorBusinessInformation.businessDescription,
       yearsInBusiness: vendorBusinessInformation.yearsInBusiness,
-      ownerFullName: vendorOwnerInformation.fullName,
+      ownerFullName: `${vendorOwnerInformation.firstName} ${vendorOwnerInformation.lastName}`.trim(),
+      ownerFirstName: vendorOwnerInformation.firstName,
+      ownerLastName: vendorOwnerInformation.lastName,
       ownerEmail: vendorOwnerInformation.email,
       ownerDateOfBirth: vendorOwnerInformation.dateOfBirth,
       ownerGender: vendorOwnerInformation.gender,
@@ -520,7 +543,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       businessPostalCode: vendorBusinessAddress.postalCode,
       businessLatitude: vendorBusinessAddress.latitude,
       businessLongitude: vendorBusinessAddress.longitude,
-      businessContactName: vendorOwnerInformation.fullName,
+      businessContactName: `${vendorOwnerInformation.firstName} ${vendorOwnerInformation.lastName}`.trim(),
       businessContactEmail: vendorBusinessContact.email,
       businessContactPhone: vendorBusinessContact.phone,
       businessPhone: vendorBusinessContact.phone,
@@ -533,7 +556,6 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       bankAccountNumber: vendorPayoutDetails.accountNumber,
       bankAccountName: vendorPayoutDetails.accountName,
       bankAccountType: vendorPayoutDetails.accountType,
-      bankVerificationReceipt: vendorPayoutDetails.verificationReceipt,
     };
     for (const [name, value] of Object.entries(fields)) formData.set(name, value);
 
@@ -545,18 +567,33 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
     startTransition(() => vendorAction(formData));
   }
 
+  function submitArtisanRegistration() {
+    const formData = new FormData();
+    formData.set("accountType", "service_provider");
+    formData.set("accountOption", "provide_service");
+    formData.set("firstName", artisanAccountDetails.firstName.trim());
+    formData.set("lastName", artisanAccountDetails.lastName.trim());
+    formData.set("email", artisanAccountDetails.email.trim());
+    formData.set("phone", artisanAccountDetails.phone);
+    formData.set("phoneCountryCode", artisanAccountDetails.phoneCountryCode);
+    formData.set("password", artisanPassword.password);
+    formData.set("confirmPassword", artisanPassword.confirmPassword);
+    startTransition(() => action(formData));
+  }
+
   function submitIndividualVendorRegistration(payoutDetails: VendorPayoutDetails) {
-    const fullName = vendorPersonalInformation.firstName.trim();
-    const [firstName = "", ...lastNameParts] = fullName.split(/\s+/);
+    const firstName = vendorPersonalInformation.firstName.trim();
+    const lastName = vendorPersonalInformation.lastName.trim();
     const formData = new FormData();
     const fields: Record<string, string> = {
       firstName,
-      lastName: lastNameParts.join(" "),
+      lastName,
       email: vendorPersonalInformation.email.trim(),
       phone: vendorPersonalInformation.phone,
       phoneCountryCode: "+234",
       sellerType: "individual",
-      personalFirstName: fullName,
+      personalFirstName: firstName,
+      personalLastName: lastName,
       personalEmail: vendorPersonalInformation.email.trim(),
       personalDateOfBirth: vendorPersonalInformation.dateOfBirth,
       personalGender: vendorPersonalInformation.gender,
@@ -568,7 +605,6 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       bankAccountNumber: payoutDetails.accountNumber,
       bankAccountName: payoutDetails.accountName,
       bankAccountType: payoutDetails.accountType,
-      bankVerificationReceipt: payoutDetails.verificationReceipt,
     };
     for (const [name, value] of Object.entries(fields)) formData.set(name, value);
 
@@ -636,9 +672,11 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
     });
   }
 
-  const credentialsDescription = selectedRole
-    ? `You're joining as a ${selectedRole.label}`
-    : selectedAccount === "business"
+  const credentialsDescription = selectedAccount === "service_provider"
+    ? "You're joining as an Artisan"
+    : selectedRole
+      ? `You're joining as a ${selectedRole.label}`
+      : selectedAccount === "business"
       ? "You're creating an Affiliate Marketing account"
       : selectedAccount === "agent"
         ? "You're creating an Agent account"
@@ -646,7 +684,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
 
   return (
     <div
-      className={`signup-flow${step === "account" ? " signup-account-stage" : ""}${step === "option" && selectedAccount === "customer" ? " signup-marketplace-option-stage" : ""}${step === "vendorWelcome" ? " signup-vendor-welcome-stage" : ""}${step === "vendorStore" || step === "vendorPersonal" || step === "vendorStoreMedia" || step === "vendorStoreCategory" || step === "vendorStoreBank" || step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" || step === "vendorAddress" || step === "vendorProduct" || step === "vendorDocuments" || step === "vendorPassword" ? " signup-vendor-business-stage" : ""}${step === "sellerType" ? " signup-vendor-category-stage" : ""}`}
+      className={`signup-flow${step === "account" ? " signup-account-stage" : ""}${step === "option" && selectedAccount === "customer" ? " signup-marketplace-option-stage" : ""}${step === "artisanWelcome" ? " signup-artisan-welcome-stage" : ""}${step === "artisanAccount" ? " signup-artisan-account-stage" : ""}${step === "artisanPassword" ? " signup-artisan-password-stage" : ""}${step === "vendorWelcome" ? " signup-vendor-welcome-stage" : ""}${step === "vendorStore" || step === "vendorPersonal" || step === "vendorStoreMedia" || step === "vendorStoreCategory" || step === "vendorStoreBank" || step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" || step === "vendorAddress" || step === "vendorProduct" || step === "vendorDocuments" || step === "vendorPassword" ? " signup-vendor-business-stage" : ""}${step === "sellerType" ? " signup-vendor-category-stage" : ""}`}
     >
       {step === "account" && (
         <header className="signup-account-header">
@@ -702,6 +740,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           <Image alt="" aria-hidden="true" className="signup-vendor-category-illustration" height={202} src="/vendor-category-illustration.png" width={370} />
         </div>
       )}
+      {!(step === "artisanWelcome" || step === "artisanAccount" || step === "artisanPassword") && (
       <h1
         className={
           step === "credentials" && isMarketplaceRoleSignup
@@ -716,7 +755,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
               ? "signup-option-heading"
               : undefined
         }
-        id={step === "vendorWelcome" || step === "vendorStore" || step === "vendorPersonal" || step === "vendorStoreMedia" || step === "vendorStoreCategory" || step === "vendorStoreBank" || step === "vendorBusiness" || step === "vendorOwner" || step === "vendorContact" || step === "vendorAddress" || step === "vendorProduct" || step === "vendorDocuments" || step === "vendorPassword" ? undefined : "signup-title"}
+        id={(["artisanWelcome", "artisanAccount", "artisanPassword", "vendorWelcome", "vendorStore", "vendorPersonal", "vendorStoreMedia", "vendorStoreCategory", "vendorStoreBank", "vendorBusiness", "vendorOwner", "vendorContact", "vendorAddress", "vendorProduct", "vendorDocuments", "vendorPassword"] as string[]).includes(step) ? undefined : "signup-title"}
       >
         {step === "option" && selectedAccount === "customer" ? (
           <>How would you<br /><span>like to join?</span></>
@@ -736,7 +775,8 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
             ? `How will you use ${selectedAccountType.label}?`
             : "How would you like to join?"}
       </h1>
-      {!(step === "option" && selectedAccount === "customer") && (
+      )}
+      {step !== "artisanWelcome" && step !== "artisanAccount" && step !== "artisanPassword" && !(step === "option" && selectedAccount === "customer") && (
         <p
           className={`login-description${step === "credentials" && isMarketplaceRoleSignup ? " signup-shopper-description" : step === "account" ? " signup-account-description" : step === "option" || step === "sellerType" || step === "sellerDetails" ? " signup-option-description" : ""}`}
         >
@@ -1027,7 +1067,15 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
             <input type="hidden" name="accountOption" value={selectedOption} />
             <button
               className="signup-back"
-              onClick={() => setStep(isVendorSignup && sellerType === "individual" ? "vendorStoreBank" : options ? "option" : "account")}
+              onClick={() => setStep(
+                selectedAccount === "service_provider"
+                  ? "artisanWelcome"
+                  : isVendorSignup && sellerType === "individual"
+                    ? "vendorStoreBank"
+                    : options
+                      ? "option"
+                      : "account",
+              )}
               type="button"
             >
               <ChevronLeft aria-hidden="true" size={16} />
@@ -1140,6 +1188,28 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           )}
         </div>
         )
+      ) : step === "artisanWelcome" ? (
+        <ArtisanWelcome
+          onContinue={() => setStep("artisanAccount")}
+          onCancel={() => setStep("account")}
+        />
+      ) : step === "artisanAccount" ? (
+        <ArtisanAccountForm
+          value={artisanAccountDetails}
+          onChange={setArtisanAccountDetails}
+          onContinue={() => setStep("artisanPassword")}
+          onBack={() => setStep("artisanWelcome")}
+        />
+      ) : step === "artisanPassword" ? (
+        <ArtisanPasswordForm
+          value={artisanPassword}
+          onChange={setArtisanPassword}
+          onContinue={submitArtisanRegistration}
+          onBack={() => setStep("artisanAccount")}
+          email={artisanAccountDetails.email}
+          error={state.error}
+          pending={pending}
+        />
       ) : step === "vendorWelcome" ? (
         <VendorWelcome
           sellerType={sellerType === "individual" ? "individual" : "business"}
@@ -1198,11 +1268,6 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           value={vendorPayoutDetails}
           onChange={setVendorPayoutDetails}
           sellerType={sellerType === "business" ? "business" : "individual"}
-          verificationName={
-            sellerType === "business"
-              ? vendorOwnerInformation.fullName
-              : vendorPersonalInformation.firstName
-          }
           error={sellerType === "individual" ? vendorState.error : undefined}
           pending={sellerType === "individual" && vendorPending}
           onBack={() => setStep(sellerType === "individual" ? "vendorStoreCategory" : "vendorDocuments")}
@@ -1316,7 +1381,6 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           <input name="bankAccountNumber" type="hidden" value={vendorPayoutDetails.accountNumber} />
           <input name="bankAccountName" type="hidden" value={vendorPayoutDetails.accountName} />
           <input name="bankAccountType" type="hidden" value={vendorPayoutDetails.accountType} />
-          <input name="bankVerificationReceipt" type="hidden" value={vendorPayoutDetails.verificationReceipt} />
           {sellerType === "individual" && !storeSkipped && (
             <>
               <input name="storeName" type="hidden" value={vendorStore.name} />
@@ -1335,6 +1399,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           {sellerType === "individual" && (
             <>
               <input name="personalFirstName" type="hidden" value={vendorPersonalInformation.firstName} />
+              <input name="personalLastName" type="hidden" value={vendorPersonalInformation.lastName} />
               <input name="personalEmail" type="hidden" value={vendorPersonalInformation.email} />
               <input name="personalDateOfBirth" type="hidden" value={vendorPersonalInformation.dateOfBirth} />
               <input name="personalGender" type="hidden" value={vendorPersonalInformation.gender} />
@@ -1487,6 +1552,7 @@ type VerifyAccountFormProps = {
   buyerVerification?: boolean;
   individualVendorVerification?: boolean;
   businessVendorVerification?: boolean;
+  artisanVerification?: boolean;
   needsEmailCode?: boolean;
 };
 
@@ -1495,6 +1561,7 @@ export function VerifyAccountForm({
   buyerVerification = false,
   individualVendorVerification = false,
   businessVendorVerification = false,
+  artisanVerification = false,
   needsEmailCode = false,
 }: VerifyAccountFormProps) {
   const [verifyState, verifyAction, verifyPending] = useActionState(
@@ -1548,7 +1615,7 @@ export function VerifyAccountForm({
   }
 
   const code = digits.join("");
-  const vendorVerification = individualVendorVerification || businessVendorVerification;
+  const vendorVerification = individualVendorVerification || businessVendorVerification || artisanVerification;
 
   function renderOtpInputs(label: string) {
     return (
@@ -1585,20 +1652,27 @@ export function VerifyAccountForm({
 
   if (vendorVerification) {
     const isBusinessVendor = businessVendorVerification;
+    const isArtisan = artisanVerification;
 
     return (
       <div className={`vendor-business-container vendor-store-container${isBusinessVendor ? " vendor-business-verification" : ""}`}>
         <div className="vendor-business-content">
           <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
-          {isBusinessVendor ? <VendorBusinessProgress current={9} /> : <VendorStoreProgress current={6} />}
+          {isBusinessVendor ? <VendorBusinessProgress current={9} /> : isArtisan ? (
+            <ol className="artisan-account-progress" aria-label="Artisan setup progress">
+              <li><span><Check aria-hidden="true" size={15} /></span><small>Account</small></li>
+              <li><span><Check aria-hidden="true" size={15} /></span><small>Profile</small></li>
+              <li aria-current="step"><span>3</span><small>Verify</small></li>
+            </ol>
+          ) : <VendorStoreProgress current={6} />}
           <div
             className={`vendor-business-verification-hero${isBusinessVendor ? "" : " vendor-individual-verification-hero"}`}
             aria-hidden="true"
           >
             <Image alt="" height={1500} src="/eicon.svg" width={1000} priority />
           </div>
-          <h1 className="vendor-business-title" id="signup-title">{isBusinessVendor ? <>Email <span>Verification</span></> : <>Verify Your <span>Email</span></>}</h1>
-          <p className="vendor-business-subtitle">{isBusinessVendor ? "We’ve sent a 6-digit verification code to your owner email address." : <>Enter the 6-digit code sent to<br /><strong>{maskedEmail}</strong></>}</p>
+          <h1 className="vendor-business-title" id="signup-title">{isBusinessVendor ? <>Email <span>Verification</span></> : isArtisan ? <>Verify Your <span>Email</span></> : <>Verify Your <span>Email</span></>}</h1>
+          <p className="vendor-business-subtitle">{isBusinessVendor ? "We’ve sent a 6-digit verification code to your owner email address." : isArtisan ? <>Enter the 6-digit code sent to<br /><strong>{maskedEmail}</strong></> : <>Enter the 6-digit code sent to<br /><strong>{maskedEmail}</strong></>}</p>
           {isBusinessVendor && <p className="vendor-business-verification-email"><Mail aria-hidden="true" size={22} /><strong>{maskedEmail}</strong></p>}
           <form action={verifyAction} className="vendor-business-form vendor-store-form">
             {renderOtpInputs("6-digit verification code")}

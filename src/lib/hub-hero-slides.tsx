@@ -22,7 +22,7 @@ export type HubHeroSlide = {
   kicker: string;
   title: ReactNode;
   description: string;
-  primary: string;
+  primary?: string;
   primaryHref: string;
   secondary?: string;
   secondaryHref?: string;

@@ -51,6 +51,7 @@ export async function consumeVendorVerificationRateLimit(
 ): Promise<boolean> {
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!serviceRoleKey) {
+    if (process.env.NODE_ENV === "development") return true;
     throw new VendorVerificationRateLimitError("configuration");
   }
 

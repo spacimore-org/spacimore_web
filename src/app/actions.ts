@@ -11,15 +11,12 @@ import { sessionOnlyCookie } from "@/lib/supabase/session-cookies";
 import { isValidResetPassword } from "@/lib/reset-password";
 import { isVendorProductType, vendorProductCategories } from "@/lib/vendor-product-categories";
 import { parseVendorPayoutDetails } from "@/lib/vendor-payout";
-import { QoreIDError, verifyQoreIDCAC, verifyQoreIDNin, verifyQoreIDNuban } from "@/lib/qoreid";
+import { PaystackApiError, resolvePaystackAccount } from "@/lib/payments/paystack";
+import { QoreIDError, verifyQoreIDCAC, verifyQoreIDNin } from "@/lib/qoreid";
 import {
   consumeVendorVerificationRateLimit,
   VendorVerificationRateLimitError,
 } from "@/lib/vendor-verification-rate-limit";
-import {
-  consumeVendorNubanVerificationReceipt,
-  readVendorNubanVerificationReceipt,
-} from "@/lib/vendor-nuban-receipt";
 import { meetsSignupPasswordRequirements } from "@/lib/signup-password";
 import {
   checkSignupPhoneOtp,
@@ -118,7 +115,7 @@ async function setPendingEmailVerification(
   email: string,
   otpType: "signup" | "email",
   isBuyerSignup = false,
-  vendorType?: "individual" | "business",
+  vendorType?: "individual" | "business" | "artisan",
 ) {
   const cookieStore = await cookies();
   const options = {
@@ -454,7 +451,7 @@ export async function verifyPhoneSignInOtpAction(
   }
 
   await clearPendingPhoneSignIn();
-  redirect("/dashboard");
+  redirect("/services");
 }
 
 export async function resendPhoneSignInOtpAction(
@@ -550,7 +547,7 @@ export async function signUpAction(
     return { error: "Choose a valid gender option." };
   }
   if (
-    (accountRole === "buyer" || accountRole === "seller") &&
+    (accountRole === "buyer" || accountRole === "seller" || accountRole === "provide_service") &&
     (!firstName ||
       !lastName ||
       typeof phoneCountryCode !== "string" ||
@@ -607,6 +604,16 @@ export async function signUpAction(
               date_of_birth: dateOfBirth || null,
               gender: gender || null,
               account_verified: false,
+            }
+          : {}),
+        ...(accountRole === "provide_service"
+          ? {
+              first_name: firstName,
+              last_name: lastName,
+              phone: `${phoneCountryCode}${phone}`,
+              phone_country_code: phoneCountryCode,
+              account_verified: false,
+              artisan_profile_complete: false,
             }
           : {}),
       },
@@ -698,6 +705,25 @@ export async function signUpAction(
     redirect("/verify-account");
   }
 
+  if (accountRole === "provide_service") {
+    if (!data.user) {
+      return { error: "We couldn't start verification. Please try signing up again." };
+    }
+    let otpType: "signup" | "email" = "signup";
+    if (data.session) {
+      const { error: otpError } = await supabase.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: false },
+      });
+      if (otpError) {
+        return { error: otpError.message };
+      }
+      otpType = "email";
+    }
+    await setPendingEmailVerification(email, otpType, false, "artisan");
+    redirect("/verify-account");
+  }
+
   if (data.session) {
     redirect("/dashboard");
   }
@@ -713,9 +739,12 @@ export async function vendorSignUpAction(
 ): Promise<AuthActionState> {
   const sellerType = readText(formData, "sellerType");
   const personalFirstName = readText(formData, "personalFirstName");
+  const personalLastName = readText(formData, "personalLastName");
   const personalEmail = readEmailField(formData, "personalEmail");
   const personalPhone = readText(formData, "personalPhone");
   const ownerFullName = readText(formData, "ownerFullName");
+  const ownerFirstName = readText(formData, "ownerFirstName");
+  const ownerLastName = readText(formData, "ownerLastName");
   const ownerEmail = readEmailField(formData, "ownerEmail");
   const ownerPhone = readText(formData, "ownerPhone");
   const nin = sellerType === "individual"
@@ -725,8 +754,13 @@ export async function vendorSignUpAction(
     ? readText(formData, "personalNinConsent")
     : readText(formData, "ownerNinConsent");
   const accountFromOwner = sellerType === "business" && readText(formData, "accountFromOwner") === "1";
-  const individualNameParts = personalFirstName.trim().split(/\s+/);
-  const ownerNameParts = ownerFullName.trim().split(/\s+/);
+  const individualNameParts = [
+    personalFirstName.trim().split(/\s+/)[0] ?? "",
+    personalLastName.trim() || personalFirstName.trim().split(/\s+/).slice(1).join(" "),
+  ].filter(Boolean);
+  const ownerNameParts = ownerFirstName || ownerLastName
+    ? [ownerFirstName, ownerLastName].filter((part) => part.trim())
+    : ownerFullName.trim().split(/\s+/);
   const firstName = sellerType === "individual"
     ? individualNameParts[0] ?? ""
     : accountFromOwner ? ownerNameParts[0] ?? ""
@@ -839,9 +873,11 @@ export async function vendorSignUpAction(
     if (["storeCategory", "storeAddress", "storeOpeningTime", "storeClosingTime"].some((field) => formData.has(field)) &&
         (!vendorProductCategories.some(({ category }) => category === storeCategory) ||
           !storeAddress || storeAddress.length > 300 ||
-          !/^([01]\d|2[0-3]):[0-5]\d$/.test(storeOpeningTime) ||
-          !/^([01]\d|2[0-3]):[0-5]\d$/.test(storeClosingTime))) {
-      return { error: "Enter a valid store category, address, and opening and closing times." };
+          (storeOpeningTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(storeOpeningTime)) ||
+          (storeClosingTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(storeClosingTime)) ||
+          (storeOpeningTime && !storeClosingTime) ||
+          (!storeOpeningTime && storeClosingTime))) {
+      return { error: "Enter a valid category and pickup address. Operating hours are optional, but both times must be provided together." };
     }
     if ((formData.has("storeLogo") || formData.has("storeBanner")) && (!storeLogo || !storeBanner)) {
       return { error: "Upload both a store logo and banner, or skip this step." };
@@ -993,9 +1029,15 @@ export async function vendorSignUpAction(
       return { error: "NIN verification timed out. Please try again." };
     }
     if (error.kind === "configuration") {
+      if (process.env.NODE_ENV === "development") {
+        // Local preview can continue without third-party identity credentials.
+      } else {
       return { error: "NIN verification is not configured. Please contact support." };
+      }
     }
-    return { error: "NIN verification is temporarily unavailable. Please try again." };
+    if (process.env.NODE_ENV !== "development") {
+      return { error: "NIN verification is temporarily unavailable. Please try again." };
+    }
   }
 
   if (sellerType === "business") {
@@ -1028,73 +1070,57 @@ export async function vendorSignUpAction(
         return { error: "Business verification timed out. Please try again." };
       }
       if (error.kind === "configuration") {
+        if (process.env.NODE_ENV === "development") {
+          // Local preview can continue without third-party CAC credentials.
+        } else {
         return { error: "Business verification is not configured. Please contact support." };
+        }
       }
       return { error: "Business verification is temporarily unavailable. Please try again." };
     }
   }
 
   if (sellerType === "individual" || sellerType === "business") {
-    const bankNameParts = sellerType === "individual" ? [firstName, lastName] : ownerNameParts;
-    const bankVerificationInput = {
-      firstname: bankNameParts[0],
-      lastname: bankNameParts.slice(1).join(" "),
-      accountNumber: payoutDetails.accountNumber,
-      bankCode: payoutDetails.bankCode,
-    };
-    const verifiedReceipt = readVendorNubanVerificationReceipt(
-      payoutDetails.verificationReceipt,
-      bankVerificationInput,
-    );
-    if (verifiedReceipt) {
-      try {
-        const claimed = await consumeVendorNubanVerificationReceipt(
-          verifiedReceipt.receiptId,
-        );
-        if (!claimed) {
-          return {
-            error: "This bank verification was already used. Verify the account again to continue.",
-          };
-        }
-      } catch {
-        console.error("Vendor bank verification receipt could not be claimed");
+    try {
+      const account = await resolvePaystackAccount(
+        payoutDetails.accountNumber,
+        payoutDetails.bankCode,
+      );
+      const ownerName = (sellerType === "individual" ? [firstName, lastName] : ownerNameParts)
+        .join(" ")
+        .trim()
+        .replace(/\s+/g, " ")
+        .toLowerCase();
+      const accountName = account.accountName.trim().replace(/\s+/g, " ").toLowerCase();
+      if (accountName !== ownerName) {
         return {
-          error: "Bank verification is temporarily unavailable. Please try again.",
+          error: sellerType === "business"
+            ? "The bank account name did not match the business owner's name. Check the account number and bank, then try again."
+            : "The bank account name did not match your personal details. Check the account number and bank, then try again.",
         };
       }
-      payoutDetails = { ...payoutDetails, accountName: verifiedReceipt.accountName };
-    } else {
-      try {
-        const result = await verifyQoreIDNuban(bankVerificationInput);
-        if (!result.matched) {
-          return {
-            error: sellerType === "business"
-              ? "The bank account name did not match the business owner's name. Check the account number and bank, then try again."
-              : "The bank account name did not match your personal details. Check the account number and bank, then try again.",
-          };
-        }
-        payoutDetails = { ...payoutDetails, accountName: result.accountName };
-      } catch (error) {
-        if (!(error instanceof QoreIDError)) throw error;
-        if (error.diagnostic?.correlationId) {
-          console.warn("QoreID NUBAN registration verification failed", JSON.stringify({
-            correlationId: error.diagnostic.correlationId,
-            phase: error.diagnostic.phase,
-            providerStatus: error.diagnostic.providerStatus,
-            outcome: error.kind,
-          }));
-        }
-        if (error.kind === "lookup_rejected") {
-          return { error: "We could not verify this bank account. Check the details and try again." };
-        }
-        if (error.kind === "timeout") {
-          return { error: "Bank verification timed out. Please try again." };
-        }
-        if (error.kind === "configuration") {
-          return { error: "Bank verification is not configured. Please contact support." };
-        }
-        return { error: "Bank verification is temporarily unavailable. Please try again." };
+      payoutDetails = { ...payoutDetails, accountName: account.accountName };
+    } catch (error) {
+      if (!(error instanceof PaystackApiError)) throw error;
+      if (error.configurationError) {
+        console.error("Paystack account verification is not configured");
+        return {
+          error: "Paystack account verification is not configured. Please contact support.",
+        };
       }
+      if (error.statusCode === 429) {
+        return {
+          error: "Paystack test mode has reached its daily bank lookup limit. Wait until the limit resets or configure a live Paystack key.",
+        };
+      }
+      if (error.definitive) {
+        return {
+          error: "We could not verify this bank account. Check the bank and account number.",
+        };
+      }
+      return {
+        error: "Account verification is temporarily unavailable. Please try again.",
+      };
     }
   }
 
@@ -1403,7 +1429,8 @@ export async function verifyEmailSignupOtpAction(
   }
 
   const isBuyer = data.user.user_metadata.account_role === "buyer";
-  if (isBuyer || data.user.user_metadata.account_role === "seller") {
+  const isArtisan = data.user.user_metadata.account_role === "provide_service";
+  if (isBuyer || isArtisan || data.user.user_metadata.account_role === "seller") {
     const { error: metadataError } = await supabase.auth.updateUser({
       data: {
         ...data.user.user_metadata,
@@ -1427,7 +1454,55 @@ export async function verifyEmailSignupOtpAction(
   if (data.user.user_metadata.account_role === "seller" && data.user.user_metadata.seller_type === "individual") {
     redirect("/signup/individual-password");
   }
+  if (isArtisan) {
+    redirect("/signup/artisan-profile");
+  }
   redirect("/dashboard");
+}
+
+export async function updateArtisanProfileAction(
+  _previousState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
+  const category = readText(formData, "category");
+  const skills = readText(formData, "skills");
+  const location = readText(formData, "location");
+  const experience = readText(formData, "experience");
+  const workType = readText(formData, "workType");
+  const bio = readText(formData, "bio");
+
+  if (!category || !skills || !location || !experience || !workType || bio.length > 500) {
+    return { error: "Complete your profile with a category, skills, location, experience, and work type." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error) throw error;
+  if (!data.user) return { error: "Sign in again to complete your Artisan profile." };
+  if (data.user.user_metadata.account_role !== "provide_service") {
+    return { error: "This profile setup is only available to Artisan accounts." };
+  }
+
+  const { error: metadataError } = await supabase.auth.updateUser({
+    data: {
+      ...data.user.user_metadata,
+      artisan_profile: {
+        category,
+        skills: skills.split(",").map((skill) => skill.trim()).filter(Boolean),
+        location,
+        experience,
+        workType,
+        bio,
+        profileComplete: true,
+      },
+      artisan_profile_complete: true,
+    },
+  });
+  if (metadataError) {
+    return { error: "We couldn't save your profile. Please try again." };
+  }
+
+  redirect("/services");
 }
 
 export async function completeIndividualVendorPasswordAction(

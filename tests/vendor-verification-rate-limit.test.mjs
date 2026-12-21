@@ -78,6 +78,22 @@ test("local production-mode requests use the loopback bucket without trusted pro
   assert.equal(harness.rpcRequests.length, 1);
 });
 
+test("Next.js development skips rate-limit storage when the server service key is unset", async () => {
+  const harness = createHarness({
+    env: {
+      NODE_ENV: "development",
+      SUPABASE_SERVICE_ROLE_KEY: undefined,
+    },
+  });
+  const allowed = await harness.helper.consumeVendorVerificationRateLimit(
+    new Headers({ host: "localhost:3000" }),
+    "nin",
+    "12345678901",
+  );
+  assert.equal(allowed, true);
+  assert.equal(harness.rpcRequests.length, 0);
+});
+
 test("Vercel requests do not trust a loopback host header as a client IP", async () => {
   const harness = createHarness({ env: { VERCEL: "1" } });
   await assert.rejects(

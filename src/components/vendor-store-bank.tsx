@@ -18,7 +18,6 @@ export type VendorPayoutDetails = {
   accountNumber: string;
   accountName: string;
   accountType: "personal" | "business";
-  verificationReceipt: string;
 };
 
 function isBankOption(value: unknown): value is BankOption {
@@ -42,7 +41,6 @@ export function VendorStoreBankForm({
   onBack,
   onContinue,
   sellerType,
-  verificationName,
   error,
   pending = false,
 }: {
@@ -51,16 +49,16 @@ export function VendorStoreBankForm({
   onBack: () => void;
   onContinue: (details: VendorPayoutDetails) => void;
   sellerType: "individual" | "business";
-  verificationName: string;
   error?: string;
   pending?: boolean;
 }) {
   const [banks, setBanks] = useState<BankOption[]>([]);
   const [bankListError, setBankListError] = useState("");
   const [banksLoading, setBanksLoading] = useState(true);
-  const [verificationPending, setVerificationPending] = useState(false);
-  const [verificationError, setVerificationError] = useState("");
-  const [lookupAccountName, setLookupAccountName] = useState("");
+  const [accountLookupPending, setAccountLookupPending] = useState(false);
+  const [accountLookupError, setAccountLookupError] = useState("");
+  const [lookupAccountName, setLookupAccountName] = useState(value.accountName);
+  const { accountName, accountNumber, bankCode } = value;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -90,6 +88,58 @@ export function VendorStoreBankForm({
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    if (accountName || !bankCode || !/^\d{10}$/.test(accountNumber)) return;
+
+    const controller = new AbortController();
+    const lookupTimer = window.setTimeout(() => {
+      setAccountLookupPending(true);
+      setAccountLookupError("");
+      void (async () => {
+        try {
+          const response = await fetch("/api/paystack/resolve-account", {
+            method: "POST",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ accountNumber, bankCode }),
+            signal: controller.signal,
+          });
+          const result: unknown = await response.json();
+          if (controller.signal.aborted) return;
+          if (
+            !response.ok ||
+            !isRecord(result) ||
+            typeof result.accountName !== "string" ||
+            result.accountName.trim().length < 2
+          ) {
+            setLookupAccountName("");
+            setAccountLookupError(
+              isRecord(result) && typeof result.error === "string"
+                ? result.error
+                : "We could not look up this account name. Check the bank and account number.",
+            );
+            return;
+          }
+          setLookupAccountName(result.accountName.trim());
+        } catch {
+          if (!controller.signal.aborted) {
+            setLookupAccountName("");
+            setAccountLookupError(
+              "Account name enquiry is temporarily unavailable. Please try again.",
+            );
+          }
+        } finally {
+          if (!controller.signal.aborted) setAccountLookupPending(false);
+        }
+      })();
+    }, 350);
+
+    return () => {
+      window.clearTimeout(lookupTimer);
+      controller.abort();
+    };
+  }, [accountName, accountNumber, bankCode]);
+
   return (
     <div className="vendor-business-container vendor-store-container">
       <button aria-label="Go back" className="vendor-business-back" onClick={onBack} type="button"><ChevronLeft aria-hidden="true" size={24} /></button>
@@ -101,74 +151,23 @@ export function VendorStoreBankForm({
         <h1 className="vendor-business-title vendor-owner-title" id="signup-title">Bank &amp; Payout <span>Information</span></h1>
         <p className="vendor-business-subtitle">
           {sellerType === "individual"
-            ? "Enter your personal bank details. QoreID will verify the account name against your personal information."
-            : "Use a personal account owned by the business owner. QoreID will verify the account name against the owner's details."}
+            ? "Enter your personal bank details. Paystack will look up the account name for the selected bank and account number."
+            : "Use a personal account owned by the business owner. Paystack will look up the account name for the selected bank and account number."}
           <br />Withdrawals remain unavailable until approval.
         </p>
-        <form className="vendor-business-form vendor-store-form" onSubmit={async (event) => {
+        <form className="vendor-business-form vendor-store-form" onSubmit={(event) => {
           event.preventDefault();
-          setVerificationError("");
-          setLookupAccountName("");
-          if (!value.verificationReceipt || !value.accountName) {
-            const [firstname = "", ...lastnameParts] = verificationName.trim().split(/\s+/);
-            setVerificationPending(true);
-            try {
-              const response = await fetch("/api/qoreid/nuban", {
-                method: "POST",
-                cache: "no-store",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  firstname,
-                  lastname: lastnameParts.join(" "),
-                  accountNumber: value.accountNumber,
-                  bankCode: value.bankCode,
-                }),
-              });
-              const result: unknown = await response.json();
-              if (
-                response.ok &&
-                isRecord(result) &&
-                result.matched === false &&
-                typeof result.accountName === "string"
-              ) {
-                setLookupAccountName(result.accountName);
-                setVerificationError(
-                  "QoreID returned an account name but could not confirm it matches the personal details entered.",
-                );
-                return;
-              }
-              if (
-                !response.ok ||
-                !isRecord(result) ||
-                typeof result.matched !== "boolean" ||
-                typeof result.accountName !== "string" ||
-                result.matched !== true ||
-                typeof result.verificationReceipt !== "string"
-              ) {
-                setVerificationError(
-                  isRecord(result) && typeof result.error === "string"
-                    ? result.error
-                    : "We could not verify the bank account. Check the details and try again.",
-                );
-                return;
-              }
-              const verifiedDetails = {
-                ...value,
-                accountName: result.accountName,
-                verificationReceipt: result.verificationReceipt,
-              };
-              onChange(verifiedDetails);
-              onContinue(verifiedDetails);
-            } catch {
-              setVerificationError(
-                "Bank verification is temporarily unavailable. Please try again.",
-              );
-            } finally {
-              setVerificationPending(false);
-            }
+          setAccountLookupError("");
+          const resolvedAccountName = value.accountName || lookupAccountName;
+          if (!resolvedAccountName) {
+            setAccountLookupError(
+              "Select a bank and enter a valid 10-digit account number to look up the account name.",
+            );
             return;
           }
-          onContinue(value);
+          const payoutDetails = { ...value, accountName: resolvedAccountName };
+          onChange(payoutDetails);
+          onContinue(payoutDetails);
         }}>
           <div className="vendor-business-field">
             <label htmlFor="vendor-bank-name">Bank Name *</label>
@@ -185,9 +184,10 @@ export function VendorStoreBankForm({
                     bankName: bank?.name ?? "",
                     bankCode: bank?.code ?? "",
                     accountName: "",
-                    verificationReceipt: "",
                   });
                   setLookupAccountName("");
+                  setAccountLookupPending(false);
+                  setAccountLookupError("");
                 }}
                 required
                 value={value.bankCode}
@@ -232,29 +232,41 @@ export function VendorStoreBankForm({
                   ...value,
                   accountNumber: event.target.value.replace(/\D/g, "").slice(0, 10),
                   accountName: "",
-                  verificationReceipt: "",
                 });
                 setLookupAccountName("");
+                setAccountLookupPending(false);
+                setAccountLookupError("");
               }} pattern="[0-9]{10}" placeholder="Enter 10-digit account number" required value={value.accountNumber} />
             </div>
           </div>
-          <p className="form-message" role="status">
-            {value.accountName
-              ? `Verified account name: ${value.accountName}`
-              : lookupAccountName
-                ? `QoreID returned account name: ${lookupAccountName}`
-                : "Continue to verify the account name against the account holder's details."}
-          </p>
-          {verificationError && <p className="form-message form-message-error" role="alert">{verificationError}</p>}
+          <div className="vendor-business-field">
+            <label htmlFor="vendor-bank-account-name">Account Name</label>
+            <div className="vendor-business-input">
+              <UserRound aria-hidden="true" />
+              <input
+                id="vendor-bank-account-name"
+                placeholder="Account name will appear here"
+                readOnly
+                value={value.accountName || lookupAccountName}
+              />
+            </div>
+            {accountLookupPending && <p className="form-message" role="status">Looking up account name with Paystack...</p>}
+            {!accountLookupPending && !accountLookupError && !(value.accountName || lookupAccountName) && (
+              <p className="form-message" role="status">Choose a bank and enter a 10-digit account number to look up the account name.</p>
+            )}
+            {accountLookupError && <p className="form-message form-message-error" role="alert">{accountLookupError}</p>}
+          </div>
           {error && <p className="form-message form-message-error" role="alert">{error}</p>}
-          <button className="vendor-business-next" disabled={pending || verificationPending || banksLoading || !banks.length} type="submit">
-            {pending || verificationPending
-              ? sellerType === "individual"
-                ? "Verifying bank account..."
-                : "Verifying owner's account..."
-              : value.accountName
-                ? "Continue registration"
-              : "Continue registration"}
+          <button
+            className="vendor-business-next"
+            disabled={pending || accountLookupPending || banksLoading || !banks.length || !(value.accountName || lookupAccountName)}
+            type="submit"
+          >
+            {pending
+              ? "Submitting registration..."
+              : accountLookupPending
+                ? "Looking up account name..."
+                : "Continue registration"}
           </button>
           <button className="vendor-business-back-link" onClick={onBack} type="button">Back</button>
         </form>

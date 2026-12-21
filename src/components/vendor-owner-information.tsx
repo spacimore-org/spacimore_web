@@ -1,12 +1,13 @@
 "use client";
 
-import { CalendarDays, ChevronDown, ChevronLeft, Mail, Phone, UserRound, VenusAndMars } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronLeft, Info, Mail, Phone, UserRound, VenusAndMars } from "lucide-react";
 import Image from "next/image";
 import { VendorBusinessProgress } from "./vendor-business-information";
 import "./vendor-business-information.css";
 
 export type VendorOwnerInformation = {
-  fullName: string;
+  firstName: string;
+  lastName: string;
   email: string;
   dateOfBirth: string;
   gender: string;
@@ -47,11 +48,17 @@ export function VendorOwnerInformationForm({
         <form className="vendor-business-form" onSubmit={(event) => {
           event.preventDefault();
           const form = event.currentTarget;
-          const name = form.elements.namedItem("ownerFullName");
+          const firstName = form.elements.namedItem("ownerFirstName");
+          const lastName = form.elements.namedItem("ownerLastName");
           const birthDate = form.elements.namedItem("ownerDateOfBirth");
-          if (name instanceof HTMLInputElement && value.fullName.trim().length < 3) {
-            name.setCustomValidity("Enter the owner's full name.");
-            name.reportValidity();
+          if (firstName instanceof HTMLInputElement && !value.firstName.trim()) {
+            firstName.setCustomValidity("Enter the owner's first name.");
+            firstName.reportValidity();
+            return;
+          }
+          if (lastName instanceof HTMLInputElement && !value.lastName.trim()) {
+            lastName.setCustomValidity("Enter the owner's last name.");
+            lastName.reportValidity();
             return;
           }
           if (birthDate instanceof HTMLInputElement && value.dateOfBirth > new Date().toISOString().slice(0, 10)) {
@@ -61,11 +68,20 @@ export function VendorOwnerInformationForm({
           }
           onContinue();
         }}>
-          <div className="vendor-business-field">
-            <label htmlFor="owner-full-name">Full Name <span>*</span></label>
-            <div className="vendor-business-input">
-              <UserRound aria-hidden="true" />
-              <input autoComplete="name" id="owner-full-name" maxLength={200} name="ownerFullName" onChange={(event) => { event.currentTarget.setCustomValidity(""); update("fullName", event.target.value); }} placeholder="Enter full name as shown on personal bank account" required value={value.fullName} />
+          <div className="vendor-personal-name-row">
+            <div className="vendor-business-field">
+              <label htmlFor="owner-first-name">First Name <span>*</span></label>
+              <div className="vendor-business-input">
+                <UserRound aria-hidden="true" />
+                <input autoComplete="given-name" id="owner-first-name" maxLength={100} name="ownerFirstName" onChange={(event) => { event.currentTarget.setCustomValidity(""); update("firstName", event.target.value); }} placeholder="Enter first name" required value={value.firstName} />
+              </div>
+            </div>
+            <div className="vendor-business-field">
+              <label htmlFor="owner-last-name">Last Name <span>*</span></label>
+              <div className="vendor-business-input">
+                <UserRound aria-hidden="true" />
+                <input autoComplete="family-name" id="owner-last-name" maxLength={100} name="ownerLastName" onChange={(event) => { event.currentTarget.setCustomValidity(""); update("lastName", event.target.value); }} placeholder="Enter last name" required value={value.lastName} />
+              </div>
             </div>
           </div>
           <div className="vendor-business-field">
@@ -75,42 +91,60 @@ export function VendorOwnerInformationForm({
               <input autoComplete="email" id="owner-email" maxLength={254} onChange={(event) => update("email", event.target.value)} placeholder="Enter owner's email address" required type="email" value={value.email} />
             </div>
           </div>
-          <div className="vendor-business-field">
-            <label htmlFor="owner-date-of-birth">Date of Birth <span>*</span></label>
-            <div className="vendor-business-input">
-              <CalendarDays aria-hidden="true" />
-              <input autoComplete="bday" id="owner-date-of-birth" name="ownerDateOfBirth" onChange={(event) => { event.currentTarget.setCustomValidity(""); update("dateOfBirth", event.target.value); }} required type="date" value={value.dateOfBirth} />
+          <div className="vendor-personal-paired-row">
+            <div className="vendor-business-field">
+              <label htmlFor="owner-date-of-birth">Date of Birth <span>*</span></label>
+              <div className="vendor-business-input">
+                <CalendarDays aria-hidden="true" />
+                <input autoComplete="bday" id="owner-date-of-birth" name="ownerDateOfBirth" onChange={(event) => { event.currentTarget.setCustomValidity(""); update("dateOfBirth", event.target.value); }} required type="date" value={value.dateOfBirth} />
+              </div>
+            </div>
+            <div className="vendor-business-field">
+              <label htmlFor="owner-gender">Gender <span>*</span></label>
+              <div className="vendor-business-input">
+                <VenusAndMars aria-hidden="true" />
+                <select id="owner-gender" onChange={(event) => update("gender", event.target.value)} required value={value.gender}>
+                  <option disabled value="">Select gender</option>
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                  <option value="other">Another gender</option>
+                  <option value="prefer_not_to_say">Prefer not to say</option>
+                </select>
+                <ChevronDown aria-hidden="true" className="vendor-business-chevron" />
+              </div>
             </div>
           </div>
-          <div className="vendor-business-field">
-            <label htmlFor="owner-gender">Gender <span>*</span></label>
-            <div className="vendor-business-input">
-              <VenusAndMars aria-hidden="true" />
-              <select id="owner-gender" onChange={(event) => update("gender", event.target.value)} required value={value.gender}>
-                <option disabled value="">Select gender</option>
-                <option value="female">Female</option>
-                <option value="male">Male</option>
-                <option value="other">Another gender</option>
-                <option value="prefer_not_to_say">Prefer not to say</option>
-              </select>
-              <ChevronDown aria-hidden="true" className="vendor-business-chevron" />
+          <div className="vendor-personal-paired-row">
+            <div className="vendor-business-field">
+              <label htmlFor="owner-phone">Phone Number <span>*</span></label>
+              <div className="vendor-business-input">
+                <Phone aria-hidden="true" />
+                <input autoComplete="tel-national" id="owner-phone" inputMode="numeric" maxLength={11} onChange={(event) => update("phone", event.currentTarget.value.replace(/\D/g, "").slice(0, 11))} pattern="[0-9]{11}" placeholder="07022123232" required title="Enter exactly 11 digits." type="tel" value={value.phone} />
+              </div>
+            </div>
+            <div className="vendor-business-field">
+              <div className="vendor-nin-label">
+                <label htmlFor="owner-nin">NIN <span>*</span></label>
+                <span className="vendor-nin-info">
+                  <button
+                    aria-describedby="owner-nin-tooltip"
+                    aria-label="What is NIN?"
+                    type="button"
+                  >
+                    <Info aria-hidden="true" size={14} />
+                  </button>
+                  <span id="owner-nin-tooltip" role="tooltip">
+                    National Identification Number
+                  </span>
+                </span>
+              </div>
+              <div className="vendor-business-input">
+                <UserRound aria-hidden="true" />
+                <input autoComplete="off" id="owner-nin" inputMode="numeric" maxLength={11} onChange={(event) => update("nin", event.currentTarget.value.replace(/\D/g, "").slice(0, 11))} pattern="[0-9]{11}" placeholder="Enter 11-digit NIN" required value={value.nin} />
+              </div>
             </div>
           </div>
-          <div className="vendor-business-field">
-            <label htmlFor="owner-phone">Phone Number <span>*</span></label>
-            <div className="vendor-business-input">
-              <Phone aria-hidden="true" />
-              <input autoComplete="tel-national" id="owner-phone" inputMode="numeric" maxLength={11} onChange={(event) => update("phone", event.currentTarget.value.replace(/\D/g, "").slice(0, 11))} pattern="[0-9]{11}" placeholder="07022123232" required title="Enter exactly 11 digits." type="tel" value={value.phone} />
-            </div>
-          </div>
-          <div className="vendor-business-field">
-            <label htmlFor="owner-nin">National Identification Number (NIN) <span>*</span></label>
-            <div className="vendor-business-input">
-              <UserRound aria-hidden="true" />
-              <input autoComplete="off" id="owner-nin" inputMode="numeric" maxLength={11} onChange={(event) => update("nin", event.currentTarget.value.replace(/\D/g, "").slice(0, 11))} pattern="[0-9]{11}" placeholder="Enter the owner's 11-digit NIN" required value={value.nin} />
-            </div>
-          </div>
-          <div className="vendor-business-field">
+          <div className="vendor-business-field vendor-personal-consent">
             <label>
               <input
                 checked={value.ninConsent}
@@ -118,7 +152,7 @@ export function VendorOwnerInformationForm({
                 required
                 type="checkbox"
               />
-              I authorize QoreID to verify the business owner&apos;s NIN with NIMC for this registration.
+              I authorize QoreID to verify this owner&apos;s NIN with NIMC.
             </label>
           </div>
           <button className="vendor-business-next" type="submit">Continue</button>

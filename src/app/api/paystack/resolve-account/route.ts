@@ -32,6 +32,14 @@ export async function POST(request: Request) {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {
+    if (error instanceof PaystackApiError && error.statusCode === 429) {
+      return NextResponse.json(
+        {
+          error: "Paystack test mode has reached its daily bank lookup limit. Wait until the limit resets or configure a live Paystack key.",
+        },
+        { status: 429, headers: { "Cache-Control": "no-store" } },
+      );
+    }
     if (error instanceof PaystackApiError && error.definitive) {
       return NextResponse.json(
         { error: "We could not verify this account. Check the bank and account number." },

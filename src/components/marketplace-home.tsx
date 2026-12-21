@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { BrandLink } from "@/components/brand-link";
 import { MarketplaceFooter } from "@/components/marketplace-footer";
 import { MarketplaceCartDrawer } from "@/components/marketplace-cart-drawer";
@@ -51,6 +50,7 @@ import { findNearestDeliveryCity } from "@/lib/delivery-cities";
 import { heroSlides } from "@/lib/marketplace-hero-slides";
 import { storageSpaces } from "@/lib/storage-spaces";
 import { DiscoveryVerticals } from "@/components/discovery-verticals";
+import { MarketplaceHeroSlider } from "@/components/marketplace-hero-slider";
 
 const productCategories = ["All", "Groceries", "Fashion", "Electronics", "Home", "Beauty"];
 
@@ -729,17 +729,9 @@ export function MarketplaceHome({
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileSheet, setMobileSheet] = useState<MobileSheetName | null>(null);
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const [activeHeroSlide, setActiveHeroSlide] = useState(0);
   const [deliveryCity, setDeliveryCity] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
-
-  useEffect(() => {
-    const slideTimer = window.setInterval(() => {
-      setActiveHeroSlide((current) => (current + 1) % heroSlides.length);
-    }, 6500);
-    return () => window.clearInterval(slideTimer);
-  }, []);
 
   useEffect(() => {
     const initialRefresh = window.setTimeout(() => setCartCount(getCartCount()), 0);
@@ -950,62 +942,7 @@ export function MarketplaceHome({
         />
       )}
       <main className="market-container market-main">
-        <section className="market-hero-layout" aria-label="Featured offers">
-          {heroSlides.map((slide, index) => {
-            const KickerIcon = slide.KickerIcon;
-            return (
-              <div
-                aria-hidden={index !== activeHeroSlide}
-                className={`market-promo${index === activeHeroSlide ? " is-active" : ""}`}
-                key={slide.kicker}
-              >
-                <div className="promo-copy">
-                  <div className="promo-kicker">
-                    <span className="promo-kicker-icon" aria-hidden="true"><KickerIcon size={14} /></span>
-                    <span>{slide.kicker}</span>
-                  </div>
-                  <h1>{slide.title}</h1>
-                  <h3>{slide.description}</h3>
-                  <div className="promo-actions">
-                    {slide.primary && (
-                      <Link className="promo-primary-action" href={slide.primaryHref}>
-                        {slide.primary}
-                      </Link>
-                    )}
-                    <Link className="promo-secondary-action" href={slide.secondaryHref}>{slide.secondary}</Link>
-                  </div>
-                  <ul className="promo-highlights" aria-label="Marketplace benefits">
-                    <li><BadgeCheck aria-hidden="true" size={17} />Verified Sellers</li>
-                    <li><MapPin aria-hidden="true" size={17} />Local Fulfilment</li>
-                    <li><Gift aria-hidden="true" size={17} />Rewards on every order</li>
-                    <li><BadgeCheck aria-hidden="true" size={17} />Secure Payments</li>
-                  </ul>
-                </div>
-                <div className="promo-image">
-                  <Image
-                    alt={slide.alt}
-                    fill
-                    loading={index === activeHeroSlide ? "eager" : "lazy"}
-                    sizes="(max-width: 1020px) 100vw, 48vw"
-                    src={slide.image}
-                  />
-                </div>
-              </div>
-            );
-          })}
-          <div className="promo-slide-dots" aria-label="Choose hero slide">
-            {heroSlides.map((slide, index) => (
-              <button
-                aria-label={`Show slide ${index + 1}: ${slide.kicker}`}
-                aria-current={index === activeHeroSlide ? "true" : undefined}
-                className={index === activeHeroSlide ? "is-active" : ""}
-                key={slide.kicker}
-                onClick={() => setActiveHeroSlide(index)}
-                type="button"
-              />
-            ))}
-          </div>
-        </section>
+        <MarketplaceHeroSlider ariaLabel="Featured SpaciMore opportunities" slides={heroSlides} />
 
         <div className="market-start-heading">
           <span>START HERE</span>

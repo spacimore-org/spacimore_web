@@ -11,7 +11,7 @@ export function MarketplaceHeroSlider({
   slides,
 }: {
   ariaLabel: string;
-  slides: HubHeroSlide[];
+  slides: readonly HubHeroSlide[];
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const activeSlide = slides[activeIndex];
@@ -54,9 +54,11 @@ export function MarketplaceHeroSlider({
         <h1>{activeSlide.title}</h1>
         <p>{activeSlide.description}</p>
         <div className="market-section-hero-actions">
-          <Link className="market-section-hero-primary" href={activeSlide.primaryHref}>
-            {activeSlide.primary}
-          </Link>
+          {activeSlide.primary && (
+            <Link className="market-section-hero-primary" href={activeSlide.primaryHref}>
+              {activeSlide.primary}
+            </Link>
+          )}
           {activeSlide.secondary && activeSlide.secondaryHref && (
             <Link className="market-section-hero-secondary" href={activeSlide.secondaryHref}>
               {activeSlide.secondary}
