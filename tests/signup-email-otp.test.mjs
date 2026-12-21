@@ -53,6 +53,7 @@ function setup({ role = "buyer", sellerType, invalid = false, updateError = fals
       }),
     },
     "next/navigation": { redirect: (url) => { throw new Error(`redirect:${url}`); } },
+    "next/cache": { revalidatePath() {} },
     "@/lib/supabase/admin": {},
     "@/lib/supabase/server": { createClient: async () => client },
     "@/lib/supabase/env": {},
@@ -61,6 +62,10 @@ function setup({ role = "buyer", sellerType, invalid = false, updateError = fals
     "@/lib/signup-phone-otp": {},
     "@/lib/vendor-product-categories": vendorProductCategories,
     "@/lib/vendor-payout": {},
+    "@/lib/payments/paystack": {
+      PaystackApiError: class PaystackApiError extends Error {},
+      resolvePaystackAccount: async () => ({ accountName: "Test User" }),
+    },
     "@/lib/signup-password": signupPassword,
   };
   const exports = {};
@@ -111,26 +116,26 @@ test("vendor verification still goes to dashboard", async () => {
   assert.equal(calls[1][1].data.account_verified, true);
 });
 
-test("verified business vendor goes to registration success", async () => {
+test("verified business vendor goes to password setup", async () => {
   const { actions, calls, values } = setup({ role: "seller", sellerType: "business" });
-  await assert.rejects(actions.verifyEmailSignupOtpAction({}, code()), /redirect:\/signup\/vendor-success/);
+  await assert.rejects(actions.verifyEmailSignupOtpAction({}, code()), /redirect:\/signup\/vendor-password/);
   assert.equal(calls[1][1].data.account_verified, true);
   assert.equal(values.has("pending_email_verification"), false);
 });
 
-test("verified individual vendor goes to the password step before account success", async () => {
+test("verified individual vendor goes to password setup", async () => {
   const { actions, calls, values } = setup({ role: "seller", sellerType: "individual" });
-  await assert.rejects(actions.verifyEmailSignupOtpAction({}, code()), /redirect:\/signup\/individual-password/);
+  await assert.rejects(actions.verifyEmailSignupOtpAction({}, code()), /redirect:\/signup\/vendor-password/);
   assert.equal(calls[1][1].data.account_verified, true);
   assert.equal(values.has("pending_email_verification"), false);
 });
 
-test("individual vendor password step validates and saves the password before success", async () => {
+test("vendor password step validates and saves the password before dashboard", async () => {
   const { actions, calls } = setup({ role: "seller", sellerType: "individual", accountVerified: true });
   const form = new FormData();
   form.set("password", "StrongPassword123!");
   form.set("confirmPassword", "StrongPassword123!");
-  await assert.rejects(actions.completeIndividualVendorPasswordAction({}, form), /redirect:\/signup\/individual-success/);
+  await assert.rejects(actions.completeIndividualVendorPasswordAction({}, form), /redirect:\/vendor\/dashboard/);
   assert.equal(calls.at(-1)[0], "update");
   assert.equal(calls.at(-1)[1].password, "StrongPassword123!");
 });

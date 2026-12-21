@@ -20,6 +20,8 @@ interface VendorIndividualPersonalInformationProps {
   onChange: (value: VendorIndividualPersonalInformation) => void;
   onContinue: () => void;
   onBack: () => void;
+  error?: string;
+  pending?: boolean;
 }
 
 export function VendorIndividualPersonalInformationForm({
@@ -27,6 +29,8 @@ export function VendorIndividualPersonalInformationForm({
   onChange,
   onContinue,
   onBack,
+  error,
+  pending = false,
 }: VendorIndividualPersonalInformationProps) {
   function update(field: keyof VendorIndividualPersonalInformation, nextValue: string) {
     onChange({ ...value, [field]: nextValue });
@@ -122,7 +126,7 @@ export function VendorIndividualPersonalInformationForm({
             </div>
             <div className="vendor-business-field">
               <div className="vendor-nin-label">
-                <label htmlFor="vendor-personal-nin">NIN *</label>
+                <label htmlFor="vendor-personal-nin">NIN (optional)</label>
                 <span className="vendor-nin-info">
                   <button
                     aria-describedby="vendor-personal-nin-tooltip"
@@ -136,13 +140,16 @@ export function VendorIndividualPersonalInformationForm({
                   </span>
                 </span>
               </div>
+              <small className="vendor-nin-help">Not needed for account verification and won&apos;t be saved during signup.</small>
               <div className="vendor-business-input">
                 <UserRound aria-hidden="true" />
-                <input autoComplete="off" id="vendor-personal-nin" inputMode="numeric" maxLength={11} onChange={(event) => update("nin", event.currentTarget.value.replace(/\D/g, "").slice(0, 11))} pattern="[0-9]{11}" placeholder="Enter 11-digit NIN" required value={value.nin} />
+                <input autoComplete="off" id="vendor-personal-nin" inputMode="numeric" maxLength={11} onChange={(event) => update("nin", event.currentTarget.value.replace(/\D/g, "").slice(0, 11))} pattern="[0-9]{11}" placeholder="Enter 11-digit NIN" value={value.nin} />
               </div>
             </div>
           </div>
-          <button className="vendor-business-next" type="submit">Continue</button>
+          {error && <p className="form-message form-message-error" role="alert">{error}</p>}
+          <button className="vendor-business-next" disabled={pending} type="submit">{pending ? "Creating account..." : "Continue"}</button>
+          <button className="vendor-business-back-link" disabled={pending} onClick={onBack} type="button">Back</button>
         </form>
       </div>
     </div>

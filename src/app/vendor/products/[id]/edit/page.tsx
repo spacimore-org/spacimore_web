@@ -78,7 +78,7 @@ export default async function EditVendorProductPage({
               : "Changes to a submitted product must be reviewed before it can appear in the marketplace."}
           </p>
           {product.status === "rejected" && product.review_note ? (
-            <p className="vendor-product-error"><strong>Review feedback:</strong> {product.review_note}</p>
+            <p className="vendor-product-error"><strong>Reason for rejection:</strong> {product.review_note}</p>
           ) : null}
           <ProductEditForm
             categories={(categories ?? [])

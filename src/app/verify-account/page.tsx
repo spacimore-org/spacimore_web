@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { VerifyAccountForm } from "@/components/auth-forms";
+import { AuthPromoPanel } from "@/components/auth-promo-panel";
 import { BrandLink } from "@/components/brand-link";
 import { createClient } from "@/lib/supabase/server";
 import "../login/login.css";
@@ -21,43 +22,43 @@ export default async function VerifyAccountPage() {
   const pendingVendorSignup = cookieStore.get("pending_vendor_signup")?.value;
   if (email && pendingVendorSignup === "artisan") {
     return (
-      <main className="signup-verification-page">
-        <VerifyAccountForm artisanVerification maskedEmail={maskEmail(email)} />
+      <main className="login-page signup-page signup-verification-page auth-verification-page">
+        <AuthPromoPanel />
+        <section className="login-panel">
+          <VerifyAccountForm artisanVerification maskedEmail={maskEmail(email)} />
+        </section>
       </main>
     );
   }
   if (email && pendingVendorSignup === "individual") {
     return (
-      <main className="signup-verification-page">
-        <VerifyAccountForm individualVendorVerification maskedEmail={maskEmail(email)} />
+      <main className="login-page signup-page signup-verification-page auth-verification-page">
+        <AuthPromoPanel />
+        <section className="login-panel">
+          <VerifyAccountForm individualVendorVerification maskedEmail={maskEmail(email)} />
+        </section>
       </main>
     );
   }
   if (email && pendingVendorSignup === "business") {
     return (
       <main className="login-page signup-page business-verification-page">
+        <AuthPromoPanel />
         <section className="login-panel" aria-labelledby="signup-title">
           <div className="login-content">
             <VerifyAccountForm businessVendorVerification maskedEmail={maskEmail(email)} />
           </div>
         </section>
-        <aside className="login-story" aria-label="A quieter kind of progress">
-          <span className="story-eyebrow">Your Preferred Marketplace</span>
-          <div className="story-copy">
-            <h2>Buy, sell and grow<br />together.</h2>
-          </div>
-          <div className="story-art" aria-hidden="true">
-            <span className="story-orbit story-orbit-one" />
-            <span className="story-orbit story-orbit-two" />
-          </div>
-        </aside>
       </main>
     );
   }
   if (email && isPendingBuyerSignup) {
     return (
-      <main className="signup-verification-page">
-        <VerifyAccountForm buyerVerification maskedEmail={maskEmail(email)} />
+      <main className="login-page signup-page signup-verification-page auth-verification-page">
+        <AuthPromoPanel />
+        <section className="login-panel">
+          <VerifyAccountForm buyerVerification maskedEmail={maskEmail(email)} />
+        </section>
       </main>
     );
   }
@@ -72,8 +73,11 @@ export default async function VerifyAccountPage() {
     if (user?.user_metadata.account_role === "buyer" &&
         user.user_metadata.account_verified === false && user.email) {
       return (
-        <main className="signup-verification-page">
-          <VerifyAccountForm buyerVerification needsEmailCode maskedEmail={maskEmail(user.email)} />
+        <main className="login-page signup-page signup-verification-page auth-verification-page">
+         <AuthPromoPanel />
+         <section className="login-panel">
+           <VerifyAccountForm buyerVerification needsEmailCode maskedEmail={maskEmail(user.email)} />
+         </section>
         </main>
       );
     }

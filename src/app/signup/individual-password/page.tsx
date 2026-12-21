@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { IndividualVendorPasswordForm } from "@/components/auth-forms";
+import { AuthPromoPanel } from "@/components/auth-promo-panel";
 import { createClient } from "@/lib/supabase/server";
 import "../../login/login.css";
 
@@ -22,8 +23,11 @@ export default async function IndividualVendorPasswordPage() {
   }
 
   return (
-    <main className="signup-verification-page">
-      <IndividualVendorPasswordForm />
+    <main className="login-page signup-page signup-verification-page auth-verification-page">
+      <AuthPromoPanel />
+      <section className="login-panel">
+        <IndividualVendorPasswordForm />
+      </section>
     </main>
   );
 }

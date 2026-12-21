@@ -30,6 +30,7 @@ function setup({ user = verified, authError = null, profile = { seller_type: "in
         maybeSingle: async () => { queries.push({ table, columns, field, value }); return { data: profile, error: profileError }; },
       }) }) }),
     }) },
+    "@/components/auth-promo-panel": { AuthPromoPanel: "AuthPromoPanel" },
     "../../login/login.css": {},
     "../vendor-success/vendor-success.css": {},
     "./individual-success.css": {},

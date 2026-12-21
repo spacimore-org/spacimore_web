@@ -23,6 +23,7 @@ function setup({ user, profile = { seller_type: "business", verification_status:
       auth: { getUser: async () => ({ data: { user }, error: null }) },
       from: () => { queries++; return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: profile, error: profileError }) }) }) }; },
     }) },
+    "@/components/auth-promo-panel": { AuthPromoPanel: "AuthPromoPanel" },
     "../../login/login.css": {},
     "./vendor-success.css": {},
   };

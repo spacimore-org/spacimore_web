@@ -54,6 +54,7 @@ import {
   resendEmailSignupOtpAction,
   signInAction,
   startSocialSignInAction,
+  startVendorAccountAction,
   signUpAction,
   startSocialSignUpAction,
   completeIndividualVendorPasswordAction,
@@ -358,6 +359,10 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
     vendorSignUpAction,
     initialState,
   );
+  const [vendorStartState, vendorStartAction, vendorStartPending] = useActionState(
+    startVendorAccountAction,
+    initialState,
+  );
   const [socialState, socialAction, socialPending] = useActionState(
     startSocialSignUpAction,
     initialState,
@@ -519,6 +524,23 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       phone: current.phone || `${phoneCountryCode}${phone}`,
     }));
     setStep("sellerDetails");
+  }
+
+  function submitVendorAccountBasics() {
+    if (!sellerType) return;
+    const personal = sellerType === "individual"
+      ? vendorPersonalInformation
+      : vendorOwnerInformation;
+    const formData = new FormData();
+    formData.set("sellerType", sellerType);
+    formData.set("sellerKind", isFoodSignup ? "food" : "marketplace");
+    formData.set("firstName", personal.firstName.trim());
+    formData.set("lastName", personal.lastName.trim());
+    formData.set("email", personal.email.trim());
+    formData.set("phone", personal.phone);
+    formData.set("dateOfBirth", personal.dateOfBirth);
+    formData.set("gender", personal.gender);
+    startTransition(() => vendorStartAction(formData));
   }
 
   function submitBusinessVendorRegistration() {
@@ -1230,7 +1252,7 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       ) : step === "vendorWelcome" ? (
         <VendorWelcome
           sellerType={sellerType === "individual" ? "individual" : "business"}
-          onContinue={() => setStep(sellerType === "individual" ? "vendorStore" : "vendorBusiness")}
+          onContinue={() => setStep(sellerType === "individual" ? "vendorPersonal" : "vendorOwner")}
           onCancel={() => setStep(isFoodSignup ? "foodWelcome" : "sellerType")}
         />
       ) : step === "vendorStore" ? (
@@ -1246,10 +1268,11 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
           value={vendorPersonalInformation}
           onChange={(value) => {
             setVendorPersonalInformation(value);
-            setVendorCredentials((current) => current ? { ...current, email: value.email } : current);
           }}
-          onContinue={() => setStep("vendorStoreMedia")}
-          onBack={() => setStep("vendorStore")}
+          onContinue={submitVendorAccountBasics}
+          onBack={() => setStep("vendorWelcome")}
+          error={vendorStartState.error}
+          pending={vendorStartPending}
         />
       ) : step === "vendorStoreMedia" ? (
         <VendorStoreMediaForm
@@ -1308,10 +1331,12 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
         />
       ) : step === "vendorOwner" ? (
         <VendorOwnerInformationForm
-          onBack={() => setStep("vendorBusiness")}
+          onBack={() => setStep("vendorWelcome")}
           onChange={setVendorOwnerInformation}
-          onContinue={() => setStep("vendorContact")}
+          onContinue={submitVendorAccountBasics}
           value={vendorOwnerInformation}
+          error={vendorStartState.error}
+          pending={vendorStartPending}
         />
       ) : step === "vendorContact" ? (
         <VendorBusinessContactForm
@@ -1852,9 +1877,8 @@ export function IndividualVendorPasswordForm() {
     <div className="vendor-business-container vendor-store-container">
       <div className="vendor-business-content">
         <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-business-logo" height={110} src="/header.png" width={344} priority />
-        <VendorStoreProgress current={7} />
         <Image alt="" className="vendor-business-hero" height={514} src="/passicon.svg" width={1000} priority />
-        <h1 className="vendor-business-title vendor-owner-title" id="signup-title">Password <span>Creation</span></h1>
+        <h1 className="vendor-business-title vendor-owner-title" id="signup-title">Create your <span>password</span></h1>
         <p className="vendor-business-subtitle">Create a secure password for your account.</p>
         <form action={action} className="vendor-business-form vendor-store-form">
           <div className="vendor-business-field">
@@ -1894,7 +1918,7 @@ export function IndividualVendorPasswordForm() {
           </div>
           <FormFeedback state={state} />
           <button className="vendor-business-next" disabled={pending} type="submit">
-            {pending ? "Saving password..." : "Continue"}
+            {pending ? "Saving password..." : "Continue to dashboard"}
           </button>
         </form>
       </div>

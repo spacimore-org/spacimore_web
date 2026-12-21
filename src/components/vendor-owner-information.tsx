@@ -20,6 +20,8 @@ interface VendorOwnerInformationProps {
   onChange: (value: VendorOwnerInformation) => void;
   onContinue: () => void;
   onBack: () => void;
+  error?: string;
+  pending?: boolean;
 }
 
 export function VendorOwnerInformationForm({
@@ -27,6 +29,8 @@ export function VendorOwnerInformationForm({
   onChange,
   onContinue,
   onBack,
+  error,
+  pending = false,
 }: VendorOwnerInformationProps) {
   function update(field: keyof VendorOwnerInformation, nextValue: string) {
     onChange({ ...value, [field]: nextValue });
@@ -123,7 +127,7 @@ export function VendorOwnerInformationForm({
             </div>
             <div className="vendor-business-field">
               <div className="vendor-nin-label">
-                <label htmlFor="owner-nin">NIN <span>*</span></label>
+                <label htmlFor="owner-nin">NIN (optional)</label>
                 <span className="vendor-nin-info">
                   <button
                     aria-describedby="owner-nin-tooltip"
@@ -137,14 +141,16 @@ export function VendorOwnerInformationForm({
                   </span>
                 </span>
               </div>
+              <small className="vendor-nin-help">Not needed for account verification and won&apos;t be saved during signup.</small>
               <div className="vendor-business-input">
                 <UserRound aria-hidden="true" />
-                <input autoComplete="off" id="owner-nin" inputMode="numeric" maxLength={11} onChange={(event) => update("nin", event.currentTarget.value.replace(/\D/g, "").slice(0, 11))} pattern="[0-9]{11}" placeholder="Enter 11-digit NIN" required value={value.nin} />
+                <input autoComplete="off" id="owner-nin" inputMode="numeric" maxLength={11} onChange={(event) => update("nin", event.currentTarget.value.replace(/\D/g, "").slice(0, 11))} pattern="[0-9]{11}" placeholder="Enter 11-digit NIN" value={value.nin} />
               </div>
             </div>
           </div>
-          <button className="vendor-business-next" type="submit">Continue</button>
-          <button className="vendor-business-back-link" onClick={onBack} type="button">Back</button>
+          {error && <p className="form-message form-message-error" role="alert">{error}</p>}
+          <button className="vendor-business-next" disabled={pending} type="submit">{pending ? "Creating account..." : "Continue"}</button>
+          <button className="vendor-business-back-link" disabled={pending} onClick={onBack} type="button">Back</button>
         </form>
       </div>
     </div>

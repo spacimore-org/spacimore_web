@@ -212,6 +212,29 @@
   position: relative;
 }
 
+.auth-promo-panel {
+  background: #eeedff;
+  border-radius: 0;
+  color: #fff;
+  display: grid;
+  grid-template-rows: minmax(320px, 54%) minmax(0, 46%);
+  min-height: calc(100svh - 28px);
+  overflow: hidden;
+  padding: 0;
+}
+
+.auth-promo-panel::after {
+  display: none;
+}
+
+.auth-verification-page .login-panel {
+  padding: 0;
+}
+
+.auth-verification-page .signup-verify-flow {
+  min-height: calc(100svh - 28px);
+}
+
 .signup-page .login-content h1 {
   color: #141216;
   font-family: var(--font-dm-sans), sans-serif;
@@ -2096,16 +2119,9 @@
 }
 
 .sign-in-page .login-story {
-  background: #eeedff;
-  border-radius: 0;
-  color: #fff;
-  display: grid;
   grid-column: 1;
   grid-row: 1;
-  grid-template-rows: minmax(320px, 54%) minmax(0, 46%);
   min-height: 100svh;
-  overflow: hidden;
-  padding: 0;
 }
 
 .sign-in-page .login-story::after {
@@ -3515,5 +3531,39 @@
     margin-right: 0;
     text-align: center;
     width: 100%;
+  }
+}
+
+@media (min-width: 761px) {
+  .signup-page {
+    grid-template-columns: minmax(300px, 0.72fr) minmax(0, 1.28fr);
+  }
+
+  .signup-page:has(.signup-account-stage),
+  .signup-page:has(.signup-marketplace-option-stage),
+  .signup-page:has(.signup-vendor-category-stage) {
+    display: grid;
+    grid-template-columns: minmax(300px, 0.72fr) minmax(0, 1.28fr);
+    min-height: 100svh;
+    padding: 14px;
+  }
+
+  .signup-page:has(.signup-account-stage) .login-panel,
+  .signup-page:has(.signup-marketplace-option-stage) .login-panel,
+  .signup-page:has(.signup-vendor-category-stage) .login-panel {
+    margin: 0;
+    max-width: none;
+    min-height: calc(100svh - 28px);
+    position: relative;
+  }
+
+  .signup-page:has(.signup-account-stage) .login-story {
+    display: grid;
+  }
+}
+
+@media (max-width: 760px) {
+  .auth-promo-panel {
+    display: none;
   }
 }

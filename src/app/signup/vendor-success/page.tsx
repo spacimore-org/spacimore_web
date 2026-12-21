@@ -4,6 +4,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { redirect } from "next/navigation";
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { AuthPromoPanel } from "@/components/auth-promo-panel";
 import "../../login/login.css";
 import "./vendor-success.css";
 
@@ -31,6 +32,7 @@ export default async function VendorSignupSuccessPage() {
 
   return (
     <main className="login-page vendor-success-page">
+      <AuthPromoPanel />
       <section aria-labelledby="vendor-success-title" className="login-panel">
         <div className="vendor-success-content">
           <Image alt="MarketPlace: Shop, Sell, Grow" className="vendor-success-logo" height={110} src="/header.png" width={344} priority />
@@ -48,14 +50,6 @@ export default async function VendorSignupSuccessPage() {
           <Link className="vendor-success-explore" href="/">Explore Marketplace</Link>
         </div>
       </section>
-      <aside aria-label="A quieter kind of progress" className="login-story">
-        <span className="story-eyebrow">Your Preferred Marketplace</span>
-        <div className="story-copy"><h2>Buy, sell and grow<br />together.</h2></div>
-        <div aria-hidden="true" className="story-art">
-          <span className="story-orbit story-orbit-one" />
-          <span className="story-orbit story-orbit-two" />
-        </div>
-      </aside>
     </main>
   );
 }

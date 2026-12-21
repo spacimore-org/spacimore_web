@@ -130,7 +130,7 @@ export default async function ManageVendorProductsPage({
                     <div className="vendor-manage-product-details">
                       <strong>{product.name}</strong>
                       <span>{naira.format(Number(product.price_kobo) / 100)} · {product.stock_quantity} in stock</span>
-                      {product.status === "rejected" && product.review_note ? <small>Review reason: {product.review_note}</small> : null}
+                      {product.status === "rejected" && product.review_note ? <small>Reason for rejection: {product.review_note}</small> : null}
                     </div>
                     <span className={`vendor-product-status status-${product.status}`}>
                       {product.status === "pending" ? "In review" : product.status}

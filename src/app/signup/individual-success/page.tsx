@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { AuthPromoPanel } from "@/components/auth-promo-panel";
 import "../../login/login.css";
 import "../vendor-success/vendor-success.css";
 import "./individual-success.css";
@@ -30,6 +31,7 @@ export default async function IndividualSignupSuccessPage() {
   const storeName = profile.store_name?.trim() || "";
   return (
     <main className="login-page vendor-success-page individual-success-page">
+      <AuthPromoPanel />
       <section aria-labelledby="individual-success-title" className="login-panel">
         <div className="vendor-success-content">
           <div className="individual-success-header">
@@ -47,14 +49,6 @@ export default async function IndividualSignupSuccessPage() {
           <Link className="individual-success-shopping" href="/">Continue Shopping</Link>
         </div>
       </section>
-      <aside aria-label="A quieter kind of progress" className="login-story">
-        <span className="story-eyebrow">Your Preferred Marketplace</span>
-        <div className="story-copy"><h2>Buy, sell and grow<br />together.</h2></div>
-        <div aria-hidden="true" className="story-art">
-          <span className="story-orbit story-orbit-one" />
-          <span className="story-orbit story-orbit-two" />
-        </div>
-      </aside>
     </main>
   );
 }

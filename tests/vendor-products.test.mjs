@@ -115,6 +115,8 @@ test("product management is separate from the add product page", () => {
   assert.match(addPage, /redirect\("\/vendor\/products\/addproduct"\)/);
   assert.doesNotMatch(addPage, /Your products/);
   assert.match(managePage, /Manage Products/);
+  assert.match(managePage, /product\.status === "rejected" && product\.review_note/);
+  assert.match(managePage, /Reason for rejection: \{product\.review_note\}/);
   assert.match(managePage, /const pageSize = 25/);
   assert.match(managePage, /\.range\(start, start \+ pageSize\)/);
   assert.match(managePage, /vendor-product-pagination/);

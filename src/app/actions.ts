@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -64,6 +65,12 @@ export type AuthActionState = {
   error?: string;
   message?: string;
   nextStep?: "phone";
+};
+
+export type VendorOnboardingActionState = {
+  error?: string;
+  message?: string;
+  nextStep?: number;
 };
 
 type PendingBuyerPhoneVerification = {
@@ -1263,6 +1270,331 @@ export async function vendorSignUpAction(
   redirect("/verify-account");
 }
 
+export async function startVendorAccountAction(
+  _previousState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
+  const sellerType = readText(formData, "sellerType");
+  const sellerKind = readText(formData, "sellerKind") === "food" ? "food" : "marketplace";
+  const firstName = readText(formData, "firstName").trim();
+  const lastName = readText(formData, "lastName").trim();
+  const email = readEmail(formData);
+  const phone = readText(formData, "phone").trim();
+  const dateOfBirth = readText(formData, "dateOfBirth");
+  const gender = readText(formData, "gender");
+
+  if (sellerType !== "individual" && sellerType !== "business") {
+    return { error: "Choose an individual or business vendor account." };
+  }
+  if (!firstName || firstName.length > 100 || !lastName || lastName.length > 100) {
+    return { error: "Enter your first and last name." };
+  }
+  if (!isValidEmail(email)) return { error: "Enter a valid email address." };
+  if (!/^\d{11}$/.test(phone)) return { error: "Enter a valid 11-digit phone number." };
+  if (!dateOfBirth || !isValidPastDate(dateOfBirth)) {
+    return { error: "Enter a valid date of birth." };
+  }
+  if (!["female", "male", "other", "prefer_not_to_say"].includes(gender)) {
+    return { error: "Choose a gender." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password: `${randomUUID()}Aa1!`,
+    options: {
+      emailRedirectTo: new URL("/auth/callback", getSiteUrl()).toString(),
+      data: {
+        account_type: "customer",
+        account_role: "seller",
+        seller_type: sellerType,
+        seller_kind: sellerKind,
+        first_name: firstName,
+        last_name: lastName,
+        phone,
+        account_verified: false,
+      },
+    },
+  });
+  if (error || !data.user) {
+    return { error: error?.message ?? "We couldn't create your vendor account. Please try again." };
+  }
+
+  const admin = createAdminClient();
+  const { error: profileError } = await admin.from("vendor_profiles").insert({
+    user_id: data.user.id,
+    seller_type: sellerType,
+    first_name: firstName,
+    last_name: lastName,
+    legal_full_name: `${firstName} ${lastName}`,
+    date_of_birth: dateOfBirth,
+    gender,
+    contact_email: email,
+    contact_phone: phone,
+    verification_status: "pending",
+    onboarding_status: "draft",
+  });
+  if (profileError) {
+    const cleanupError = await deleteVendorAuthUser(admin, data.user.id);
+    return {
+      error: cleanupError
+        ? `We couldn't save your initial vendor details or clean up the account: ${cleanupError.message}`
+        : "We couldn't save your initial vendor details. Please try again.",
+    };
+  }
+
+  if (data.session) {
+    const { error: otpError } = await supabase.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: false },
+    });
+    if (otpError) {
+      return { error: `Your account was created, but we couldn't send its verification code: ${otpError.message}` };
+    }
+    await setPendingEmailVerification(email, "email", false, sellerType);
+  } else {
+    await setPendingEmailVerification(email, "signup", false, sellerType);
+  }
+
+  redirect("/verify-account");
+}
+
+export async function saveVendorOnboardingStepAction(
+  _previousState: VendorOnboardingActionState,
+  formData: FormData,
+): Promise<VendorOnboardingActionState> {
+  const supabase = await createClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
+  const user = auth.user;
+  if (
+    !user ||
+    user.user_metadata.account_role !== "seller" ||
+    user.user_metadata.account_verified !== true ||
+    !user.email_confirmed_at
+  ) {
+    return { error: "Verify your email and sign in before completing vendor setup." };
+  }
+
+  const admin = createAdminClient();
+  const { data: profile, error: profileError } = await admin
+    .from("vendor_profiles")
+    .select("*")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (profileError) throw profileError;
+  if (!profile || !["individual", "business"].includes(profile.seller_type)) {
+    return { error: "Your vendor profile is unavailable. Please contact support." };
+  }
+  if (profile.onboarding_status === "submitted" || profile.verification_status === "approved") {
+    return { error: "Your vendor application has already been submitted." };
+  }
+
+  const sellerType = profile.seller_type as "individual" | "business";
+  const step = readText(formData, "step");
+  let nextStep: number;
+  let patch: Record<string, unknown> | null = null;
+
+  if (sellerType === "individual" && step === "store") {
+    const storeName = readText(formData, "storeName").trim();
+    const storeDescription = readText(formData, "storeDescription").trim();
+    const socialMedia = readText(formData, "storeSocialMedia").trim();
+    if (!storeName || storeName.length > 200 || !storeDescription || storeDescription.length > 500 ||
+      (socialMedia && !isValidBusinessWebsite(socialMedia))) {
+      return { error: "Enter a store name, a description of no more than 500 characters, and a valid social media URL if provided." };
+    }
+    patch = {
+      store_name: storeName,
+      store_description: storeDescription,
+      store_social_media: socialMedia || null,
+    };
+    nextStep = 2;
+  } else if (sellerType === "individual" && step === "pickup") {
+    const storeCategory = readText(formData, "storeCategory");
+    const storeAddress = readText(formData, "storeAddress").trim();
+    const opening = readText(formData, "storeOpeningTime");
+    const closing = readText(formData, "storeClosingTime");
+    if (!vendorProductCategories.some(({ category }) => category === storeCategory) ||
+      !storeAddress || storeAddress.length > 300 ||
+      (opening && !/^([01]\d|2[0-3]):[0-5]\d$/.test(opening)) ||
+      (closing && !/^([01]\d|2[0-3]):[0-5]\d$/.test(closing)) ||
+      Boolean(opening) !== Boolean(closing)) {
+      return { error: "Enter a valid store category and pickup address. Provide both opening and closing times, or leave both blank." };
+    }
+    patch = {
+      store_category: storeCategory,
+      store_address: storeAddress,
+      store_opening_time: opening || null,
+      store_closing_time: closing || null,
+    };
+    nextStep = 3;
+  } else if (sellerType === "business" && step === "business") {
+    const businessName = readText(formData, "businessName").trim();
+    const registrationNumber = readText(formData, "registrationNumber").trim();
+    const businessType = readText(formData, "businessType");
+    const businessCategory = readText(formData, "businessCategory");
+    const businessDescription = readText(formData, "businessDescription").trim();
+    const yearsInBusiness = readText(formData, "yearsInBusiness");
+    const businessProductType = readText(formData, "businessProductType");
+    if (!businessName || businessName.length > 200 ||
+      !registrationNumber || registrationNumber.length > 100 ||
+      !vendorBusinessTypes.some((type) => type === businessType) ||
+      !vendorProductCategories.some(({ category }) => category === businessCategory) ||
+      !businessDescription || businessDescription.length > 500 ||
+      !["less_than_1", "1_to_2", "3_to_5", "6_to_10", "more_than_10"].includes(yearsInBusiness) ||
+      (businessProductType && !isVendorProductType(businessCategory, businessProductType))) {
+      return { error: "Complete the required business details and choose a valid business category and product type." };
+    }
+    patch = {
+      business_name: businessName,
+      registration_number: registrationNumber,
+      business_type: businessType,
+      business_category: businessCategory,
+      business_product_type: businessProductType || null,
+      business_description: businessDescription,
+      years_in_business: yearsInBusiness,
+      owner_full_name: profile.legal_full_name,
+      owner_email: profile.contact_email,
+      owner_date_of_birth: profile.date_of_birth,
+      owner_gender: profile.gender,
+      owner_phone: profile.contact_phone,
+    };
+    nextStep = 2;
+  } else if (sellerType === "business" && step === "business-contact") {
+    const businessAddress = readText(formData, "businessAddress").trim();
+    const businessContactName = readText(formData, "businessContactName").trim();
+    const businessContactEmail = readEmailField(formData, "businessContactEmail");
+    const businessContactPhone = readText(formData, "businessContactPhone").trim();
+    const businessPhone = readText(formData, "businessPhone").trim();
+    const businessAlternativePhone = readText(formData, "businessAlternativePhone").trim();
+    const businessWebsite = readText(formData, "businessWebsite").trim();
+    const preferredContactMethod = readText(formData, "preferredContactMethod");
+    const businessCity = readText(formData, "businessCity").trim();
+    const businessState = readText(formData, "businessState").trim();
+    const businessCountry = readText(formData, "businessCountry").trim();
+    const businessPostalCode = readText(formData, "businessPostalCode").trim();
+    if (!businessAddress || businessAddress.length > 300 ||
+      !businessContactName || businessContactName.length > 200 ||
+      !isValidEmail(businessContactEmail) || !/^\d{11}$/.test(businessContactPhone) ||
+      !businessPhone || !/^\d{11}$/.test(businessPhone) ||
+      (businessAlternativePhone && !/^\d{11}$/.test(businessAlternativePhone)) ||
+      (businessWebsite && !isValidBusinessWebsite(businessWebsite)) ||
+      !["phone", "email", "whatsapp"].includes(preferredContactMethod) ||
+      !businessCity || businessCity.length > 100 || !businessState || businessState.length > 100 ||
+      !businessCountry || businessCountry.length > 100 || businessPostalCode.length > 30) {
+      return { error: "Enter valid business contact and address details." };
+    }
+    patch = {
+      business_address: businessAddress,
+      business_contact_name: businessContactName,
+      business_contact_email: businessContactEmail,
+      business_contact_phone: businessContactPhone,
+      business_phone: businessPhone,
+      business_alternative_phone: businessAlternativePhone || null,
+      business_email: businessContactEmail,
+      business_website: businessWebsite || null,
+      preferred_contact_method: preferredContactMethod,
+      business_city: businessCity,
+      business_state: businessState,
+      business_country: businessCountry,
+      business_postal_code: businessPostalCode || null,
+    };
+    nextStep = 3;
+  } else if (sellerType === "business" && step === "business-documents") {
+    const document = formData.get("businessDocument");
+    if (document instanceof File && document.size > 0) {
+      if (document.size > vendorDocumentMaxBytes) {
+        return { error: "Upload the business registration document (PDF, PNG, or JPEG, up to 4 MB)." };
+      }
+      const extension = await getVendorDocumentExtension(document);
+      if (!extension) return { error: "Business documents must be a valid PDF, PNG, or JPEG up to 4 MB." };
+      const path = `${user.id}/business-registration.${extension}`;
+      const { error: uploadError } = await admin.storage
+        .from(vendorDocumentBucket)
+        .upload(path, document, { contentType: document.type, upsert: true });
+      if (uploadError) return { error: `Could not upload the business registration document: ${uploadError.message}` };
+      patch = { business_registration_document_path: path };
+    } else if (!profile.business_registration_document_path) {
+      return { error: "Upload the business registration document (PDF, PNG, or JPEG, up to 4 MB)." };
+    }
+    nextStep = 4;
+  } else if (step === "payout") {
+    const payoutDetailsResult = parseVendorPayoutDetails(formData, { requireAccountName: false });
+    if ("error" in payoutDetailsResult) return { error: payoutDetailsResult.error };
+    const payout = payoutDetailsResult.details;
+    if (payout.accountType !== "personal") {
+      return { error: "Choose a personal account for vendor payouts." };
+    }
+    try {
+      const account = await resolvePaystackAccount(payout.accountNumber, payout.bankCode);
+      const { error: payoutError } = await admin.from("vendor_payout_details").upsert({
+        vendor_id: user.id,
+        bank_name: payout.bankName,
+        bank_code: payout.bankCode,
+        account_number: payout.accountNumber,
+        account_name: account.accountName,
+        account_type: payout.accountType,
+      }, { onConflict: "vendor_id" });
+      if (payoutError) return { error: "Could not save your verified payout details. Please try again." };
+    } catch (error) {
+      if (!(error instanceof PaystackApiError)) throw error;
+      if (error.configurationError) {
+        console.error("Paystack account verification is not configured");
+        return { error: "Paystack account verification is not configured. Please contact support." };
+      }
+      if (error.statusCode === 429) {
+        return { error: "Paystack test mode has reached its daily bank lookup limit. Wait until the limit resets or configure a live Paystack key." };
+      }
+      if (error.definitive) return { error: "We could not verify this bank account. Check the bank and account number." };
+      return { error: "Account verification is temporarily unavailable. Please try again." };
+    }
+    nextStep = sellerType === "business" ? 5 : 4;
+  } else if (step === "submit") {
+    const { data: payout, error: payoutError } = await admin
+      .from("vendor_payout_details")
+      .select("vendor_id")
+      .eq("vendor_id", user.id)
+      .maybeSingle();
+    if (payoutError) throw payoutError;
+    if (!payout) return { error: "Complete the Paystack bank lookup before submitting your application." };
+    if (sellerType === "individual") {
+      if (!profile.store_name || !profile.store_description || !profile.store_category || !profile.store_address) {
+        return { error: "Complete your store information and pickup address before submitting." };
+      }
+    } else if (!profile.business_name || !profile.registration_number || !profile.business_type ||
+      !profile.business_category || !profile.business_description || !profile.years_in_business ||
+      !profile.business_address || !profile.business_city || !profile.business_state ||
+      !profile.business_country || !profile.business_contact_name || !profile.business_contact_email ||
+      !profile.business_contact_phone || !profile.business_phone || !profile.preferred_contact_method ||
+      !profile.business_registration_document_path) {
+      return { error: "Complete all business details and upload the registration document before submitting." };
+    }
+    const { error: submitError } = await admin
+      .from("vendor_profiles")
+      .update({
+        onboarding_status: "submitted",
+        verification_status: "pending",
+        review_note: null,
+      })
+      .eq("user_id", user.id);
+    if (submitError) return { error: "We couldn't submit your vendor application. Please try again." };
+    revalidatePath("/vendor/dashboard");
+    redirect("/vendor/dashboard");
+  } else {
+    return { error: "That onboarding step is unavailable. Reload the page and try again." };
+  }
+
+  if (patch) {
+    const { error: updateError } = await admin
+      .from("vendor_profiles")
+      .update(patch)
+      .eq("user_id", user.id);
+    if (updateError) return { error: "We couldn't save this step. Please try again." };
+  }
+  revalidatePath("/vendor/onboarding");
+  return { message: "Progress saved.", nextStep };
+}
+
 export async function verifyEmailSignupOtpAction(
   _previousState: AuthActionState,
   formData: FormData,
@@ -1312,11 +1644,11 @@ export async function verifyEmailSignupOtpAction(
     await clearPendingBuyerPhoneVerification();
     redirect("/signup/success");
   }
-  if (data.user.user_metadata.account_role === "seller" && data.user.user_metadata.seller_type === "business") {
-    redirect("/signup/vendor-success");
-  }
-  if (data.user.user_metadata.account_role === "seller" && data.user.user_metadata.seller_type === "individual") {
-    redirect("/signup/individual-password");
+  if (
+    data.user.user_metadata.account_role === "seller" &&
+    ["business", "individual"].includes(data.user.user_metadata.seller_type)
+  ) {
+    redirect("/signup/vendor-password");
   }
   if (isArtisan) {
     redirect("/signup/artisan-profile");
@@ -1391,7 +1723,7 @@ export async function completeIndividualVendorPasswordAction(
   if (
     !data.user ||
     data.user.user_metadata.account_role !== "seller" ||
-    data.user.user_metadata.seller_type !== "individual" ||
+    !["individual", "business"].includes(data.user.user_metadata.seller_type) ||
     data.user.user_metadata.account_verified !== true ||
     !data.user.email_confirmed_at
   ) {
@@ -1403,7 +1735,7 @@ export async function completeIndividualVendorPasswordAction(
     return { error: passwordError.message };
   }
 
-  redirect("/signup/individual-success");
+  redirect("/vendor/dashboard");
 }
 
 export async function resendBuyerPhoneSignupOtpAction(
