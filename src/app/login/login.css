@@ -3535,15 +3535,16 @@
 }
 
 @media (min-width: 761px) {
-  .signup-page {
-    grid-template-columns: minmax(300px, 0.72fr) minmax(0, 1.28fr);
+  .signup-page,
+  .vendor-success-page {
+    grid-template-columns: minmax(300px, 21%) minmax(0, 1fr);
   }
 
   .signup-page:has(.signup-account-stage),
   .signup-page:has(.signup-marketplace-option-stage),
   .signup-page:has(.signup-vendor-category-stage) {
     display: grid;
-    grid-template-columns: minmax(300px, 0.72fr) minmax(0, 1.28fr);
+    grid-template-columns: minmax(300px, 21%) minmax(0, 1fr);
     min-height: 100svh;
     padding: 14px;
   }

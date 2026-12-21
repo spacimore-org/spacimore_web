@@ -1,5 +1,5 @@
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
-import { Plus } from "lucide-react";
+import { ArrowLeft, Plus, ShieldAlert, Store } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -51,15 +51,49 @@ export default async function ManageVendorProductsPage({
 
   const backHref = "/vendor/dashboard";
   if (profile?.verification_status !== "approved") {
+    const isRejected = profile?.verification_status === "rejected";
     return (
-      <main className="vendor-products vendor-manage-products">
-        <Link href={backHref}>← Back</Link>
-        <h1>Manage products</h1>
-        <p className="vendor-products-note">
-          {profile?.verification_status === "rejected"
-            ? "Your vendor application was not approved, so you cannot manage products."
-            : "You can manage products once your vendor account has been approved."}
-        </p>
+      <main className={`vendor-products vendor-access-gate vendor-manage-products ${isRejected ? "is-rejected" : "is-pending"}`}>
+        <div className="vendor-access-gate-shell">
+          <Link className="vendor-access-back" href={backHref}>
+            <span aria-hidden="true"><ArrowLeft size={18} /></span>
+            Back to dashboard
+          </Link>
+
+          <section className="vendor-access-card" aria-labelledby="vendor-access-title">
+            <div className="vendor-access-illustration" aria-hidden="true">
+              <span className="vendor-access-orbit vendor-access-orbit-one" />
+              <span className="vendor-access-orbit vendor-access-orbit-two" />
+              <span className="vendor-access-icon">
+                {isRejected ? <ShieldAlert size={34} /> : <Store size={34} />}
+              </span>
+            </div>
+            <div className="vendor-access-copy">
+              <span className="vendor-access-eyebrow">
+                {isRejected ? "Application not approved" : "Vendor account pending"}
+              </span>
+              <h1 id="vendor-access-title">
+                {isRejected ? "Your store needs attention" : "You’re almost ready to manage"}
+              </h1>
+              <p>
+                {isRejected
+                  ? "Your vendor application was not approved, so you cannot manage products yet."
+                  : "You can manage products once your vendor account has been approved."}
+              </p>
+              <div className="vendor-access-status">
+                <span className="vendor-access-status-dot" aria-hidden="true" />
+                <span>
+                  <strong>{isRejected ? "Action required" : "Approval in progress"}</strong>
+                  <small>{isRejected ? "Review your application details" : "We’ll notify you when your store is ready"}</small>
+                </span>
+              </div>
+              <Link className="vendor-access-primary" href={backHref}>
+                Go to vendor dashboard
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </section>
+        </div>
       </main>
     );
   }
