@@ -20,6 +20,7 @@ import { signOutAction } from "@/app/actions";
 import { BrandLink } from "@/components/brand-link";
 import { MarketplaceCartDrawer } from "@/components/marketplace-cart-drawer";
 import { MobileHubsSheet } from "@/components/mobile-hubs-sheet";
+import { MobileAccountSheet } from "@/components/mobile-account-sheet";
 import { MarketplaceNotificationButton } from "@/components/marketplace-notification-button";
 import { cartCount as getCartCount } from "@/lib/cart";
 import { findNearestDeliveryCity } from "@/lib/delivery-cities";
@@ -49,6 +50,7 @@ export function MarketplaceSectionHeader({
   const [cartCount, setCartCount] = useState(0);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isHubsOpen, setIsHubsOpen] = useState(false);
+  const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [deliveryCity, setDeliveryCity] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
@@ -197,18 +199,25 @@ export function MarketplaceSectionHeader({
           </span>
           <span>Cart</span>
         </button>
-        <Link
+        <button
           className="mobile-bottom-nav-item"
-          href={signedInUser?.dashboardHref ?? "/login"}
+          onClick={() => setIsAccountOpen(true)}
+          type="button"
         >
           <span className={`mobile-bottom-nav-avatar${signedInUser ? " is-signed-in" : ""}`}>
             <UserRound aria-hidden="true" size={20} />
           </span>
           <span>{signedInUser?.displayName ?? "Get started"}</span>
-        </Link>
+        </button>
       </nav>
       {isCartOpen && <MarketplaceCartDrawer onClose={closeCart} />}
       {isHubsOpen && <MobileHubsSheet onClose={closeHubs} />}
+      {isAccountOpen && (
+        <MobileAccountSheet
+          onClose={() => setIsAccountOpen(false)}
+          signedInUser={signedInUser}
+        />
+      )}
     </>
   );
 }

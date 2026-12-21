@@ -29,6 +29,7 @@ import { BrandLink } from "@/components/brand-link";
 import { MarketplaceFooter } from "@/components/marketplace-footer";
 import { MarketplaceCartDrawer } from "@/components/marketplace-cart-drawer";
 import { MobileHubsSheet } from "@/components/mobile-hubs-sheet";
+import { MobileAccountSheet } from "@/components/mobile-account-sheet";
 import { MarketplaceNotificationButton } from "@/components/marketplace-notification-button";
 import { signOutAction } from "@/app/actions";
 import { addToCart, cartCount as getCartCount } from "@/lib/cart";
@@ -70,6 +71,7 @@ export function MpMarketplace({
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [isHubsOpen, setIsHubsOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [deliveryCity, setDeliveryCity] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
@@ -287,17 +289,24 @@ export function MpMarketplace({
           </span>
           <span>Cart</span>
         </button>
-        <Link
+        <button
           className="mobile-bottom-nav-item"
-          href={signedInUser ? signedInUser.dashboardHref ?? "/dashboard" : "/login"}
+          onClick={() => setIsAccountOpen(true)}
+          type="button"
         >
           <span className={`mobile-bottom-nav-avatar${signedInUser ? " is-signed-in" : ""}`}>
             <UserRound aria-hidden="true" size={20} />
           </span>
           <span>{signedInUser?.displayName ?? "Get started"}</span>
-        </Link>
+        </button>
       </nav>
       {isCartOpen && <MarketplaceCartDrawer onClose={closeCart} />}
+      {isAccountOpen && (
+        <MobileAccountSheet
+          onClose={() => setIsAccountOpen(false)}
+          signedInUser={signedInUser}
+        />
+      )}
     </div>
   );
 }

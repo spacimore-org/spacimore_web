@@ -5,6 +5,7 @@ import { BrandLink } from "@/components/brand-link";
 import { MarketplaceFooter } from "@/components/marketplace-footer";
 import { MarketplaceCartDrawer } from "@/components/marketplace-cart-drawer";
 import { MobileHubsSheet } from "@/components/mobile-hubs-sheet";
+import { MobileAccountSheet } from "@/components/mobile-account-sheet";
 import { MarketplaceNotificationButton } from "@/components/marketplace-notification-button";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { signOutAction } from "@/app/actions";
@@ -27,7 +28,6 @@ import {
   Heart,
   Home,
   LayoutGrid,
-  LogOut,
   MapPin,
   Search,
   ShieldCheck,
@@ -531,58 +531,7 @@ function MobileMarketplaceSheet({
 }) {
   if (sheet === "cart") return <MarketplaceCartDrawer onClose={onClose} />;
   if (sheet === "hubs") return <MobileHubsSheet onClose={onClose} />;
-
-  const title = signedInUser ? `Welcome, ${signedInUser.displayName}` : "Get started";
-  const dashboardHref = signedInUser?.dashboardHref ?? "/dashboard/account/overview";
-
-  return (
-    <div
-      className="mobile-sheet-backdrop"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <section
-        aria-labelledby="mobile-sheet-title"
-        aria-modal="true"
-        className="mobile-action-sheet mobile-account-sheet"
-        role="dialog"
-      >
-        <header className="mobile-sheet-header">
-          <div className="mobile-sheet-handle" />
-          <h2 id="mobile-sheet-title">{title}</h2>
-          <button aria-label="Close menu" className="mobile-sheet-close" onClick={onClose} type="button">
-            <X aria-hidden="true" size={20} />
-          </button>
-        </header>
-        {signedInUser ? (
-          <div className="mobile-account-sheet-actions">
-            <Link href={dashboardHref} onClick={onClose}>
-              <UserRound aria-hidden="true" size={19} />
-              My Account
-            </Link>
-            <form action={signOutAction}>
-              <button type="submit">
-                <LogOut aria-hidden="true" size={19} />
-                Sign Out
-              </button>
-            </form>
-          </div>
-        ) : (
-          <div className="mobile-account-sheet-actions">
-            <Link href="/login" onClick={onClose}>
-              <UserRound aria-hidden="true" size={19} />
-              Sign In
-            </Link>
-            <Link href="/signup" onClick={onClose}>
-              <UserRound aria-hidden="true" size={19} />
-              Sign Up
-            </Link>
-          </div>
-        )}
-      </section>
-    </div>
-  );
+  return <MobileAccountSheet onClose={onClose} signedInUser={signedInUser} />;
 }
 
 function MarketplaceAccountMenu({
