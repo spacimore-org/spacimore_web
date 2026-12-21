@@ -17,21 +17,6 @@ const compiledPayout = ts.transpileModule(payoutSource, {
 const payoutExports = {};
 vm.runInNewContext(compiledPayout, { exports: payoutExports });
 
-class MockQoreIDError extends Error {
-  constructor(message, kind, diagnostic) {
-    super(message);
-    this.kind = kind;
-    this.diagnostic = diagnostic;
-  }
-}
-
-class MockVendorVerificationRateLimitError extends Error {
-  constructor(kind) {
-    super("Vendor verification rate limiting is unavailable.");
-    this.kind = kind;
-  }
-}
-
 class MockPaystackApiError extends Error {
   constructor(message, definitive, configurationError = false) {
     super(message);
@@ -41,24 +26,15 @@ class MockPaystackApiError extends Error {
 }
 
 function setup({
-  ninResult = { matched: true },
-  ninError = null,
   paystackResult = { accountNumber: "1234567890", accountName: "Ada Example" },
   paystackError = null,
-  cacResult = { companyName: "Sample Shop", verified: true },
-  cacError = null,
-  rateLimitAllowed = true,
-  rateLimitError = null,
 } = {}) {
   let profile;
   let payoutDetails;
   let signupParameters;
   let uuid = 0;
   const uploads = [];
-  const ninRequests = [];
-  const cacRequests = [];
   const paystackRequests = [];
-  const rateLimitRequests = [];
   const admin = {
     storage: { from: () => ({
       upload: async (path, file) => { uploads.push({ path, name: file.name }); return { error: null }; },
@@ -91,33 +67,12 @@ function setup({
     "@/lib/signup-phone-otp": {},
     "@/lib/vendor-product-categories": vendorProductCategories,
     "@/lib/vendor-payout": payoutExports,
-    "@/lib/qoreid": {
-      QoreIDError: MockQoreIDError,
-      verifyQoreIDNin: async (input) => {
-        ninRequests.push(input);
-        if (ninError) throw ninError;
-        return ninResult;
-      },
-      verifyQoreIDCAC: async (registrationNumber) => {
-        cacRequests.push(registrationNumber);
-        if (cacError) throw cacError;
-        return cacResult;
-      },
-    },
     "@/lib/payments/paystack": {
       PaystackApiError: MockPaystackApiError,
       resolvePaystackAccount: async (accountNumber, bankCode) => {
         paystackRequests.push({ accountNumber, bankCode });
         if (paystackError) throw paystackError;
         return paystackResult;
-      },
-    },
-    "@/lib/vendor-verification-rate-limit": {
-      VendorVerificationRateLimitError: MockVendorVerificationRateLimitError,
-      consumeVendorVerificationRateLimit: async (...parameters) => {
-        rateLimitRequests.push(parameters);
-        if (rateLimitError) throw rateLimitError;
-        return rateLimitAllowed;
       },
     },
     "@/lib/signup-password": signupPassword,
@@ -138,10 +93,7 @@ function setup({
     getProfile: () => profile,
     getPayoutDetails: () => payoutDetails,
     getSignupParameters: () => signupParameters,
-    getNINRequests: () => ninRequests,
-    getCACRequests: () => cacRequests,
     getPaystackRequests: () => paystackRequests,
-    getRateLimitRequests: () => rateLimitRequests,
     uploads,
   };
 }
@@ -195,17 +147,13 @@ test("business documents are stored privately and associated with the profile", 
   assert.equal("accountNumber" in profile, false);
 });
 
-test("individual registration verifies NIN and resolves the Paystack account server-side", async () => {
+test("individual registration does not require NIN verification and still resolves payout with Paystack", async () => {
   const form = individualForm();
   form.set("bankAccountNumber", "1234567890");
   form.delete("bankAccountName");
-  const { action, getPayoutDetails, getNINRequests, getPaystackRequests, getProfile } = setup();
+  const { action, getPayoutDetails, getPaystackRequests, getProfile } = setup();
+  assert.equal(form.has("personalNin"), false);
   await assert.rejects(action({}, form), /redirect:\/verify-account/);
-  assert.deepEqual(JSON.parse(JSON.stringify(getNINRequests())), [{
-    idNumber: "12345678901",
-    firstname: "Ada",
-    lastname: "Example",
-  }]);
   assert.deepEqual(JSON.parse(JSON.stringify(getPaystackRequests())), [{
     accountNumber: "1234567890",
     bankCode: "058",
@@ -250,120 +198,37 @@ test("vendor registration reports Paystack configuration errors", async () => {
   assert.equal(harness.getSignupParameters(), undefined);
 });
 
-test("individual registration requires a valid NIN and explicit consent before provider access", async () => {
-  for (const [field, value] of [
-    ["personalNin", ""],
-    ["personalNin", "1234567890"],
-    ["personalNin", "12345ABC901"],
-    ["personalNinConsent", "0"],
-  ]) {
-    const form = individualForm();
-    form.set(field, value);
-    const { action, getNINRequests, getSignupParameters } = setup();
-    const result = await action({}, form);
-    assert.match(result.error, /NIN|consent/i);
-    assert.equal(getNINRequests().length, 0);
-    assert.equal(getSignupParameters(), undefined);
-  }
-});
-
-test("vendor registration is blocked before paid checks when its rate limit is reached", async () => {
-  const harness = setup({ rateLimitAllowed: false });
-  const result = await harness.action({}, individualForm());
-  assert.match(result.error, /too many verification attempts/i);
-  assert.equal(harness.getRateLimitRequests().length, 1);
-  assert.equal(harness.getNINRequests().length, 0);
-  assert.equal(harness.getPaystackRequests().length, 0);
-});
-
-test("vendor registration fails closed when the rate-limit store is unavailable", async () => {
-  const harness = setup({
-    rateLimitError: new MockVendorVerificationRateLimitError("storage"),
-  });
-  const result = await harness.action({}, individualForm());
-  assert.match(result.error, /could not start/i);
-  assert.equal(harness.getNINRequests().length, 0);
-  assert.equal(harness.getPaystackRequests().length, 0);
-});
-
-test("individual registration stops when NIN name matching fails", async () => {
-  const { action, getNINRequests, getPaystackRequests, getSignupParameters } = setup({
-    ninResult: { matched: false },
-  });
-  const result = await action({}, individualForm());
-  assert.match(result.error, /NIN details did not match your name/i);
-  assert.equal(getNINRequests().length, 1);
-  assert.equal(getPaystackRequests().length, 0);
-  assert.equal(getSignupParameters(), undefined);
-});
-
-test("individual registration reports NIN configuration errors without creating an account", async () => {
-  const { action, getSignupParameters } = setup({
-    ninError: new MockQoreIDError("credentials missing", "configuration"),
-  });
-  const result = await action({}, individualForm());
-  assert.match(result.error, /NIN verification is not configured/i);
-  assert.equal(getSignupParameters(), undefined);
-});
-
-test("business registration verifies the owner's NIN, personal payout account, and CAC", async () => {
+test("business registration accepts unverified identity details and still verifies payout with Paystack", async () => {
   const form = businessForm();
   form.set("businessName", "  sample   SHOP ");
   form.set("firstName", "Vendor");
   form.set("lastName", "Login");
-  const { action, getNINRequests, getCACRequests, getPaystackRequests, getPayoutDetails } = setup();
+  const { action, getPaystackRequests, getPayoutDetails, getProfile } = setup();
+  assert.equal(form.has("ownerNin"), false);
   await assert.rejects(action({}, form), /redirect:\/verify-account/);
-  assert.deepEqual(JSON.parse(JSON.stringify(getNINRequests())), [{
-    idNumber: "12345678901",
-    firstname: "Ada",
-    lastname: "Example",
-  }]);
-  assert.deepEqual(JSON.parse(JSON.stringify(getCACRequests())), ["123"]);
   assert.deepEqual(JSON.parse(JSON.stringify(getPaystackRequests())), [{
     accountNumber: "1234567890",
     bankCode: "058",
   }]);
   assert.equal(getPayoutDetails().account_name, "Ada Example");
   assert.equal(getPayoutDetails().account_type, "personal");
+  assert.equal(getProfile().registration_number, "123");
 });
 
-test("business registration validates the registration number before calling QoreID", async () => {
+test("business registration still requires the registration number input", async () => {
   const form = businessForm();
   form.set("registrationNumber", "");
-  const { action, getCACRequests } = setup();
+  const { action } = setup();
   const result = await action({}, form);
   assert.match(result.error, /registered business and contact details/i);
-  assert.equal(getCACRequests().length, 0);
-});
-
-test("business registration stops before account creation for CAC number or name mismatches", async () => {
-  for (const [cacResult, expectedError] of [
-    [{ companyName: "Sample Shop", verified: false }, /could not verify this business registration number/i],
-    [{ companyName: "Different Shop", verified: true }, /does not match the CAC record/i],
-  ]) {
-    const { action, getSignupParameters } = setup({ cacResult });
-    const result = await action({}, businessForm());
-    assert.match(result.error, expectedError);
-    assert.equal(getSignupParameters(), undefined);
-  }
-});
-
-test("business registration reports CAC configuration errors without creating an account", async () => {
-  const { action, getSignupParameters } = setup({
-    cacError: new MockQoreIDError("credentials missing", "configuration"),
-  });
-  const result = await action({}, businessForm());
-  assert.match(result.error, /not configured/i);
-  assert.equal(getSignupParameters(), undefined);
 });
 
 test("business registration rejects business payout accounts on the server", async () => {
   const form = businessForm();
   form.set("bankAccountType", "business");
-  const { action, getCACRequests, getPaystackRequests, getSignupParameters } = setup();
+  const { action, getPaystackRequests, getSignupParameters } = setup();
   const result = await action({}, form);
   assert.match(result.error, /business bank accounts are not available/i);
-  assert.equal(getCACRequests().length, 0);
   assert.equal(getPaystackRequests().length, 0);
   assert.equal(getSignupParameters(), undefined);
 });
@@ -380,7 +245,19 @@ test("business registration rejects a Paystack account name mismatch with the ow
 test("vendor registration verifies the Paystack account again at form submission", () => {
   assert.match(source, /@\/lib\/payments\/paystack/);
   assert.match(source, /resolvePaystackAccount\(/);
+  assert.doesNotMatch(source, /verifyQoreIDNin|verifyQoreIDCAC|consumeVendorVerificationRateLimit/);
   assert.doesNotMatch(source, /verifyQoreIDNuban|vendor-nuban-receipt/);
+});
+
+test("NIN and business registration inputs remain without QoreID consent checks", () => {
+  const personalForm = readFileSync(new URL("../src/components/vendor-individual-personal-information.tsx", import.meta.url), "utf8");
+  const ownerForm = readFileSync(new URL("../src/components/vendor-owner-information.tsx", import.meta.url), "utf8");
+  const businessForm = readFileSync(new URL("../src/components/vendor-business-information.tsx", import.meta.url), "utf8");
+
+  assert.match(personalForm, /id="vendor-personal-nin".*required/);
+  assert.match(ownerForm, /id="owner-nin".*required/);
+  assert.match(businessForm, /id="business-info-registration-number".*required/);
+  assert.doesNotMatch(personalForm + ownerForm, /QoreID|ninConsent/);
 });
 
 test("business payout form enables owner personal accounts and disables business accounts", () => {
@@ -432,7 +309,6 @@ function businessForm() {
     bankName: "Test Bank", bankCode: "058",
     bankAccountNumber: "1234567890", bankAccountName: "",
     bankAccountType: "personal",
-    ownerNin: "12345678901", ownerNinConsent: "1",
     ownerFullName: "Ada Example", ownerEmail: "ada@example.test",
     ownerDateOfBirth: "1990-04-15", ownerGender: "female", ownerPhone: "07022123232",
   })) form.set(key, value);
@@ -448,7 +324,6 @@ function individualForm() {
     personalFirstName: "Ada Example", personalEmail: "ada@example.test",
     personalDateOfBirth: "1990-04-15", personalGender: "female",
     personalPhone: "08152022000",
-    personalNin: "12345678901", personalNinConsent: "1",
     bankName: "Test Bank", bankCode: "058",
     bankAccountNumber: "1234567890", bankAccountName: "",
     bankAccountType: "personal",

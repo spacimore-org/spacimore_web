@@ -398,7 +398,6 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
     gender: "",
     phone: "",
     nin: "",
-    ninConsent: false,
   });
   const [storeSkipped, setStoreSkipped] = useState(true);
   const [vendorStoreMedia, setVendorStoreMedia] = useState<VendorStoreMedia>({
@@ -426,7 +425,6 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
     gender: "",
     phone: "",
     nin: "",
-    ninConsent: false,
   });
   const [vendorBusinessContact, setVendorBusinessContact] = useState<VendorBusinessContact>({
     phone: "", alternativePhone: "", email: "", website: "", preferredMethod: "phone",
@@ -544,8 +542,6 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       ownerDateOfBirth: vendorOwnerInformation.dateOfBirth,
       ownerGender: vendorOwnerInformation.gender,
       ownerPhone: vendorOwnerInformation.phone,
-      ownerNin: vendorOwnerInformation.nin,
-      ownerNinConsent: vendorOwnerInformation.ninConsent ? "1" : "0",
       businessAddress: vendorBusinessAddress.street,
       businessCity: vendorBusinessAddress.city,
       businessState: vendorBusinessAddress.state,
@@ -608,8 +604,6 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
       personalDateOfBirth: vendorPersonalInformation.dateOfBirth,
       personalGender: vendorPersonalInformation.gender,
       personalPhone: vendorPersonalInformation.phone,
-      personalNin: vendorPersonalInformation.nin,
-      personalNinConsent: vendorPersonalInformation.ninConsent ? "1" : "0",
       bankName: payoutDetails.bankName,
       bankCode: payoutDetails.bankCode,
       bankAccountNumber: payoutDetails.accountNumber,
@@ -1428,8 +1422,6 @@ export function SignUpForm({ initialRole }: { initialRole?: "buyer" | "seller" }
               <input name="personalDateOfBirth" type="hidden" value={vendorPersonalInformation.dateOfBirth} />
               <input name="personalGender" type="hidden" value={vendorPersonalInformation.gender} />
               <input name="personalPhone" type="hidden" value={vendorPersonalInformation.phone} />
-              <input name="personalNin" type="hidden" value={vendorPersonalInformation.nin} />
-              <input name="personalNinConsent" type="hidden" value={vendorPersonalInformation.ninConsent ? "1" : "0"} />
             </>
           )}
           <button
