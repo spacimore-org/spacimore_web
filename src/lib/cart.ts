@@ -1,7 +1,13 @@
 "use client";
 
-export type CartItem = { productId: string; quantity: number; color?: string; size?: string };
-export type CartItemOptions = Pick<CartItem, "color" | "size">;
+export type CartItemSelection = {
+  variantId?: string;
+  options?: Record<string, string>;
+  color?: string;
+  size?: string;
+};
+export type CartItem = { productId: string; quantity: number } & CartItemSelection;
+export type CartItemOptions = CartItemSelection;
 
 const cartKey = "spacimore_cart";
 
@@ -11,12 +17,29 @@ export function readCart(): CartItem[] {
     const value = JSON.parse(window.localStorage.getItem(cartKey) ?? "[]");
     if (!Array.isArray(value)) return [];
     return value
-      .filter((item) => typeof item?.productId === "string" && Number.isInteger(item.quantity) && item.quantity > 0)
+      .filter((item) =>
+        typeof item?.productId === "string" &&
+        Number.isInteger(item.quantity) &&
+        item.quantity > 0 &&
+        (item.variantId === undefined || typeof item.variantId === "string") &&
+        (item.color === undefined || (typeof item.color === "string" && item.color.length <= 40)) &&
+        (item.size === undefined || (typeof item.size === "string" && item.size.length <= 40)) &&
+        (item.options === undefined || (
+          typeof item.options === "object" &&
+          item.options !== null &&
+          !Array.isArray(item.options) &&
+          Object.keys(item.options).length <= 4 &&
+          Object.entries(item.options).every(([key, option]) =>
+            key.length <= 40 && typeof option === "string" && option.length <= 40)
+        ))
+      )
       .map((item) => ({
-        productId: item.productId,
-        quantity: item.quantity,
-        ...(typeof item.color === "string" && item.color.length <= 40 ? { color: item.color } : {}),
-        ...(typeof item.size === "string" && item.size.length <= 40 ? { size: item.size } : {}),
+        productId: item.productId as string,
+        quantity: item.quantity as number,
+        ...(typeof item.variantId === "string" ? { variantId: item.variantId } : {}),
+        ...(typeof item.options === "object" && item.options !== null ? { options: item.options as Record<string, string> } : {}),
+        ...(typeof item.color === "string" ? { color: item.color } : {}),
+        ...(typeof item.size === "string" ? { size: item.size } : {}),
       }))
       .slice(0, 100);
   } catch {
@@ -28,13 +51,14 @@ export function cartCount(): number {
   return readCart().reduce((count, item) => count + item.quantity, 0);
 }
 
-function sameCartItem(item: CartItem, productId: string, options: CartItemOptions) {
-  return item.productId === productId &&
-    (item.color ?? "") === (options.color ?? "") &&
-    (item.size ?? "") === (options.size ?? "");
+function sameCartItem(item: CartItem, productId: string, selection: CartItemSelection) {
+  if (item.productId !== productId) return false;
+  if (item.variantId || selection.variantId) return item.variantId === selection.variantId;
+  return (item.color ?? "") === (selection.color ?? "") &&
+    (item.size ?? "") === (selection.size ?? "");
 }
 
-export function addToCart(productId: string, quantity = 1, options: CartItemOptions = {}) {
+export function addToCart(productId: string, quantity = 1, options: CartItemSelection = {}) {
   if (!productId) return;
   const current = readCart();
   const existing = current.find((item) => sameCartItem(item, productId, options));
@@ -47,7 +71,7 @@ export function addToCart(productId: string, quantity = 1, options: CartItemOpti
   window.dispatchEvent(new Event("spacimore-cart-change"));
 }
 
-export function setCartQuantity(productId: string, quantity: number, options: CartItemOptions = {}) {
+export function setCartQuantity(productId: string, quantity: number, options: CartItemSelection = {}) {
   const next = quantity <= 0
     ? readCart().filter((item) => !sameCartItem(item, productId, options))
     : readCart().map((item) => sameCartItem(item, productId, options) ? { ...item, quantity } : item);

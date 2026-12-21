@@ -82,7 +82,7 @@ export default async function VendorProductsPage() {
 
   const { data: categories, error: categoriesError } = await supabase
     .from("categories")
-    .select("id, name")
+    .select("id, name, parent_id, attribute_schema")
     .eq("is_active", true)
     .order("name");
   if (categoriesError) throw categoriesError;
@@ -100,7 +100,15 @@ export default async function VendorProductsPage() {
       <p className="vendor-add-subtitle">List your product and reach more customers.</p>
 
       <section aria-label="Add a product">
-        <ProductForm cancelHref={backHref} categories={categories ?? []} />
+        <ProductForm
+          cancelHref={backHref}
+          categories={(categories ?? []).map((category) => ({
+            id: category.id,
+            name: category.name,
+            parentId: category.parent_id,
+            attributeSchema: category.attribute_schema ?? [],
+          }))}
+        />
       </section>
     </main>
   );

@@ -52,6 +52,91 @@ test("parses optional color and size labels and rejects invalid option lists", (
   assert.ok(helper.parseProductForm(form({ ...base, colorOptions: "x".repeat(41) })).error);
 });
 
+test("validates category attributes and preserves incomplete product drafts", () => {
+  const definitions = [
+    { name: "Material", type: "text", required: true },
+    { name: "Storage", type: "select", required: false, options: ["Room temperature", "Refrigerated"] },
+    { name: "Perishable", type: "boolean", required: false },
+    { name: "Features", type: "multiselect", required: false, options: ["Organic", "Gluten free"] },
+  ];
+  const attributes = helper.parseCategoryAttributeValues(
+    JSON.stringify({ Material: " Cotton ", Storage: "Refrigerated", Perishable: "false", Features: ["Organic"] }),
+    definitions,
+  );
+  assert.deepEqual(Array.from(attributes.attributes, ({ name, value }) => [name, value]), [
+    ["Material", "Cotton"],
+    ["Storage", "Refrigerated"],
+    ["Perishable", "No"],
+    ["Features", "Organic"],
+  ]);
+  assert.match(helper.parseCategoryAttributeValues("{}", definitions).error, /Material is required/);
+  assert.match(helper.parseCategoryAttributeValues(JSON.stringify({ Material: "Cotton", Storage: "Frozen" }), definitions).error, /valid value/);
+  assert.match(helper.parseCategoryAttributeValues(JSON.stringify({ Material: "Cotton", Unknown: "value" }), definitions).error, /not available/);
+
+  const draft = helper.parseProductDraftForm(form({
+    name: "Handmade bag",
+    condition: "new",
+    categoryId: "",
+    price: "",
+    compareAtPrice: "",
+    costPrice: "",
+    stock: "",
+    optionGroups: JSON.stringify([{ name: "Material", type: "text", choices: [{ label: "Cotton" }] }]),
+    variants: JSON.stringify([{ options: { Material: "Cotton" }, price: "", stockQuantity: "" }]),
+    attributes: "[]",
+    categoryAttributes: JSON.stringify({}),
+    currentStep: "3",
+  }));
+  assert.equal(draft.input.name, "Handmade bag");
+  assert.equal(draft.input.priceKobo, 0);
+  assert.equal(draft.wizardData.currentStep, "3");
+  assert.match(draft.wizardData.optionGroups, /Cotton/);
+});
+
+test("parses generic option groups, variant inventory, and product specifications", () => {
+  const parsed = helper.parseProductForm(form({
+    name: "Leather trainers",
+    price: "18500",
+    stock: "12",
+    optionGroups: JSON.stringify([
+      { name: "Color", type: "color", choices: [{ label: "Navy", color: "#172d5d" }, { label: "Cream", color: "#f5f0e6" }] },
+      { name: "Shoe size", type: "text", choices: [{ label: "UK 7" }, { label: "UK 8" }] },
+    ]),
+    variants: JSON.stringify([
+      { options: { Color: "Navy", "Shoe size": "UK 7" }, sku: "NAVY-7", price: "18500", stockQuantity: "3", unitWeightKg: "", unitLengthCm: "", unitWidthCm: "", unitHeightCm: "" },
+      { options: { Color: "Cream", "Shoe size": "UK 8" }, sku: "", price: "19500", stockQuantity: "2", unitWeightKg: "", unitLengthCm: "", unitWidthCm: "", unitHeightCm: "" },
+    ]),
+    attributes: JSON.stringify([{ name: "Material", value: "Leather" }, { name: "Care", value: "Wipe clean" }]),
+  }));
+  assert.equal(parsed.input.priceKobo, 1850000);
+  assert.equal(parsed.input.stockQuantity, 5);
+  assert.deepEqual(Array.from(parsed.input.optionGroups[0].choices, ({ label, color }) => [label, color]), [
+    ["Navy", "#172d5d"],
+    ["Cream", "#f5f0e6"],
+  ]);
+  assert.deepEqual(Array.from(parsed.input.variants, ({ priceKobo, stockQuantity }) => [priceKobo, stockQuantity]), [
+    [1850000, 3],
+    [1950000, 2],
+  ]);
+  assert.deepEqual(Array.from(parsed.input.attributes, ({ name, value }) => [name, value]), [
+    ["Material", "Leather"],
+    ["Care", "Wipe clean"],
+  ]);
+});
+
+test("rejects incomplete or duplicate product variants and invalid specifications", () => {
+  const base = {
+    name: "Bottle",
+    price: "500",
+    stock: "5",
+    optionGroups: JSON.stringify([{ name: "Capacity", type: "text", choices: [{ label: "500 ml" }] }]),
+  };
+  const validVariant = { options: { Capacity: "500 ml" }, sku: "", price: "500", stockQuantity: "5", unitWeightKg: "", unitLengthCm: "", unitWidthCm: "", unitHeightCm: "" };
+  assert.match(helper.parseProductForm(form({ ...base, variants: JSON.stringify([{ ...validVariant, stockQuantity: "" }]), attributes: "[]" })).error, /stock quantity/);
+  assert.match(helper.parseProductForm(form({ ...base, variants: JSON.stringify([validVariant, validVariant]), attributes: "[]" })).error, /only be listed once/);
+  assert.match(helper.parseProductForm(form({ ...base, variants: JSON.stringify([validVariant]), attributes: JSON.stringify([{ name: "Material", value: "" }]) })).error, /Specifications need/);
+});
+
 test("rejects invalid product input", () => {
   const base = { name: "Sneakers", price: "100", stock: "1" };
   assert.ok(helper.parseProductForm(form({ ...base, name: "x" })).error);
@@ -93,20 +178,43 @@ test("vendor product actions never publish a product directly", () => {
 test("product edits are vendor-scoped and live changes require review", () => {
   const actions = readFileSync(new URL("../src/app/vendor/products/actions.ts", import.meta.url), "utf8");
   const forms = readFileSync(new URL("../src/components/vendor-product-forms.tsx", import.meta.url), "utf8");
+  const wizard = readFileSync(new URL("../src/components/vendor-product-wizard.tsx", import.meta.url), "utf8");
   const editPage = readFileSync(new URL("../src/app/vendor/products/[id]/edit/page.tsx", import.meta.url), "utf8");
   const migration = readFileSync(new URL("../supabase/migrations/20261207190000_vendor_edit_live_products.sql", import.meta.url), "utf8");
+  const variantFix = readFileSync(new URL("../supabase/migrations/20261221020000_fix_variant_option_object_count.sql", import.meta.url), "utf8");
+  const updateAction = actions.slice(actions.indexOf("export async function updateProductAction"), actions.indexOf("export async function productStatusAction"));
   assert.match(actions, /export async function updateProductAction/);
   assert.match(actions, /\.eq\("vendor_id", vendor\.userId\)/);
   assert.match(actions, /\.in\("status", \["draft", "rejected", "live"\]\)/);
-  assert.match(actions, /product\.status === "live" \|\| input\.submitForReview \? "pending" : "draft"/);
+  assert.match(updateAction, /product\.status === "live"\s*\? "pending"\s*:\s*input\.submitForReview \? product\.status : "draft"/);
+  assert.ok(updateAction.indexOf('rpc("save_vendor_product_options"') < updateAction.indexOf('update({ status: "pending"'));
   assert.match(actions, /reviewed_by: null/);
   assert.match(actions, /uniqueRemoveImageIds/);
   assert.match(forms, /href=\{`\/vendor\/products\/\$\{productId\}\/edit`\}/);
-  assert.match(forms, /product\.requiresReview/);
+  assert.match(wizard, /product\?\.requiresReview/);
   assert.match(editPage, /product\.status === "draft" \|\| product\.status === "rejected" \|\| product\.status === "live"/);
   assert.match(editPage, /product\.status === "rejected" && product\.review_note/);
   assert.match(migration, /status in \('draft', 'pending', 'rejected', 'live'\)/);
   assert.match(migration, /status in \('draft', 'pending'\)/);
+  assert.match(variantFix, /jsonb_object_keys\(v_variant -> 'option_values'\)/);
+  assert.doesNotMatch(variantFix, /jsonb_object_length/);
+});
+
+test("the product wizard preserves drafts, ordered media, and a non-interactive preview", () => {
+  const wizard = readFileSync(new URL("../src/components/vendor-product-wizard.tsx", import.meta.url), "utf8");
+  const detail = readFileSync(new URL("../src/components/product-detail.tsx", import.meta.url), "utf8");
+  const actions = readFileSync(new URL("../src/app/vendor/products/actions.ts", import.meta.url), "utf8");
+  assert.match(wizard, /Step \{currentStep \+ 1\} of \{steps\.length\}/);
+  assert.match(wizard, /name="productId"/);
+  assert.match(wizard, /: "continue"/);
+  assert.match(wizard, /value="draft"/);
+  assert.match(wizard, /: "submit"/);
+  assert.match(wizard, /name="imageOrder"/);
+  assert.match(wizard, /previewMode/);
+  assert.match(actions, /applyProductImageOrder/);
+  assert.match(actions, /continueToStep/);
+  assert.match(detail, /\{!previewMode && product\.stock > 0/);
+  assert.match(detail, /\{!previewMode \? <div className="product-detail-utility-actions">/);
 });
 
 test("product management is separate from the add product page", () => {
@@ -121,4 +229,10 @@ test("product management is separate from the add product page", () => {
   assert.match(managePage, /\.range\(start, start \+ pageSize\)/);
   assert.match(managePage, /vendor-product-pagination/);
   assert.match(managePage, /<ProductRowActions/);
+});
+
+test("product queries disambiguate the parent category relationship", () => {
+  const listing = readFileSync(new URL("../src/lib/live-products-server.ts", import.meta.url), "utf8");
+  const detail = readFileSync(new URL("../src/app/mp/products/[id]/page.tsx", import.meta.url), "utf8");
+  assert.match(listing + detail, /categories!products_category_id_fkey\(name\)/);
 });

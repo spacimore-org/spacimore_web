@@ -107,7 +107,7 @@ export default async function ManageVendorProductsPage({
   const start = (page - 1) * pageSize;
   let query = supabase
     .from("products")
-    .select("id, name, price_kobo, stock_quantity, status, review_note, created_at, product_images(storage_path, position)")
+    .select("id, name, price_kobo, stock_quantity, status, review_note, created_at, product_images(storage_path, position), product_variants(id, is_active)")
     .eq("vendor_id", data.user.id)
     .order("created_at", { ascending: false });
   if (activeFilter !== "all") query = query.eq("status", activeFilter);
@@ -163,13 +163,21 @@ export default async function ManageVendorProductsPage({
                     {imageUrl ? <img alt="" className="vendor-product-thumb" height={56} loading="lazy" src={imageUrl} width={56} /> : null}
                     <div className="vendor-manage-product-details">
                       <strong>{product.name}</strong>
-                      <span>{naira.format(Number(product.price_kobo) / 100)} · {product.stock_quantity} in stock</span>
+                      <span>
+                        {product.status === "draft" && Number(product.price_kobo) === 0
+                          ? "Draft in progress"
+                          : `${naira.format(Number(product.price_kobo) / 100)} · ${product.stock_quantity} in stock`}
+                      </span>
                       {product.status === "rejected" && product.review_note ? <small>Reason for rejection: {product.review_note}</small> : null}
                     </div>
                     <span className={`vendor-product-status status-${product.status}`}>
                       {product.status === "pending" ? "In review" : product.status}
                     </span>
-                    {product.status !== "archived" ? <ProductStockForm productId={product.id} stock={product.stock_quantity} /> : null}
+                    {product.status !== "archived" ? (
+                      product.product_variants?.some((variant) => variant.is_active)
+                        ? <span className="vendor-products-note">Manage variant stock from Edit product.</span>
+                        : <ProductStockForm productId={product.id} stock={product.stock_quantity} />
+                    ) : null}
                     {product.status === "live" && (product.product_images?.length ?? 0) < 3
                       ? <LiveProductImageForm productId={product.id} />
                       : null}

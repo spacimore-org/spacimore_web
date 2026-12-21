@@ -81,7 +81,7 @@ export async function startCheckoutAction(
     return { error: "Your cart is empty or contains too many products." };
   }
 
-  const quantities = new Map<string, { productId: string; quantity: number; color?: string; size?: string }>();
+  const quantities = new Map<string, { productId: string; quantity: number; variantId?: string; color?: string; size?: string }>();
   for (const item of submittedItems) {
     if (
       !item ||
@@ -94,6 +94,7 @@ export async function startCheckoutAction(
       !Number.isInteger(item.quantity) ||
       item.quantity < 1 ||
       item.quantity > 100 ||
+      ("variant_id" in item && item.variant_id !== undefined && (typeof item.variant_id !== "string" || !uuidPattern.test(item.variant_id))) ||
       ("color" in item && item.color !== undefined && (typeof item.color !== "string" || item.color.length > 40)) ||
       ("size" in item && item.size !== undefined && (typeof item.size !== "string" || item.size.length > 40))
     ) {
@@ -101,18 +102,21 @@ export async function startCheckoutAction(
     }
     const color = typeof item.color === "string" ? item.color : undefined;
     const size = typeof item.size === "string" ? item.size : undefined;
-    const selectionKey = JSON.stringify([item.productId, color ?? null, size ?? null]);
+    const variantId = typeof item.variant_id === "string" ? item.variant_id : undefined;
+    if (variantId && (color || size)) return { error: "Choose either a product variant or legacy options, not both." };
+    const selectionKey = JSON.stringify([item.productId, variantId ?? null, color ?? null, size ?? null]);
     const existing = quantities.get(selectionKey);
     const quantity = (existing?.quantity ?? 0) + item.quantity;
     if (quantity > 100) return { error: "A product quantity cannot exceed 100." };
-    quantities.set(selectionKey, { productId: item.productId, quantity, color, size });
+    quantities.set(selectionKey, { productId: item.productId, quantity, variantId, color, size });
   }
 
   const reference = `spm_${randomUUID().replaceAll("-", "")}`;
   const { data: orderId, error: createError } = await supabase.rpc("create_checkout_order", {
-    p_items: [...quantities.values()].map(({ productId, quantity, color, size }) => ({
+    p_items: [...quantities.values()].map(({ productId, quantity, variantId, color, size }) => ({
       product_id: productId,
       quantity,
+      ...(variantId ? { variant_id: variantId } : {}),
       ...(color ? { color } : {}),
       ...(size ? { size } : {}),
     })),

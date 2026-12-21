@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, ChevronRight, Heart, Minus, PackageCheck, Plus, Share2, ShieldCheck, ShoppingCart, X } from "lucide-react";
 import { BrandLink } from "@/components/brand-link";
+import type { ProductOptionGroup, ProductAttribute } from "@/lib/vendor-products";
 import { addToCart, cartCount } from "@/lib/cart";
 import { addToWishlist, isWishlisted, removeFromWishlist } from "@/lib/wishlist";
 
@@ -12,12 +13,23 @@ export type ProductDetailData = {
   id: string;
   name: string;
   description: string | null;
+  brand?: string;
+  condition?: string;
   priceKobo: number;
+  compareAtPriceKobo?: number | null;
   stock: number;
   category: string;
   images: string[];
   colorOptions: string[];
   sizeOptions: string[];
+  optionGroups: ProductOptionGroup[];
+  attributes: ProductAttribute[];
+  variants: {
+    id: string;
+    options: Record<string, string>;
+    priceKobo: number;
+    stockQuantity: number;
+  }[];
 };
 
 const colorSwatches: Record<string, string> = {
@@ -47,28 +59,40 @@ function getColorSwatch(color: string) {
   return /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(normalized) ? normalized : "#dedee3";
 }
 
-export function ProductDetail({ product }: { product: ProductDetailData }) {
+export function ProductDetail({ product, previewMode = false }: { product: ProductDetailData; previewMode?: boolean }) {
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [cartItemCount, setCartItemCount] = useState(0);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedColor, setSelectedColor] = useState("");
   const [selectedSize, setSelectedSize] = useState("");
+  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
   const [wishlistSaved, setWishlistSaved] = useState(false);
   const [wishlistStatus, setWishlistStatus] = useState("");
   const [shareStatus, setShareStatus] = useState("");
   const activeImage = product.images[activeImageIndex];
-  const hasRequiredOptions = (!product.colorOptions.length || Boolean(selectedColor)) &&
-    (!product.sizeOptions.length || Boolean(selectedSize));
+  const selectedVariant = product.variants.find((variant) =>
+    product.optionGroups.length > 0 &&
+    product.optionGroups.every((group) => selectedOptions[group.name] === variant.options[group.name]),
+  );
+  const hasRequiredOptions = product.optionGroups.length > 0
+    ? Boolean(selectedVariant?.stockQuantity)
+    : (!product.colorOptions.length || Boolean(selectedColor)) &&
+      (!product.sizeOptions.length || Boolean(selectedSize));
+  const currentPrice = selectedVariant?.priceKobo ?? product.priceKobo;
+  const currentStock = selectedVariant?.stockQuantity ?? product.stock;
+  const PageContainer = previewMode ? "div" : "main";
 
   useEffect(() => {
+    if (previewMode) return;
     const refreshWishlistState = () => setWishlistSaved(isWishlisted(product.id));
     refreshWishlistState();
     window.addEventListener("spacimore-wishlist-change", refreshWishlistState);
     return () => window.removeEventListener("spacimore-wishlist-change", refreshWishlistState);
-  }, [product.id]);
+  }, [previewMode, product.id]);
 
   useEffect(() => {
+    if (previewMode) return;
     const refreshCartCount = () => setCartItemCount(cartCount());
     refreshCartCount();
     window.addEventListener("spacimore-cart-change", refreshCartCount);
@@ -77,7 +101,7 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
       window.removeEventListener("spacimore-cart-change", refreshCartCount);
       window.removeEventListener("storage", refreshCartCount);
     };
-  }, []);
+  }, [previewMode]);
 
   function toggleWishlist() {
     setWishlistStatus("");
@@ -116,8 +140,8 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
   }
 
   return (
-    <main className="product-detail">
-      <header className="product-detail-header">
+    <PageContainer className="product-detail">
+      {!previewMode ? <header className="product-detail-header">
         <BrandLink className="product-detail-brand" />
         <nav aria-label="Marketplace navigation" className="product-detail-nav">
           <Link href="/mp">Shop</Link>
@@ -137,10 +161,10 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
             </span>
           )}
         </Link>
-      </header>
+      </header> : null}
 
       <div className="product-detail-content">
-        <nav aria-label="Breadcrumb" className="product-detail-breadcrumbs">
+        {!previewMode ? <nav aria-label="Breadcrumb" className="product-detail-breadcrumbs">
           <Link href="/">Home</Link>
           <ChevronRight aria-hidden="true" size={16} />
           <Link href="/mp">Marketplace</Link>
@@ -148,7 +172,7 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
           <span>{product.category}</span>
           <ChevronRight aria-hidden="true" size={16} />
           <span aria-current="page">{product.name}</span>
-        </nav>
+        </nav> : null}
 
         <div className="product-detail-layout">
           <section aria-label="Product images" className="product-detail-gallery">
@@ -194,15 +218,71 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
           <section aria-labelledby="product-detail-title" className="product-detail-info">
             <div className="product-detail-meta">
               <span className="product-detail-category">{product.category}</span>
-              <span className={product.stock > 0 ? "product-detail-stock" : "product-detail-out"}>
-                {product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}
+              {product.condition ? <span className="product-detail-condition">{product.condition}</span> : null}
+              <span className={currentStock > 0 ? "product-detail-stock" : "product-detail-out"}>
+                {product.optionGroups.length && !selectedVariant
+                  ? `${product.stock} in stock across options`
+                  : currentStock > 0 ? `${currentStock} in stock` : "Out of stock"}
               </span>
             </div>
             <h1 id="product-detail-title">{product.name}</h1>
-            <strong className="product-detail-price">₦{(product.priceKobo / 100).toLocaleString("en-NG")}</strong>
+            {product.brand ? <p className="product-detail-brand-name">{product.brand}</p> : null}
+            <div className="product-detail-price-line">
+              <strong className="product-detail-price">₦{(currentPrice / 100).toLocaleString("en-NG")}</strong>
+              {product.compareAtPriceKobo && product.compareAtPriceKobo > currentPrice
+                ? <del className="product-detail-original-price">₦{(product.compareAtPriceKobo / 100).toLocaleString("en-NG")}</del>
+                : null}
+            </div>
             <p className="product-detail-description">{product.description || "No description provided."}</p>
 
-            {product.colorOptions.length > 0 && (
+            {product.attributes.length > 0 ? (
+              <dl className="product-detail-specifications">
+                {product.attributes.map(({ name, value }) => (
+                  <div key={name}><dt>{name}</dt><dd>{value}</dd></div>
+                ))}
+              </dl>
+            ) : null}
+
+            {product.optionGroups.map((group) => (
+              <fieldset className="product-detail-options" key={group.name}>
+                <legend>{group.name}{selectedOptions[group.name] ? `: ${selectedOptions[group.name]}` : ""}</legend>
+                <div className={group.type === "color" ? "product-detail-color-options" : "product-detail-size-options"}>
+                  {group.choices.map((choice) => {
+                    const hasStockForChoice = product.variants.some((variant) =>
+                      variant.stockQuantity > 0 &&
+                      variant.options[group.name] === choice.label &&
+                      product.optionGroups.every((otherGroup) =>
+                        otherGroup.name === group.name ||
+                        !selectedOptions[otherGroup.name] ||
+                        selectedOptions[otherGroup.name] === variant.options[otherGroup.name],
+                      ),
+                    );
+                    return (
+                      <button
+                        aria-label={`${group.name}: ${choice.label}${hasStockForChoice ? "" : ", unavailable"}`}
+                        aria-pressed={selectedOptions[group.name] === choice.label}
+                        className={selectedOptions[group.name] === choice.label ? "is-selected" : ""}
+                        disabled={!hasStockForChoice}
+                        key={choice.label}
+                        onClick={() => {
+                          setSelectedOptions((current) => ({ ...current, [group.name]: choice.label }));
+                          setAdded(false);
+                        }}
+                        title={choice.label}
+                        type="button"
+                      >
+                        {group.type === "color" ? (
+                          <span aria-hidden="true" style={{ backgroundColor: choice.color ?? "#dedee3" }} />
+                        ) : null}
+                        <span className="product-detail-color-label">{choice.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            ))}
+
+            {!product.optionGroups.length && product.colorOptions.length > 0 && (
               <fieldset className="product-detail-options">
                 <legend>Color{selectedColor ? `: ${selectedColor}` : ""}</legend>
                 <div className="product-detail-color-options">
@@ -224,7 +304,7 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
               </fieldset>
             )}
 
-            {product.sizeOptions.length > 0 && (
+            {!product.optionGroups.length && product.sizeOptions.length > 0 && (
               <fieldset className="product-detail-options">
                 <legend>Size{selectedSize ? `: ${selectedSize}` : ""}</legend>
                 <div className="product-detail-size-options">
@@ -243,7 +323,7 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
               </fieldset>
             )}
 
-            <div aria-label="Product details" className="product-detail-assurance">
+            {!previewMode ? <div aria-label="Product details" className="product-detail-assurance">
               <div>
                 <PackageCheck aria-hidden="true" size={21} />
                 <span><strong>Availability</strong><small>{product.stock > 0 ? `${product.stock} ready to order` : "Currently unavailable"}</small></span>
@@ -252,9 +332,9 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
                 <ShieldCheck aria-hidden="true" size={21} />
                 <span><strong>Secure payment</strong><small>Checkout with Paystack</small></span>
               </div>
-            </div>
+            </div> : null}
 
-            {product.stock > 0 && (
+            {!previewMode && product.stock > 0 && (
               <div className="product-detail-buy">
                 <label htmlFor="product-quantity">Quantity</label>
                 <div className="product-quantity-control">
@@ -268,10 +348,10 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
                   </button>
                   <input
                     id="product-quantity"
-                    max={product.stock}
+                    max={currentStock || product.stock}
                     min={1}
                     onChange={(event) => {
-                      setQuantity(Math.max(1, Math.min(product.stock, Number(event.target.value) || 1)));
+                      setQuantity(Math.max(1, Math.min(currentStock || product.stock, Number(event.target.value) || 1)));
                       setAdded(false);
                     }}
                     type="number"
@@ -279,8 +359,8 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
                   />
                   <button
                     aria-label="Increase quantity"
-                    disabled={quantity >= product.stock}
-                    onClick={() => { setQuantity((current) => Math.min(product.stock, current + 1)); setAdded(false); }}
+                    disabled={quantity >= (currentStock || product.stock)}
+                    onClick={() => { setQuantity((current) => Math.min(currentStock || product.stock, current + 1)); setAdded(false); }}
                     type="button"
                   >
                     <Plus aria-hidden="true" size={16} />
@@ -291,8 +371,13 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
                     disabled={!hasRequiredOptions}
                     onClick={() => {
                       addToCart(product.id, quantity, {
-                        ...(selectedColor ? { color: selectedColor } : {}),
-                        ...(selectedSize ? { size: selectedSize } : {}),
+                        ...(selectedVariant ? {
+                          variantId: selectedVariant.id,
+                          options: selectedVariant.options,
+                        } : {
+                          ...(selectedColor ? { color: selectedColor } : {}),
+                          ...(selectedSize ? { size: selectedSize } : {}),
+                        }),
                       });
                       setAdded(true);
                     }}
@@ -307,7 +392,7 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
               </div>
             )}
 
-            <div className="product-detail-utility-actions">
+            {!previewMode ? <div className="product-detail-utility-actions">
               <button
                 aria-pressed={wishlistSaved}
                 onClick={toggleWishlist}
@@ -320,18 +405,18 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
                 <Share2 aria-hidden="true" size={18} />
                 Share product
               </button>
-            </div>
-            {wishlistStatus && <p className="product-detail-action-status" role="status">{wishlistStatus}</p>}
-            {shareStatus && <p className="product-detail-share-status" role="status">{shareStatus}</p>}
+            </div> : null}
+            {!previewMode && wishlistStatus && <p className="product-detail-action-status" role="status">{wishlistStatus}</p>}
+            {!previewMode && shareStatus && <p className="product-detail-share-status" role="status">{shareStatus}</p>}
           </section>
         </div>
 
-        <section aria-labelledby="product-reviews-title" className="product-detail-reviews">
+        {!previewMode ? <section aria-labelledby="product-reviews-title" className="product-detail-reviews">
           <h2 id="product-reviews-title">Customer reviews</h2>
           <p>Product reviews aren’t available yet.</p>
-        </section>
+        </section> : null}
       </div>
-      {added && (
+      {!previewMode && added && (
         <div aria-atomic="true" aria-live="polite" className="product-detail-cart-alert" role="status">
           <span aria-hidden="true" className="product-detail-cart-alert-icon">
             <Check size={20} />
@@ -352,6 +437,6 @@ export function ProductDetail({ product }: { product: ProductDetailData }) {
           </button>
         </div>
       )}
-    </main>
+    </PageContainer>
   );
 }

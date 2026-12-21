@@ -40,6 +40,23 @@ test("selected product options are checked and saved with checkout items", () =>
   assert.match(migration, /v_size = any\(v_product\.size_options\)/);
 });
 
+test("generic variants preserve exact choices and validate price and stock at checkout", () => {
+  const cart = read("src/lib/cart.ts");
+  const detail = read("src/components/product-detail.tsx");
+  const checkout = read("src/app/mp/cart/actions.ts");
+  const migration = read("supabase/migrations/20261221000000_flexible_product_variants.sql");
+  assert.match(cart, /variantId/);
+  assert.match(cart, /options\?: Record<string, string>/);
+  assert.match(detail, /selectedVariant\.id/);
+  assert.match(detail, /product\.optionGroups\.map/);
+  assert.match(detail, /variant\.stockQuantity > 0/);
+  assert.match(checkout, /variant_id: variantId/);
+  assert.match(migration, /save_vendor_product_options/);
+  assert.match(migration, /v_variant\.stock_quantity < v_total_quantity/);
+  assert.match(migration, /v_unit_price := v_variant\.price_kobo/);
+  assert.match(migration, /is_active/);
+});
+
 test("marketplace cards link live products to the detail route", () => {
   const home = read("src/components/marketplace-home.tsx");
   const marketplace = read("src/components/mp-marketplace.tsx");

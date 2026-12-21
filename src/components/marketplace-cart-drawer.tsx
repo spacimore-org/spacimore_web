@@ -13,9 +13,13 @@ type CartProduct = {
   price_kobo: number;
   stock_quantity: number;
   imageUrl?: string;
+  variants: { id: string; options: Record<string, string>; priceKobo: number; stockQuantity: number }[];
 };
 
-type CartEntry = CartItem & { product?: CartProduct };
+type CartEntry = CartItem & {
+  product?: CartProduct;
+  variant?: CartProduct["variants"][number];
+};
 
 function formatPrice(price: number) {
   return `₦${price.toLocaleString("en-NG")}`;
@@ -43,7 +47,7 @@ export function MarketplaceCartDrawer({ onClose }: { onClose: () => void }) {
       setIsLoading(true);
       const { data, error } = await supabase
         .from("products")
-        .select("id, name, price_kobo, stock_quantity, product_images(storage_path, position)")
+        .select("id, name, price_kobo, stock_quantity, product_images(storage_path, position), product_variants(id, option_values, price_kobo, stock_quantity)")
         .eq("status", "live")
         .in("id", cart.map((item) => item.productId));
 
@@ -67,13 +71,20 @@ export function MarketplaceCartDrawer({ onClose }: { onClose: () => void }) {
           price_kobo: Number(product.price_kobo),
           stock_quantity: product.stock_quantity,
           imageUrl,
+          variants: (product.product_variants ?? []).map((variant) => ({
+            id: variant.id,
+            options: variant.option_values,
+            priceKobo: Number(variant.price_kobo),
+            stockQuantity: variant.stock_quantity,
+          })),
         }] as const;
       }));
 
-      setItems(cart.map((item) => ({
-        ...item,
-        product: productsById.get(item.productId),
-      })));
+      setItems(cart.map((item) => {
+        const product = productsById.get(item.productId);
+        const variant = product?.variants.find((candidate) => candidate.id === item.variantId);
+        return { ...item, product, variant };
+      }));
       setIsLoading(false);
     }
 
@@ -97,7 +108,9 @@ export function MarketplaceCartDrawer({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   const subtotal = items.reduce(
-    (total, item) => total + (item.product ? item.product.price_kobo / 100 * item.quantity : 0),
+    (total, item) => total + (item.product
+      ? (item.variant?.priceKobo ?? item.product.price_kobo) / 100 * item.quantity
+      : 0),
     0,
   );
 
@@ -141,8 +154,8 @@ export function MarketplaceCartDrawer({ onClose }: { onClose: () => void }) {
         ) : items.length ? (
           <>
             <div className="mobile-cart-items">
-              {items.map(({ productId, quantity, color, size, product }) => (
-                <article className="mobile-cart-item" key={`${productId}:${color ?? ""}:${size ?? ""}`}>
+              {items.map(({ productId, quantity, color, size, options, variantId, product, variant }) => (
+                <article className="mobile-cart-item" key={`${productId}:${variantId ?? `${color ?? ""}:${size ?? ""}`}`}>
                   {product?.imageUrl ? (
                     <Image
                       alt={product.name}
@@ -159,17 +172,19 @@ export function MarketplaceCartDrawer({ onClose }: { onClose: () => void }) {
                   )}
                   <div className="mobile-cart-item-details">
                     <strong>{product?.name ?? "This product is no longer available"}</strong>
-                    {color || size ? (
+                    {variant?.options ? (
+                      <small>{Object.entries(variant.options).map(([name, value]) => `${name}: ${value}`).join(" · ")}</small>
+                    ) : color || size ? (
                       <small>{[color && `Color: ${color}`, size && `Size: ${size}`].filter(Boolean).join(" · ")}</small>
-                    ) : null}
+                    ) : options ? <small>{Object.entries(options).map(([name, value]) => `${name}: ${value}`).join(" · ")}</small> : null}
                     {product ? (
                       <>
-                        <span>{formatPrice(product.price_kobo / 100)}</span>
+                        <span>{formatPrice((variant?.priceKobo ?? product.price_kobo) / 100)}</span>
                         <div aria-label={`Quantity for ${product.name}`} className="mobile-cart-quantity" role="group">
                           <button
                             aria-label={`Decrease quantity of ${product.name}`}
                             disabled={quantity <= 1}
-                            onClick={() => setCartQuantity(product.id, quantity - 1, { color, size })}
+                            onClick={() => setCartQuantity(product.id, quantity - 1, { variantId, options, color, size })}
                             type="button"
                           >
                             <Minus aria-hidden="true" size={14} />
@@ -177,8 +192,8 @@ export function MarketplaceCartDrawer({ onClose }: { onClose: () => void }) {
                           <output>{quantity}</output>
                           <button
                             aria-label={`Increase quantity of ${product.name}`}
-                            disabled={quantity >= product.stock_quantity}
-                            onClick={() => setCartQuantity(product.id, quantity + 1, { color, size })}
+                            disabled={quantity >= (variant?.stockQuantity ?? product.stock_quantity)}
+                            onClick={() => setCartQuantity(product.id, quantity + 1, { variantId, options, color, size })}
                             type="button"
                           >
                             <Plus aria-hidden="true" size={14} />
@@ -192,7 +207,7 @@ export function MarketplaceCartDrawer({ onClose }: { onClose: () => void }) {
                   <button
                     aria-label={`Remove ${product?.name ?? "unavailable product"} from cart`}
                     className="mobile-cart-remove"
-                    onClick={() => removeFromCart(productId, { color, size })}
+                    onClick={() => removeFromCart(productId, { variantId, options, color, size })}
                     type="button"
                   >
                     <Trash2 aria-hidden="true" size={17} />

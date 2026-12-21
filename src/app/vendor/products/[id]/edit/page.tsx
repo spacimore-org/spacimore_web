@@ -5,12 +5,20 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { ProductEditForm } from "@/components/vendor-product-forms";
+import type { ProductAttribute, ProductOptionGroup, ProductVariantInput } from "@/lib/vendor-products";
 import { createClient } from "@/lib/supabase/server";
 import "../../vendor-products.css";
 
 export const instant = false;
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function getDraftData(value: unknown): Record<string, string> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+  );
+}
 
 export default async function EditVendorProductPage({
   params,
@@ -38,25 +46,32 @@ export default async function EditVendorProductPage({
   if (profileError) throw profileError;
   if (profile?.verification_status !== "approved") redirect("/vendor/products/addproduct");
 
-  const [{ data: product, error: productError }, { data: categories, error: categoriesError }] = await Promise.all([
+  const [
+    { data: product, error: productError },
+    { data: categories, error: categoriesError },
+    { data: financials, error: financialsError },
+  ] = await Promise.all([
     supabase
       .from("products")
-      .select("id, name, description, price_kobo, stock_quantity, color_options, size_options, unit_weight_kg, unit_length_cm, unit_width_cm, unit_height_cm, category_id, status, review_note, product_images(id, storage_path, position)")
+      .select("id, name, description, brand, product_condition, price_kobo, compare_at_price_kobo, stock_quantity, low_stock_threshold, sku, barcode, color_options, size_options, option_groups, attributes, unit_weight_kg, unit_length_cm, unit_width_cm, unit_height_cm, category_id, subcategory_id, wizard_data, status, review_note, product_images(id, storage_path, position), product_variants(option_values, sku, price_kobo, stock_quantity, unit_weight_kg, unit_length_cm, unit_width_cm, unit_height_cm, is_active)")
       .eq("id", id)
       .eq("vendor_id", auth.user.id)
       .maybeSingle(),
-    supabase.from("categories").select("id, name, is_active").order("name"),
+    supabase.from("categories").select("id, name, parent_id, attribute_schema, is_active").order("name"),
+    supabase.from("vendor_product_financials").select("cost_price_kobo").eq("product_id", id).maybeSingle(),
   ]);
   if (productError) throw productError;
   if (categoriesError) throw categoriesError;
+  if (financialsError) throw financialsError;
   if (!product) notFound();
 
   const canEdit = product.status === "draft" || product.status === "rejected" || product.status === "live";
   const images = [...(product.product_images ?? [])]
     .sort((a, b) => a.position - b.position)
-    .map(({ id: imageId, storage_path }) => ({
+    .map(({ id: imageId, storage_path, position }) => ({
       id: imageId,
       url: supabase.storage.from("product-images").getPublicUrl(storage_path).data.publicUrl,
+      position,
     }));
 
   return (
@@ -82,22 +97,54 @@ export default async function EditVendorProductPage({
           ) : null}
           <ProductEditForm
             categories={(categories ?? [])
-              .filter((category) => category.is_active || category.id === product.category_id)
-              .map(({ id: categoryId, name }) => ({ id: categoryId, name }))}
+              .filter((category) =>
+                category.is_active ||
+                category.id === product.category_id ||
+                category.id === product.subcategory_id,
+              )
+              .map(({ id: categoryId, name, parent_id, attribute_schema }) => ({
+                id: categoryId,
+                name,
+                parentId: parent_id,
+                attributeSchema: attribute_schema ?? [],
+              }))}
             images={images}
             product={{
               id: product.id,
               name: product.name,
               description: product.description,
+              brand: product.brand,
+              condition: product.product_condition,
               priceKobo: Number(product.price_kobo),
+              compareAtPriceKobo: product.compare_at_price_kobo === null ? null : Number(product.compare_at_price_kobo),
+              costPriceKobo: financials?.cost_price_kobo === null || financials?.cost_price_kobo === undefined
+                ? null
+                : Number(financials.cost_price_kobo),
               stockQuantity: product.stock_quantity,
+              lowStockThreshold: product.low_stock_threshold,
+              sku: product.sku,
+              barcode: product.barcode,
+              subcategoryId: product.subcategory_id,
               colorOptions: product.color_options,
               sizeOptions: product.size_options,
+              optionGroups: product.option_groups as ProductOptionGroup[],
+              attributes: product.attributes as ProductAttribute[],
+              variants: (product.product_variants ?? []).filter((variant) => variant.is_active).map((variant) => ({
+                options: variant.option_values,
+                sku: variant.sku,
+                priceKobo: Number(variant.price_kobo),
+                stockQuantity: variant.stock_quantity,
+                unitWeightKg: variant.unit_weight_kg === null ? null : Number(variant.unit_weight_kg),
+                unitLengthCm: variant.unit_length_cm === null ? null : Number(variant.unit_length_cm),
+                unitWidthCm: variant.unit_width_cm === null ? null : Number(variant.unit_width_cm),
+                unitHeightCm: variant.unit_height_cm === null ? null : Number(variant.unit_height_cm),
+              })) as ProductVariantInput[],
               unitWeightKg: product.unit_weight_kg === null ? null : Number(product.unit_weight_kg),
               unitLengthCm: product.unit_length_cm === null ? null : Number(product.unit_length_cm),
               unitWidthCm: product.unit_width_cm === null ? null : Number(product.unit_width_cm),
               unitHeightCm: product.unit_height_cm === null ? null : Number(product.unit_height_cm),
               categoryId: product.category_id,
+              draftData: getDraftData(product.wizard_data),
               requiresReview: product.status === "live",
             }}
           />

@@ -62,7 +62,7 @@ export async function POST(request: Request) {
 
   const quantities = new Map<
     string,
-    { product_id: string; quantity: number; color?: string; size?: string }
+    { product_id: string; quantity: number; variant_id?: string; color?: string; size?: string }
   >();
   for (const item of body.items) {
     if (
@@ -77,13 +77,18 @@ export async function POST(request: Request) {
     }
     if (
       (item.color !== undefined && typeof item.color !== "string") ||
-      (item.size !== undefined && typeof item.size !== "string")
+      (item.size !== undefined && typeof item.size !== "string") ||
+      (item.variant_id !== undefined && (typeof item.variant_id !== "string" || !uuidPattern.test(item.variant_id)))
     ) {
       return NextResponse.json({ error: "Your cart contains invalid product options." }, { status: 400 });
     }
     const color = readString(item.color, 80);
     const size = readString(item.size, 80);
-    const lineKey = JSON.stringify([item.product_id, color, size]);
+    const variantId = typeof item.variant_id === "string" ? item.variant_id : "";
+    if (variantId && (color || size)) {
+      return NextResponse.json({ error: "Choose either a product variant or legacy options, not both." }, { status: 400 });
+    }
+    const lineKey = JSON.stringify([item.product_id, variantId, color, size]);
     const existing = quantities.get(lineKey);
     const quantity = (existing?.quantity ?? 0) + (item.quantity as number);
     if (quantity > 100) {
@@ -92,6 +97,7 @@ export async function POST(request: Request) {
     quantities.set(lineKey, {
       product_id: item.product_id,
       quantity,
+      ...(variantId ? { variant_id: variantId } : {}),
       ...(color ? { color } : {}),
       ...(size ? { size } : {}),
     });

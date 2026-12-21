@@ -15,17 +15,25 @@ type CartProduct = {
   price_kobo: number;
   stock_quantity: number;
   product_images: { storage_path: string; position: number }[];
+  product_variants: CartProductVariant[];
+};
+type CartProductVariant = {
+  id: string;
+  option_values: Record<string, string>;
+  price_kobo: number;
+  stock_quantity: number;
 };
 
 type RecommendedProduct = Omit<CartProduct, "product_images"> & {
   color_options: string[] | null;
   size_options: string[] | null;
+  option_groups: { name: string }[] | null;
   imageUrl?: string;
 };
-type PendingRemoval = Pick<CartItem, "productId" | "color" | "size"> & { name: string };
+type PendingRemoval = Pick<CartItem, "productId" | "variantId" | "options" | "color" | "size"> & { name: string };
 
 export default function CartPage() {
-  const [items, setItems] = useState<(CartItem & { product?: CartProduct })[]>([]);
+  const [items, setItems] = useState<(CartItem & { product?: CartProduct; variant?: CartProductVariant })[]>([]);
   const [recommendedProducts, setRecommendedProducts] = useState<RecommendedProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [cartError, setCartError] = useState("");
@@ -62,7 +70,7 @@ export default function CartPage() {
         const supabase = createClient();
         const { data, error } = await supabase
           .from("products")
-          .select("id, name, price_kobo, stock_quantity, color_options, size_options, product_images(storage_path, position)")
+          .select("id, name, price_kobo, stock_quantity, color_options, size_options, option_groups, product_images(storage_path, position), product_variants(id, option_values, price_kobo, stock_quantity)")
           .eq("status", "live")
           .gt("stock_quantity", 0)
           .order("created_at", { ascending: false })
@@ -85,6 +93,8 @@ export default function CartPage() {
             stock_quantity: product.stock_quantity,
             color_options: product.color_options,
             size_options: product.size_options,
+            option_groups: product.option_groups,
+            product_variants: product.product_variants ?? [],
             imageUrl: firstImage
               ? supabase.storage.from("product-images").getPublicUrl(firstImage.storage_path).data.publicUrl
               : undefined,
@@ -98,7 +108,7 @@ export default function CartPage() {
       const [productsResult, feeResult] = await Promise.all([
         supabase
           .from("products")
-          .select("id, name, price_kobo, stock_quantity, product_images(storage_path, position)")
+          .select("id, name, price_kobo, stock_quantity, product_images(storage_path, position), product_variants(id, option_values, price_kobo, stock_quantity)")
           .eq("status", "live")
           .in("id", cart.map((item) => item.productId)),
         supabase.rpc("get_checkout_delivery_fee_kobo"),
@@ -112,10 +122,11 @@ export default function CartPage() {
         return;
       }
 
-      setItems(cart.map((item) => ({
-        ...item,
-        product: (productsResult.data ?? []).find((product) => product.id === item.productId),
-      })));
+      setItems(cart.map((item) => {
+        const product = (productsResult.data ?? []).find((candidate) => candidate.id === item.productId);
+        const variant = product?.product_variants?.find((candidate) => candidate.id === item.variantId);
+        return { ...item, product, variant };
+      }));
 
       const feeKobo = Number(feeResult.data);
       if (feeResult.error) {
@@ -174,9 +185,17 @@ export default function CartPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [showSignInPrompt]);
 
-  const subtotal = items.reduce((sum, item) => sum + (item.product ? Number(item.product.price_kobo) / 100 * item.quantity : 0), 0);
+  const subtotal = items.reduce((sum, item) => sum + (
+    item.product
+      ? Number(item.variant?.price_kobo ?? item.product.price_kobo) / 100 * item.quantity
+      : 0
+  ), 0);
   const total = deliveryFeeKobo === null ? null : subtotal + deliveryFeeKobo / 100;
-  const hasUnavailableItems = items.some((item) => !item.product);
+  const hasUnavailableItems = items.some((item) =>
+    !item.product ||
+    (item.variantId && (!item.variant || item.variant.stock_quantity < item.quantity)) ||
+    (!item.variantId && item.product.stock_quantity < item.quantity),
+  );
 
   return (
     <main className="cart-page">
@@ -203,15 +222,17 @@ export default function CartPage() {
         <>
           <div className="cart-layout">
             <section className="cart-items" aria-label="Cart items">
-              {items.map(({ product, productId, quantity, color, size }) => product ? (
-                <article className="cart-item" key={`${product.id}:${color ?? ""}:${size ?? ""}`}>
+              {items.map(({ product, variant, productId, quantity, variantId, options, color, size }) => product && (!variantId || variant) ? (
+                <article className="cart-item" key={`${product.id}:${variantId ?? `${color ?? ""}:${size ?? ""}`}`}>
                   {product.product_images?.length ? (
                     <Image alt={product.name} height={120} src={createClient().storage.from("product-images").getPublicUrl([...product.product_images].sort((a, b) => a.position - b.position)[0].storage_path).data.publicUrl} unoptimized width={120} />
                   ) : <div className="cart-item-placeholder">No image</div>}
                   <div className="cart-item-info">
                     <Link href={`/mp/products/${product.id}`}><strong>{product.name}</strong></Link>
-                    <span>₦{(Number(product.price_kobo) / 100).toLocaleString("en-NG")}</span>
-                    {color || size ? <span>{[color && `Color: ${color}`, size && `Size: ${size}`].filter(Boolean).join(" · ")}</span> : null}
+                    <span>₦{(Number(variant?.price_kobo ?? product.price_kobo) / 100).toLocaleString("en-NG")}</span>
+                    {variant?.option_values ? (
+                      <span>{Object.entries(variant.option_values).map(([name, value]) => `${name}: ${value}`).join(" · ")}</span>
+                    ) : color || size ? <span>{[color && `Color: ${color}`, size && `Size: ${size}`].filter(Boolean).join(" · ")}</span> : null}
                     <div className="cart-item-quantity">
                       <span>Quantity</span>
                       <div aria-label={`Quantity for ${product.name}`} className="cart-item-quantity-control" role="group">
@@ -219,7 +240,7 @@ export default function CartPage() {
                           aria-label={`Decrease quantity of ${product.name}`}
                           className="cart-item-quantity-button"
                           disabled={quantity <= 1}
-                          onClick={() => setCartQuantity(product.id, Math.max(1, quantity - 1), { color, size })}
+                          onClick={() => setCartQuantity(product.id, Math.max(1, quantity - 1), { variantId, options, color, size })}
                           type="button"
                         >
                           <Minus aria-hidden="true" size={16} />
@@ -228,8 +249,8 @@ export default function CartPage() {
                         <button
                           aria-label={`Increase quantity of ${product.name}`}
                           className="cart-item-quantity-button"
-                          disabled={quantity >= product.stock_quantity}
-                          onClick={() => setCartQuantity(product.id, Math.min(product.stock_quantity, quantity + 1), { color, size })}
+                          disabled={quantity >= (variant?.stock_quantity ?? product.stock_quantity)}
+                          onClick={() => setCartQuantity(product.id, Math.min(variant?.stock_quantity ?? product.stock_quantity, quantity + 1), { variantId, options, color, size })}
                           type="button"
                         >
                           <Plus aria-hidden="true" size={16} />
@@ -239,7 +260,7 @@ export default function CartPage() {
                     <button
                       aria-label={`Delete ${product.name} from cart`}
                       className="cart-item-remove-button"
-                      onClick={() => setPendingRemoval({ productId: product.id, name: product.name, color, size })}
+                      onClick={() => setPendingRemoval({ productId: product.id, name: product.name, variantId, options, color, size })}
                       title="Delete from cart"
                       type="button"
                     >
@@ -248,15 +269,16 @@ export default function CartPage() {
                   </div>
                 </article>
               ) : (
-                <article className="cart-item cart-item-unavailable" key={`${productId}:${color ?? ""}:${size ?? ""}`}>
+                <article className="cart-item cart-item-unavailable" key={`${productId}:${variantId ?? `${color ?? ""}:${size ?? ""}`}`}>
                   <div className="cart-item-placeholder">Unavailable</div>
                   <div className="cart-item-info">
                     <strong>This product is no longer available</strong>
-                    {color || size ? <span>{[color && `Color: ${color}`, size && `Size: ${size}`].filter(Boolean).join(" · ")}</span> : null}
+                    {options ? <span>{Object.entries(options).map(([name, value]) => `${name}: ${value}`).join(" · ")}</span> :
+                      color || size ? <span>{[color && `Color: ${color}`, size && `Size: ${size}`].filter(Boolean).join(" · ")}</span> : null}
                     <button
                       aria-label="Delete unavailable product from cart"
                       className="cart-item-remove-button"
-                      onClick={() => setPendingRemoval({ productId, name: "This unavailable product", color, size })}
+                      onClick={() => setPendingRemoval({ productId, name: "This unavailable product", variantId, options, color, size })}
                       title="Delete from cart"
                       type="button"
                     >
@@ -277,7 +299,13 @@ export default function CartPage() {
                 onSubmit={() => setSignInPromptDismissed(false)}
               >
                 <h3>Delivery address</h3>
-                <input name="items" type="hidden" value={JSON.stringify(items.map(({ productId, quantity, color, size }) => ({ productId, quantity, color, size })))} />
+                <input name="items" type="hidden" value={JSON.stringify(items.map(({ productId, quantity, variantId, color, size }) => ({
+                  productId,
+                  quantity,
+                  ...(variantId ? { variant_id: variantId } : {}),
+                  ...(color ? { color } : {}),
+                  ...(size ? { size } : {}),
+                })))} />
                 <label>Recipient name<input autoComplete="name" maxLength={120} name="full_name" placeholder="e.g. Jane Doe" required /></label>
                 <label>Phone
                   <input
@@ -358,7 +386,7 @@ export default function CartPage() {
                     <div className="cart-recommendation-info">
                       <Link className="cart-recommendation-name" href={`/mp/products/${product.id}`}>{product.name}</Link>
                       <strong>₦{(product.price_kobo / 100).toLocaleString("en-NG")}</strong>
-                      {product.color_options?.length || product.size_options?.length ? (
+                      {product.color_options?.length || product.size_options?.length || product.option_groups?.length ? (
                         <Link className="cart-recommendation-options" href={`/mp/products/${product.id}`}>
                           Choose options <ArrowRight aria-hidden="true" size={15} />
                         </Link>
@@ -403,6 +431,8 @@ export default function CartPage() {
                 className="cart-delete-confirm"
                 onClick={() => {
                   removeFromCart(pendingRemoval.productId, {
+                    variantId: pendingRemoval.variantId,
+                    options: pendingRemoval.options,
                     color: pendingRemoval.color,
                     size: pendingRemoval.size,
                   });

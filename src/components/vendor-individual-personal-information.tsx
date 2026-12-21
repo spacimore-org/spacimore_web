@@ -140,7 +140,7 @@ export function VendorIndividualPersonalInformationForm({
                   </span>
                 </span>
               </div>
-              <small className="vendor-nin-help">Not needed for account verification and won&apos;t be saved during signup.</small>
+              {/* <small className="vendor-nin-help">Not needed for account verification and won&apos;t be saved during signup.</small> */}
               <div className="vendor-business-input">
                 <UserRound aria-hidden="true" />
                 <input autoComplete="off" id="vendor-personal-nin" inputMode="numeric" maxLength={11} onChange={(event) => update("nin", event.currentTarget.value.replace(/\D/g, "").slice(0, 11))} pattern="[0-9]{11}" placeholder="Enter 11-digit NIN" value={value.nin} />

@@ -7,7 +7,7 @@ export async function getLiveProducts(): Promise<MarketplaceProduct[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
-    .select("id, name, price_kobo, categories(name), product_images(storage_path, position)")
+    .select("id, name, price_kobo, categories!products_category_id_fkey(name), product_images(storage_path, position)")
     .eq("status", "live")
     .gt("stock_quantity", 0)
     .order("created_at", { ascending: false })
