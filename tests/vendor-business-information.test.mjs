@@ -260,15 +260,16 @@ test("NIN and business registration inputs remain without QoreID consent checks"
   assert.doesNotMatch(personalForm + ownerForm, /QoreID|ninConsent/);
 });
 
-test("business payout form enables owner personal accounts and disables business accounts", () => {
+test("business payout form uses only owner personal accounts", () => {
   const form = readFileSync(new URL("../src/components/vendor-store-bank.tsx", import.meta.url), "utf8");
   const migration = readFileSync(new URL("../supabase/migrations/20261219010000_vendor_payout_account_type.sql", import.meta.url), "utf8");
 
   assert.match(form, /<select[\s\S]*banks\.map/);
   assert.match(form, /maxLength=\{10\}/);
   assert.match(form, /pattern="\[0-9\]\{10\}"/);
-  assert.match(form, /Personal account \(business owner\)/);
-  assert.match(form, /option disabled value="business">Business account \(coming soon\)/);
+  assert.doesNotMatch(form, /vendor-payout-account-type/);
+  assert.doesNotMatch(form, /Payout Account Type/);
+  assert.doesNotMatch(form, /Business account/);
   assert.doesNotMatch(form, /registered business account name/);
   assert.match(form, /fetch\("\/api\/paystack\/resolve-account"/);
   assert.match(form, /<label htmlFor="vendor-bank-account-name">Account Name<\/label>/);

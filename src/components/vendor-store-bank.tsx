@@ -165,7 +165,11 @@ export function VendorStoreBankForm({
             );
             return;
           }
-          const payoutDetails = { ...value, accountName: resolvedAccountName };
+          const payoutDetails = {
+            ...value,
+            accountName: resolvedAccountName,
+            accountType: "personal" as const,
+          };
           onChange(payoutDetails);
           onContinue(payoutDetails);
         }}>
@@ -202,27 +206,6 @@ export function VendorStoreBankForm({
             </div>
             {bankListError && <p className="form-message form-message-error" role="alert">{bankListError}</p>}
           </div>
-          {sellerType === "business" && (
-            <div className="vendor-business-field">
-              <label htmlFor="vendor-payout-account-type">Payout Account Type *</label>
-              <div className="vendor-business-input">
-                <UserRound aria-hidden="true" />
-                <select
-                  id="vendor-payout-account-type"
-                  onChange={(event) => {
-                    if (event.target.value === "personal") {
-                      onChange({ ...value, accountType: "personal" });
-                    }
-                  }}
-                  required
-                  value={value.accountType}
-                >
-                  <option value="personal">Personal account (business owner)</option>
-                  <option disabled value="business">Business account (coming soon)</option>
-                </select>
-              </div>
-            </div>
-          )}
           <div className="vendor-business-field">
             <label htmlFor="vendor-bank-number">Account Number *</label>
             <div className="vendor-business-input">
