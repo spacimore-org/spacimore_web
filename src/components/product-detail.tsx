@@ -184,6 +184,7 @@ export function ProductDetail({ product, previewMode = false }: { product: Produ
                   fill
                   priority
                   sizes="(max-width: 760px) 100vw, 58vw"
+                  style={{ objectFit: "contain" }}
                   src={activeImage}
                   unoptimized
                 />

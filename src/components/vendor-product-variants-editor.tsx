@@ -1,9 +1,10 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   ProductAttribute,
+  ProductOptionChoice,
   ProductOptionGroup,
   ProductVariantInput,
 } from "@/lib/vendor-products";
@@ -21,6 +22,28 @@ type DraftVariant = {
 };
 
 export type InitialDraftVariant = Omit<DraftVariant, "enabled">;
+
+const popularColors: ProductOptionChoice[] = [
+  { label: "Black", color: "#111827" },
+  { label: "White", color: "#ffffff" },
+  { label: "Gray", color: "#808080" },
+  { label: "Silver", color: "#c0c0c0" },
+  { label: "Red", color: "#d32f2f" },
+  { label: "Maroon", color: "#800000" },
+  { label: "Pink", color: "#ec4899" },
+  { label: "Orange", color: "#f97316" },
+  { label: "Yellow", color: "#facc15" },
+  { label: "Gold", color: "#d4af37" },
+  { label: "Green", color: "#15803d" },
+  { label: "Teal", color: "#0f766e" },
+  { label: "Blue", color: "#2563eb" },
+  { label: "Navy", color: "#1e3a8a" },
+  { label: "Purple", color: "#7e22ce" },
+  { label: "Brown", color: "#8b4513" },
+  { label: "Beige", color: "#d6c3a1" },
+  { label: "Cream", color: "#fffdd0" },
+];
+const euShoeSizes = Array.from({ length: 10 }, (_, index) => String(index + 38));
 
 function combinations(groups: ProductOptionGroup[]) {
   if (!groups.length || groups.some((group) => !group.name.trim() || !group.choices.some(({ label }) => label.trim()))) return [];
@@ -76,9 +99,25 @@ export function VendorProductVariantsEditor({
   const [newGroupName, setNewGroupName] = useState("");
   const [newGroupType, setNewGroupType] = useState<"text" | "color">("text");
   const [newChoiceLabels, setNewChoiceLabels] = useState("");
+  const [newColorChoices, setNewColorChoices] = useState<ProductOptionChoice[]>([]);
+  const [pendingColorChoices, setPendingColorChoices] = useState<ProductOptionChoice[]>([]);
+  const [colorPickerOpen, setColorPickerOpen] = useState(false);
+  const [customColorName, setCustomColorName] = useState("");
+  const [customColorValue, setCustomColorValue] = useState("#777777");
+  const [colorPickerError, setColorPickerError] = useState("");
+  const [newShoeSizes, setNewShoeSizes] = useState<string[]>([]);
   const [editorError, setEditorError] = useState("");
+  const colorPickerRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = colorPickerRef.current;
+    if (!dialog) return;
+    if (colorPickerOpen && !dialog.open) dialog.showModal();
+    if (!colorPickerOpen && dialog.open) dialog.close();
+  }, [colorPickerOpen]);
 
   const variantCombinations = useMemo(() => combinations(groups), [groups]);
+  const isNewSizeOption = newGroupType === "text" && /size/i.test(newGroupName);
   const visibleVariants = variantCombinations.map((options) => {
     const key = variantKey(options, groups);
     return {
@@ -117,7 +156,8 @@ export function VendorProductVariantsEditor({
 
   function addGroup() {
     const name = newGroupName.trim();
-    const choices = newChoiceLabels.split(",").map((label) => label.trim()).filter(Boolean);
+    const enteredChoices = newChoiceLabels.split(",").map((label) => label.trim()).filter(Boolean);
+    const choices = [...(isNewSizeOption ? newShoeSizes : []), ...enteredChoices];
     if (!name || !choices.length) {
       setEditorError("Give the option a name and add at least one choice.");
       return;
@@ -139,7 +179,9 @@ export function VendorProductVariantsEditor({
       type: newGroupType,
       choices: choices.map((label) => ({
         label,
-        ...(newGroupType === "color" ? { color: "#777777" } : {}),
+        ...(newGroupType === "color" ? {
+          color: newColorChoices.find((choice) => choice.label.toLocaleLowerCase() === label.toLocaleLowerCase())?.color ?? "#777777",
+        } : {}),
       })),
     }];
     if (combinations(nextGroups).length > 100) {
@@ -149,7 +191,50 @@ export function VendorProductVariantsEditor({
     setGroups(nextGroups);
     setNewGroupName("");
     setNewChoiceLabels("");
+    setNewColorChoices([]);
+    setNewShoeSizes([]);
     setEditorError("");
+  }
+
+  function openColorPicker() {
+    setPendingColorChoices(newColorChoices);
+    setColorPickerError("");
+    setColorPickerOpen(true);
+  }
+
+  function togglePendingColor(choice: ProductOptionChoice) {
+    setPendingColorChoices((current) => current.some(({ label }) => label === choice.label)
+      ? current.filter(({ label }) => label !== choice.label)
+      : [...current, choice]);
+  }
+
+  function addCustomColor() {
+    const label = customColorName.trim();
+    if (!label) {
+      setColorPickerError("Enter a name for the custom color.");
+      return;
+    }
+    if (pendingColorChoices.some((choice) => choice.label.toLocaleLowerCase() === label.toLocaleLowerCase())) {
+      setColorPickerError("That color is already selected.");
+      return;
+    }
+    if (pendingColorChoices.length >= 20) {
+      setColorPickerError("A product can have up to 20 choices for this option.");
+      return;
+    }
+    setPendingColorChoices((current) => [...current, { label, color: customColorValue }]);
+    setCustomColorName("");
+    setColorPickerError("");
+  }
+
+  function applyColorChoices() {
+    if (!pendingColorChoices.length) {
+      setColorPickerError("Choose at least one color.");
+      return;
+    }
+    setNewColorChoices(pendingColorChoices);
+    setNewChoiceLabels(pendingColorChoices.map(({ label }) => label).join(", "));
+    setColorPickerOpen(false);
   }
 
   function updateGroup(index: number, patch: Partial<ProductOptionGroup>) {
@@ -301,15 +386,58 @@ export function VendorProductVariantsEditor({
           </label>
           <label>
             Display style
-            <select onChange={(event) => setNewGroupType(event.currentTarget.value as "text" | "color")} value={newGroupType}>
+            <select
+              onChange={(event) => {
+                const type = event.currentTarget.value as "text" | "color";
+                setNewGroupType(type);
+                if (type === "color") openColorPicker();
+              }}
+              value={newGroupType}
+            >
               <option value="text">Choice buttons</option>
               <option value="color">Color swatches</option>
             </select>
           </label>
           <label className="vendor-option-new-values">
-            Choices, separated by commas
-            <input onChange={(event) => setNewChoiceLabels(event.currentTarget.value)} placeholder="e.g. UK 7, UK 8, UK 9" value={newChoiceLabels} />
+            {newGroupType === "color" ? "Colors" : isNewSizeOption ? "Custom sizes" : "Choices, separated by commas"}
+            {newGroupType === "color" ? (
+              <div className="vendor-option-color-input">
+                <input aria-label="Selected colors" placeholder="Choose colors" readOnly value={newChoiceLabels} />
+                <button className="vendor-configurator-add-choice" onClick={openColorPicker} type="button">
+                  Choose colors
+                </button>
+              </div>
+            ) : (
+              <input
+                onChange={(event) => setNewChoiceLabels(event.currentTarget.value)}
+                placeholder={isNewSizeOption ? "Other sizes, e.g. UK 7, UK 8" : "e.g. 500 ml, 1 L"}
+                value={newChoiceLabels}
+              />
+            )}
           </label>
+          {isNewSizeOption ? (
+            <details className="vendor-size-picker">
+              <summary>EU shoe sizes (38-47): {newShoeSizes.length} selected</summary>
+              <p>Select the sizes you have in stock. Add other sizing systems in Custom sizes.</p>
+              <div className="vendor-size-picker-options">
+                {euShoeSizes.map((size) => (
+                  <label className="vendor-size-picker-option" key={size}>
+                    <input
+                      checked={newShoeSizes.includes(size)}
+                      onChange={(event) => {
+                        const checked = event.currentTarget.checked;
+                        setNewShoeSizes((current) => checked
+                          ? [...current, size]
+                          : current.filter((value) => value !== size));
+                      }}
+                      type="checkbox"
+                    />
+                    {size}
+                  </label>
+                ))}
+              </div>
+            </details>
+          ) : null}
           <button className="vendor-configurator-add-button" disabled={groups.length >= 4} onClick={addGroup} type="button">
             <Plus aria-hidden="true" size={16} /> Add option
           </button>
@@ -426,6 +554,66 @@ export function VendorProductVariantsEditor({
         </button>
       </div>
       <p className="vendor-configurator-footnote">Shipping measurements here can vary by variant; the product-level measurements below are used as a fallback.</p>
+      <dialog
+        aria-labelledby="vendor-color-picker-title"
+        className="vendor-color-picker-dialog"
+        onCancel={(event) => {
+          event.preventDefault();
+          setColorPickerOpen(false);
+        }}
+        onClose={() => setColorPickerOpen(false)}
+        ref={colorPickerRef}
+      >
+        <div className="vendor-color-picker-content">
+          <div className="vendor-color-picker-heading">
+            <div>
+              <h3 id="vendor-color-picker-title">Choose product colors</h3>
+              <p>Select all colors you sell. Add a custom color if it is not listed.</p>
+            </div>
+            <button aria-label="Close color picker" className="vendor-configurator-remove" onClick={() => setColorPickerOpen(false)} type="button">
+              Close
+            </button>
+          </div>
+          <div className="vendor-color-picker-grid">
+            {popularColors.map((choice) => {
+              const selected = pendingColorChoices.some(({ label }) => label === choice.label);
+              return (
+                <button
+                  aria-pressed={selected}
+                  className="vendor-color-picker-choice"
+                  key={choice.label}
+                  onClick={() => togglePendingColor(choice)}
+                  type="button"
+                >
+                  <span aria-hidden="true" style={{ backgroundColor: choice.color }} />
+                  {choice.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="vendor-color-picker-custom">
+            <label>
+              Custom color name
+              <input maxLength={40} onChange={(event) => setCustomColorName(event.currentTarget.value)} placeholder="e.g. Rose gold" value={customColorName} />
+            </label>
+            <label>
+              Color
+              <input aria-label="Custom color swatch" onChange={(event) => setCustomColorValue(event.currentTarget.value)} type="color" value={customColorValue} />
+            </label>
+            <button className="vendor-configurator-add-choice" onClick={addCustomColor} type="button">Add custom color</button>
+          </div>
+          {pendingColorChoices.length ? (
+            <p className="vendor-color-picker-selected">{pendingColorChoices.length} color{pendingColorChoices.length === 1 ? "" : "s"} selected</p>
+          ) : null}
+          {colorPickerError ? <p className="vendor-product-error" role="alert">{colorPickerError}</p> : null}
+          <div className="vendor-color-picker-actions">
+            <button className="vendor-configurator-add-choice" onClick={() => setColorPickerOpen(false)} type="button">Cancel</button>
+            <button className="vendor-configurator-add-button" disabled={!pendingColorChoices.length} onClick={applyColorChoices} type="button">
+              Use selected colors
+            </button>
+          </div>
+        </div>
+      </dialog>
     </section>
   );
 }

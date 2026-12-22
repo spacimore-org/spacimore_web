@@ -26,6 +26,19 @@ test("converts naira to kobo without floating point errors", () => {
   }
 });
 
+test("filters saved category attributes to fields available for the selected category", () => {
+  const values = { Brand: "Xiaomi", Model: "A7", Unknown: "stale value" };
+  const definitions = [
+    { name: "Brand", type: "text", required: false },
+    { name: "Model", type: "text", required: false },
+  ];
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(helper.filterCategoryAttributeValues(values, definitions))),
+    { Brand: "Xiaomi", Model: "A7" },
+  );
+  assert.equal(Object.keys(helper.filterCategoryAttributeValues(values, [])).length, 0);
+});
+
 test("parses a valid product and maps the intent to review submission", () => {
   const base = { name: " Sneakers ", price: "18500", stock: "10", description: "", categoryId: "" };
   const draft = helper.parseProductForm(form({ ...base, intent: "draft" }));

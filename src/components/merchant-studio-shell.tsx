@@ -63,7 +63,7 @@ export function MerchantStudioShell({
             href="/vendor/merchant-studio/subscription"
           >
             <CreditCard aria-hidden="true" size={18} />
-            <span>My Subscription</span>
+            <span>Preference Tier</span>
           </Link>
           {hasWarehousing ? (
             <>

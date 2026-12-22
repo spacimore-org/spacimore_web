@@ -108,6 +108,14 @@ export function nairaToKobo(value: string) {
   return kobo > 0 ? kobo : null;
 }
 
+export function filterCategoryAttributeValues(
+  values: Record<string, string | string[]>,
+  definitions: ProductCategoryAttributeDefinition[],
+): Record<string, string | string[]> {
+  const availableNames = new Set(definitions.map(({ name }) => name));
+  return Object.fromEntries(Object.entries(values).filter(([name]) => availableNames.has(name)));
+}
+
 const draftFieldNames = [
   "name",
   "description",

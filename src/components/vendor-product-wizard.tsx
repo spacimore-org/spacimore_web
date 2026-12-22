@@ -13,6 +13,7 @@ import { VendorProductVariantsEditor } from "@/components/vendor-product-variant
 import {
   maxProductImageBytes,
   maxProductImages,
+  filterCategoryAttributeValues,
   type ProductAttribute,
   type ProductCategoryAttributeDefinition,
   type ProductOptionGroup,
@@ -77,19 +78,22 @@ function getInitialCategoryValues(
   product: ProductWizardProduct | undefined,
   draftData: ProductWizardDraft,
 ): Record<string, string | string[]> {
+  const definitions = categories.find(({ id }) => id === categoryId)?.attributeSchema ?? [];
   const saved = readDraftRecord<Record<string, string | string[]>>(draftData, "categoryAttributes");
-  if (Object.keys(saved).length || draftData.categoryAttributes) return saved;
-  const schema = categories.find(({ id }) => id === categoryId)?.attributeSchema ?? [];
-  return Object.fromEntries(
+  if (Object.keys(saved).length || draftData.categoryAttributes) {
+    return filterCategoryAttributeValues(saved, definitions);
+  }
+  const productValues = Object.fromEntries(
     (product?.attributes ?? [])
-      .filter(({ name }) => schema.some((definition) => definition.name === name))
+      .filter(({ name }) => definitions.some((definition) => definition.name === name))
       .map(({ name, value }) => {
-        const definition = schema.find((item) => item.name === name);
+        const definition = definitions.find((item) => item.name === name);
         if (definition?.type === "multiselect") return [name, value.split(",").map((item) => item.trim()).filter(Boolean)];
         if (definition?.type === "boolean") return [name, value === "Yes" ? "true" : "false"];
         return [name, value];
       }),
   );
+  return filterCategoryAttributeValues(productValues, definitions);
 }
 
 function readDraftArray<T>(draft: ProductWizardDraft, key: string): T[] {
@@ -376,10 +380,12 @@ export function VendorProductWizard({
   const [removedImageIds, setRemovedImageIds] = useState<string[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const draftData = product?.draftData ?? emptyDraftData;
-  const [categoryId, setCategoryId] = useState(product?.categoryId ?? "");
-  const [subcategoryId, setSubcategoryId] = useState(product?.subcategoryId ?? "");
+  const initialCategoryId = product?.categoryId || draftValue(draftData, "categoryId", "");
+  const initialSubcategoryId = product?.subcategoryId || draftValue(draftData, "subcategoryId", "");
+  const [categoryId, setCategoryId] = useState(initialCategoryId);
+  const [subcategoryId, setSubcategoryId] = useState(initialSubcategoryId);
   const [categoryValues, setCategoryValues] = useState<Record<string, string | string[]>>(
-    () => getInitialCategoryValues(categories, product?.categoryId ?? "", product, draftData),
+    () => getInitialCategoryValues(categories, initialCategoryId, product, draftData),
   );
   const [name, setName] = useState(product?.name ?? "");
   const [brand, setBrand] = useState(draftValue(draftData, "brand", product?.brand ?? ""));
@@ -594,9 +600,11 @@ export function VendorProductWizard({
                 <select
                   name="categoryId"
                               onChange={(event) => {
-                                setCategoryId(event.currentTarget.value);
+                                const nextCategoryId = event.currentTarget.value;
+                                setCategoryId(nextCategoryId);
                                 setSubcategoryId("");
-                                setCategoryValues({});
+                                const definitions = categories.find(({ id }) => id === nextCategoryId)?.attributeSchema ?? [];
+                                setCategoryValues((current) => filterCategoryAttributeValues(current, definitions));
                               }}
                   value={categoryId}
                 >
@@ -743,7 +751,7 @@ export function VendorProductWizard({
             <ul className="vendor-review-summary">
               <li><strong>Category:</strong> {[categoriesById.get(categoryId)?.name, categoriesById.get(subcategoryId)?.name].filter(Boolean).join(" / ") || "Not selected"}</li>
               <li><strong>Images:</strong> {savedImages.length - removedImageIds.length + files.length} / 3</li>
-              <li><strong>Selling price:</strong> {price ? `₦${Number(price).toLocaleString("en-NG")}` : "Not set"}</li>
+              <li><strong>Selling price:</strong> {currentPrice > 0 ? `₦${(currentPrice / 100).toLocaleString("en-NG")}` : "Not set"}</li>
               {discount ? <li><strong>Discount:</strong> {discount}%</li> : null}
             </ul>
           </section>

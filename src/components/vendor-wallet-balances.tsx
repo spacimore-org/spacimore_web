@@ -17,7 +17,8 @@ export function WalletBalances({ compact = false, walletHref }: VendorWalletBala
         <div>
           <span className="vendor-wallet-balances-eyebrow">FINANCE &amp; PAYMENTS</span>
           <h2 id="vendor-wallet-balances-title">{compact ? "Wallet snapshot" : "Your balances"}</h2>
-          <p>Placeholder balances while wallet services are in development.</p>
+          {/* <p>Placeholder balances while wallet services are in development.</p> */}
+          <p>Wallet and SpaceKoin Balance</p>
         </div>
         {compact && walletHref ? (
           <Link className="vendor-wallet-balances-link" href={walletHref}>
@@ -45,8 +46,13 @@ export function WalletBalances({ compact = false, walletHref }: VendorWalletBala
         </article>
       </div>
 
-      <p className="vendor-wallet-balances-note">
+      {/* <p className="vendor-wallet-balances-note">
         Wallet services are not live yet. These placeholder balances do not represent funds or rewards.
+      </p> */}
+
+
+      <p className="vendor-wallet-balances-note">
+        Wallet services are not live yet.
       </p>
     </section>
   );
