@@ -433,7 +433,7 @@ export function MerchantStudio({
             Checkout charges the monthly subscription only. Weight processing is estimated here and billed separately using verified weight; no fixed service fee or USD conversion is configured.
           </p>
           <button disabled={isPending} type="submit">
-            {isPending ? "Starting secure checkout…" : "MAKE PAYMENT"}
+            {isPending ? "Starting secure checkout…" : "Continue"}
           </button>
           {actionState.error ? <p className="merchant-studio-feedback" role="alert">{actionState.error}</p> : null}
           {actionState.message ? <p className="merchant-studio-feedback" role="status">{actionState.message}</p> : null}
