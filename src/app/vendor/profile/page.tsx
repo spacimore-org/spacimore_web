@@ -3,6 +3,7 @@ import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { UsernameForm } from "@/components/username-form";
 import { VendorProfileForm } from "@/components/vendor-profile-form";
 import { createClient } from "@/lib/supabase/server";
 import "../products/vendor-products.css";
@@ -32,6 +33,14 @@ export default async function VendorProfilePage() {
     throw new Error("Vendor profile is missing or invalid.");
   }
 
+  const { data: userProfile, error: userProfileError } = await supabase
+    .from("user_profiles")
+    .select("username")
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+  if (userProfileError) throw userProfileError;
+  if (!userProfile) throw new Error("Your profile could not be loaded.");
+
   return (
     <main className="vendor-products vendor-profile-page">
       <header className="vendor-profile-intro">
@@ -51,6 +60,12 @@ export default async function VendorProfilePage() {
       <p className="vendor-profile-notice">
         Your verified information is shown for reference. Approval details and submitted documents cannot be changed here.
       </p>
+      <section className="vendor-product-form vendor-profile-form">
+        <section aria-labelledby="vendor-username">
+          <h2 id="vendor-username">Username</h2>
+          <UsernameForm username={userProfile.username} />
+        </section>
+      </section>
       <VendorProfileForm profile={profile} />
     </main>
   );

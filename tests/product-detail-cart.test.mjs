@@ -21,6 +21,26 @@ test("live product detail route validates UUID and renders a stock-aware detail"
   assert.match(detail, /Out of stock/);
 });
 
+test("live products link to a safe public seller profile and seller pages list available products", () => {
+  const page = read("src/app/mp/products/[id]/page.tsx");
+  const detail = read("src/components/product-detail.tsx");
+  const sellerPage = read("src/app/seller/[slug]/page.tsx");
+  const migration = read("supabase/migrations/20261222040000_public_seller_profiles.sql");
+
+  assert.match(page, /vendor_id/);
+  assert.match(page, /get_public_seller_profile/);
+  assert.match(page, /href: `\/seller\/\$\{sellerProfile\.username \?\? sellerProfile\.user_id\}`/);
+  assert.match(detail, /aria-label="Seller information"/);
+  assert.match(detail, /View seller profile/);
+  assert.match(sellerPage, /get_public_seller_profile/);
+  assert.match(sellerPage, /\.eq\("vendor_id", seller\.user_id\)/);
+  assert.match(sellerPage, /\.eq\("status", "live"\)/);
+  assert.match(migration, /security definer/);
+  assert.match(migration, /vendor\.verification_status = 'approved'/);
+  assert.match(migration, /revoke all on function public\.get_public_seller_profile/);
+  assert.doesNotMatch(migration, /contact_email|contact_phone|business_address|registration_number/);
+});
+
 test("cart stores product ids and quantities in local storage", () => {
   const cart = read("src/lib/cart.ts");
   assert.match(cart, /spacimore_cart/);

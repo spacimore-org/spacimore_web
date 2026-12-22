@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Check, ChevronRight, Heart, Minus, PackageCheck, Plus, Share2, ShieldCheck, ShoppingCart, X } from "lucide-react";
+import { Check, ChevronRight, Heart, Minus, PackageCheck, Plus, Share2, ShieldCheck, ShoppingCart, Store, X } from "lucide-react";
 import { BrandLink } from "@/components/brand-link";
 import type { ProductOptionGroup, ProductAttribute } from "@/lib/vendor-products";
 import { addToCart, cartCount } from "@/lib/cart";
@@ -24,6 +24,11 @@ export type ProductDetailData = {
   sizeOptions: string[];
   optionGroups: ProductOptionGroup[];
   attributes: ProductAttribute[];
+  seller?: {
+    name: string;
+    href: string;
+    category: string | null;
+  };
   variants: {
     id: string;
     options: Record<string, string>;
@@ -235,6 +240,21 @@ export function ProductDetail({ product, previewMode = false }: { product: Produ
                 : null}
             </div>
             <p className="product-detail-description">{product.description || "No description provided."}</p>
+            {!previewMode && product.seller ? (
+              <section aria-label="Seller information" className="product-detail-seller">
+                <Link className="product-detail-seller-link" href={product.seller.href}>
+                  <span aria-hidden="true" className="product-detail-seller-icon">
+                    <Store size={21} />
+                  </span>
+                  <span className="product-detail-seller-copy">
+                    <small>Sold by</small>
+                    <strong>{product.seller.name}</strong>
+                    <span>{product.seller.category || "Verified SpaciMore seller"} · View seller profile</span>
+                  </span>
+                  <ChevronRight aria-hidden="true" className="product-detail-seller-arrow" size={20} />
+                </Link>
+              </section>
+            ) : null}
 
             {product.attributes.length > 0 ? (
               <dl className="product-detail-specifications">

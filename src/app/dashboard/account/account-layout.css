@@ -620,6 +620,72 @@
   font-weight: 600;
 }
 
+.username-form {
+  padding: 18px 24px 22px;
+}
+
+.username-form > label {
+  display: block;
+  margin-bottom: 6px;
+  color: #333;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.username-form > p {
+  margin: 0 0 12px;
+  color: var(--account-muted);
+  font-size: 13px;
+}
+
+.username-form-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.username-form-controls > span {
+  color: var(--account-muted);
+}
+
+.username-form-controls input {
+  min-width: 0;
+  max-width: 320px;
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #d8d6df;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.username-form-controls button {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: #2e7d32;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.username-form-controls button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.username-form .username-form-message {
+  margin: 10px 0 0;
+}
+
+.username-form .is-error {
+  color: #b42318;
+}
+
+.username-form .is-done {
+  color: #2e7d32;
+}
+
 .account-security-panel {
   display: flex;
   align-items: center;

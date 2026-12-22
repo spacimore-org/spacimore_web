@@ -1,8 +1,17 @@
 import Link from "next/link";
+import { UsernameForm } from "@/components/username-form";
 import { getCustomerAccount } from "@/lib/customer-account";
 
 export default async function SettingsPage() {
-  const { user, fullName } = await getCustomerAccount();
+  const { supabase, user, fullName } = await getCustomerAccount();
+  const { data: profile, error: profileError } = await supabase
+    .from("user_profiles")
+    .select("username")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (profileError) throw profileError;
+  if (!profile) throw new Error("Your profile could not be loaded.");
+
   const phone =
     typeof user.user_metadata.phone === "string" && user.user_metadata.phone.trim()
       ? user.user_metadata.phone.trim()
@@ -24,6 +33,10 @@ export default async function SettingsPage() {
           <div><dt>Email address</dt><dd>{user.email ?? "Not available"}</dd></div>
           <div><dt>Phone number</dt><dd>{phone}</dd></div>
         </dl>
+      </section>
+      <section className="account-panel account-settings-panel">
+        <div className="account-panel-heading"><h2>Username</h2></div>
+        <UsernameForm username={profile.username} />
       </section>
       <section className="account-panel account-security-panel">
         <div>
