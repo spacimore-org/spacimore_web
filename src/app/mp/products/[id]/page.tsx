@@ -26,6 +26,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const { data: sellerProfiles, error: sellerError } = await supabase.rpc("get_public_seller_profile", {
     p_user_id: product.vendor_id,
     p_username: null,
+    p_store_slug: null,
   });
   if (sellerError) throw sellerError;
   const sellerProfile = sellerProfiles?.[0];
@@ -61,7 +62,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         })),
         seller: sellerProfile ? {
           name: sellerProfile.display_name,
-          href: `/seller/${sellerProfile.username ?? sellerProfile.user_id}`,
+          href: `/seller/${sellerProfile.store_slug}`,
           category: sellerProfile.store_category,
         } : undefined,
       }}

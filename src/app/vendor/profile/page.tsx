@@ -1,5 +1,5 @@
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ShieldCheck, Store } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -40,6 +40,15 @@ export default async function VendorProfilePage() {
     .maybeSingle();
   if (userProfileError) throw userProfileError;
   if (!userProfile) throw new Error("Your profile could not be loaded.");
+  const storeName = profile.store_name?.trim() || profile.business_name?.trim() || "Your store";
+  const ownerName = profile.legal_full_name || `${profile.first_name} ${profile.last_name}`.trim();
+  const initials = storeName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part: string) => part[0])
+    .join("")
+    .toUpperCase();
 
   return (
     <main className="vendor-products vendor-profile-page">
@@ -57,15 +66,27 @@ export default async function VendorProfilePage() {
           {profile.verification_status}
         </span>
       </header>
-      <p className="vendor-profile-notice">
-        Your verified information is shown for reference. Approval details and submitted documents cannot be changed here.
-      </p>
-      <section className="vendor-product-form vendor-profile-form">
-        <section aria-labelledby="vendor-username">
-          <h2 id="vendor-username">Username</h2>
-          <UsernameForm username={userProfile.username} />
-        </section>
+      <section className="vendor-profile-hero" aria-label="Store summary">
+        <div className="vendor-profile-store-avatar" aria-hidden="true">
+          {initials || <Store size={28} />}
+        </div>
+        <div className="vendor-profile-store-summary">
+          <span>Store profile</span>
+          <h2>{storeName}</h2>
+          <p>{ownerName}</p>
+        </div>
+        <div className="vendor-profile-summary-meta">
+          <span>{profile.store_category || "Category not set"}</span>
+          <span>{profile.store_address || "Address not set"}</span>
+        </div>
       </section>
+      <p className="vendor-profile-notice">
+        <ShieldCheck aria-hidden="true" size={18} />
+        <span>Your verified information is shown for reference. Approval details and submitted documents cannot be changed here.</span>
+      </p>
+      <div className="vendor-profile-username-card">
+        <UsernameForm username={userProfile.username} />
+      </div>
       <VendorProfileForm profile={profile} />
     </main>
   );

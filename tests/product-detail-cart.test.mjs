@@ -25,16 +25,25 @@ test("live products link to a safe public seller profile and seller pages list a
   const page = read("src/app/mp/products/[id]/page.tsx");
   const detail = read("src/components/product-detail.tsx");
   const sellerPage = read("src/app/seller/[slug]/page.tsx");
-  const migration = read("supabase/migrations/20261222040000_public_seller_profiles.sql");
+  const sellerProfilePage = read("src/app/seller/[slug]/profile/page.tsx");
+  const migration = read("supabase/migrations/20261222050000_seller_store_slugs.sql");
 
   assert.match(page, /vendor_id/);
   assert.match(page, /get_public_seller_profile/);
-  assert.match(page, /href: `\/seller\/\$\{sellerProfile\.username \?\? sellerProfile\.user_id\}`/);
+  assert.match(page, /href: `\/seller\/\$\{sellerProfile\.store_slug\}`/);
   assert.match(detail, /aria-label="Seller information"/);
-  assert.match(detail, /View seller profile/);
+  assert.match(detail, /View seller store/);
   assert.match(sellerPage, /get_public_seller_profile/);
   assert.match(sellerPage, /\.eq\("vendor_id", seller\.user_id\)/);
   assert.match(sellerPage, /\.eq\("status", "live"\)/);
+  assert.match(sellerPage, /permanentRedirect\(`\/seller\/\$\{seller\.store_slug\}`\)/);
+  assert.match(sellerPage, /\/profile/);
+  assert.match(sellerProfilePage, /Seller information/);
+  assert.match(sellerProfilePage, /permanentRedirect\(`\/seller\/\$\{seller\.store_slug\}\/profile`\)/);
+  assert.match(migration, /add column if not exists store_slug text/);
+  assert.match(migration, /create unique index if not exists vendor_profiles_store_slug_unique/);
+  assert.match(migration, /create trigger set_vendor_store_slug/);
+  assert.match(migration, /vendor\.store_slug/);
   assert.match(migration, /security definer/);
   assert.match(migration, /vendor\.verification_status = 'approved'/);
   assert.match(migration, /revoke all on function public\.get_public_seller_profile/);

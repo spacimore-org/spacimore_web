@@ -5710,11 +5710,21 @@
   padding: 12px clamp(20px, 5.55vw, 80px);
 }
 
-.seller-storefront-header > a:last-child {
+.seller-storefront-header nav {
+  align-items: center;
+  display: flex;
+  gap: clamp(14px, 2.5vw, 32px);
+}
+
+.seller-storefront-header nav a {
   color: #282432;
   font-size: 14px;
   font-weight: 650;
   text-decoration: none;
+}
+
+.seller-storefront-header nav a[aria-current="page"] {
+  color: #4331a6;
 }
 
 .seller-storefront-content {
@@ -5941,6 +5951,161 @@
   color: #33255f;
   font-size: 13px;
   font-weight: 700;
+}
+
+.seller-public-profile {
+  background: #fff;
+  border: 1px solid #eceaf0;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.seller-public-profile-heading {
+  align-items: center;
+  background: linear-gradient(115deg, #f1f0ff 0%, #fbf5fc 60%, #fffaf4 100%);
+  display: flex;
+  gap: 16px;
+  padding: clamp(22px, 5vw, 42px);
+}
+
+.seller-public-profile-icon {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #e8e4ef;
+  border-radius: 13px;
+  color: #51466a;
+  display: inline-flex;
+  flex: 0 0 54px;
+  height: 54px;
+  justify-content: center;
+}
+
+.seller-public-profile-heading > div {
+  min-width: 0;
+}
+
+.seller-public-profile-heading p {
+  color: #736d7f;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  margin: 0 0 5px;
+  text-transform: uppercase;
+}
+
+.seller-public-profile-heading h1 {
+  font-size: clamp(23px, 3vw, 32px);
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.seller-public-profile-heading > div > span {
+  color: #817b8a;
+  display: inline-block;
+  font-size: 13px;
+  margin-top: 5px;
+}
+
+.seller-public-verified {
+  align-items: center;
+  background: #eaf7ed;
+  border-radius: 999px;
+  color: #24643d;
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 700;
+  gap: 6px;
+  margin-left: auto;
+  padding: 8px 11px;
+  white-space: nowrap;
+}
+
+.seller-public-profile-details {
+  padding: clamp(22px, 5vw, 42px);
+}
+
+.seller-public-profile-details h2 {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  margin: 0 0 18px;
+}
+
+.seller-public-profile-details dl {
+  border-bottom: 1px solid #eeebf2;
+  border-top: 1px solid #eeebf2;
+  margin: 0;
+}
+
+.seller-public-profile-details dl > div {
+  align-items: baseline;
+  border-bottom: 1px solid #f1eff4;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(150px, 0.4fr) minmax(0, 1fr);
+  padding: 14px 0;
+}
+
+.seller-public-profile-details dl > div:last-child {
+  border-bottom: 0;
+}
+
+.seller-public-profile-details dt {
+  color: #736d7f;
+  font-size: 13px;
+}
+
+.seller-public-profile-details dd {
+  color: #302b39;
+  font-size: 14px;
+  font-weight: 650;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.seller-public-about {
+  margin-top: 26px;
+}
+
+.seller-public-about h3 {
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+
+.seller-public-about p {
+  color: #5f5a67;
+  font-size: 14px;
+  line-height: 1.65;
+  margin: 0;
+  white-space: pre-line;
+}
+
+.seller-public-profile-footer {
+  align-items: center;
+  background: #faf9fc;
+  border-top: 1px solid #eeebf2;
+  display: flex;
+  gap: 18px;
+  justify-content: space-between;
+  padding: 18px clamp(22px, 5vw, 42px);
+}
+
+.seller-public-profile-footer p {
+  color: #5f5a67;
+  font-size: 13px;
+  margin: 0;
+}
+
+.seller-public-profile-footer a {
+  background: #30236b;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 14px;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 .cart-page h1 {
@@ -6445,6 +6610,49 @@
   .seller-storefront-grid {
     gap: 10px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .seller-storefront-header nav {
+    gap: 11px;
+  }
+
+  .seller-storefront-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .seller-storefront-header nav {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+
+  .seller-storefront-header nav a {
+    font-size: 12px;
+  }
+
+  .seller-public-profile-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .seller-public-profile-heading > div {
+    flex: 1 1 calc(100% - 70px);
+  }
+
+  .seller-public-verified {
+    margin-left: 66px;
+  }
+
+  .seller-public-profile-details dl > div {
+    gap: 6px;
+    grid-template-columns: 1fr;
+  }
+
+  .seller-public-profile-footer {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .cart-item {

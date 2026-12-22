@@ -249,7 +249,7 @@ export function ProductDetail({ product, previewMode = false }: { product: Produ
                   <span className="product-detail-seller-copy">
                     <small>Sold by</small>
                     <strong>{product.seller.name}</strong>
-                    <span>{product.seller.category || "Verified SpaciMore seller"} · View seller profile</span>
+                    <span>{product.seller.category || "Verified SpaciMore seller"} · View seller store</span>
                   </span>
                   <ChevronRight aria-hidden="true" className="product-detail-seller-arrow" size={20} />
                 </Link>

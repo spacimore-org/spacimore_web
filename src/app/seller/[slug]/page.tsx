@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ShoppingBag, Store } from "lucide-react";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { BrandLink } from "@/components/brand-link";
 import { createClient } from "@/lib/supabase/server";
 import "../../marketplace.css";
@@ -10,20 +10,23 @@ export const instant = false;
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const usernamePattern = /^[a-z0-9_]{3,24}$/;
+const storeSlugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*-[a-f0-9]{12}$/;
 
 export default async function PublicSellerPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const isUserId = uuidPattern.test(slug);
-  if (!isUserId && !usernamePattern.test(slug)) notFound();
+  if (!isUserId && !usernamePattern.test(slug) && !storeSlugPattern.test(slug)) notFound();
 
   const supabase = await createClient();
   const { data: sellerProfiles, error: sellerError } = await supabase.rpc("get_public_seller_profile", {
     p_user_id: isUserId ? slug : null,
-    p_username: isUserId ? null : slug,
+    p_username: !isUserId && usernamePattern.test(slug) ? slug : null,
+    p_store_slug: !isUserId ? slug : null,
   });
   if (sellerError) throw sellerError;
   const seller = sellerProfiles?.[0];
   if (!seller) notFound();
+  if (slug !== seller.store_slug) permanentRedirect(`/seller/${seller.store_slug}`);
 
   const { data: products, error: productsError } = await supabase
     .from("products")
@@ -48,7 +51,11 @@ export default async function PublicSellerPage({ params }: { params: Promise<{ s
     <main className="seller-storefront">
       <header className="seller-storefront-header">
         <BrandLink className="product-detail-brand" />
-        <Link href="/mp">Shop all products</Link>
+        <nav aria-label="Seller navigation">
+          <Link aria-current="page" href={`/seller/${seller.store_slug}`}>Store</Link>
+          <Link href={`/seller/${seller.store_slug}/profile`}>Seller profile</Link>
+          <Link href="/mp">Shop all products</Link>
+        </nav>
       </header>
       <div className="seller-storefront-content">
         <Link className="seller-storefront-back" href="/mp">
