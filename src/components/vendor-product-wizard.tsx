@@ -536,6 +536,10 @@ export function VendorProductWizard({
     });
   }
 
+  useEffect(() => {
+    if (currentStep === 6) updatePreview();
+  }, [currentStep]);
+
   const currentPrice = getPriceKobo(price);
   const requiresReview = product?.requiresReview || isSubmittedForReview;
   const originalPrice = getPriceKobo(compareAtPrice);
@@ -547,8 +551,6 @@ export function VendorProductWizard({
     <form
       action={action}
       className="vendor-product-form vendor-product-wizard"
-      onChange={() => updatePreview()}
-      onInput={() => updatePreview()}
       ref={formRef}
     >
       {productId ? <input name="productId" type="hidden" value={productId} /> : null}
