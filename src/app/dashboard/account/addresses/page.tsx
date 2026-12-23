@@ -1,5 +1,6 @@
 import { MapPin, Plus } from "lucide-react";
 import { connection } from "next/server";
+import { Suspense } from "react";
 import { getCustomerAccount } from "@/lib/customer-account";
 import { deleteAddress, saveAddress, setDefaultAddress } from "./actions";
 import "./addresses.css";
@@ -17,7 +18,15 @@ type CustomerAddress = {
   is_default: boolean;
 };
 
-export default async function AddressesPage() {
+export default function AddressesPage() {
+  return (
+    <Suspense fallback={<main className="account-main"><p role="status">Loading saved addresses…</p></main>}>
+      <SavedAddressesPage />
+    </Suspense>
+  );
+}
+
+async function SavedAddressesPage() {
   await connection();
   const { supabase, user } = await getCustomerAccount();
   const { data, error } = await supabase
