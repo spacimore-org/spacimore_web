@@ -71,6 +71,7 @@ export async function startCheckoutAction(
   }
 
   const rawItems = readText(formData, "items", 30000);
+  const voucherCode = readText(formData, "voucher_code", 32);
   let submittedItems: unknown;
   try {
     submittedItems = JSON.parse(rawItems);
@@ -135,6 +136,26 @@ export async function startCheckoutAction(
   if (createError || typeof orderId !== "string") {
     if (createError?.code === "P0002") {
       return { error: "One or more products or selected options are no longer available. Review your cart." };
+    }
+
+    if (voucherCode) {
+      const { data: voucherResult, error: voucherError } = await supabase.rpc("apply_customer_voucher", {
+        p_order_id: orderId,
+        p_code: voucherCode,
+      });
+      if (voucherError) {
+        await failCheckout(supabase, reference, "The voucher could not be applied.");
+        const message = voucherError.code === "P0002"
+          ? "This voucher is invalid or inactive."
+          : voucherError.code === "22023"
+            ? "This voucher is not eligible for your cart."
+            : "The voucher could not be applied. Please remove it and try again.";
+        return { error: message };
+      }
+      if (!voucherResult) {
+        await failCheckout(supabase, reference, "The voucher could not be applied.");
+        return { error: "The voucher could not be applied. Please try again." };
+      }
     }
     console.error("Unable to create checkout order.", createError);
     return { error: "Your order could not be prepared. Please try again." };

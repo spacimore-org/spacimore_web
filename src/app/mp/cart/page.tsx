@@ -40,7 +40,16 @@ export default function CartPage() {
   const [recommendationError, setRecommendationError] = useState("");
   const [deliveryFeeKobo, setDeliveryFeeKobo] = useState<number | null>(null);
   const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(null);
+  const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [addressLine1, setAddressLine1] = useState("");
+  const [addressLine2, setAddressLine2] = useState("");
+  const [city, setCity] = useState("");
+  const [state, setState] = useState("");
+  const [voucherCode, setVoucherCode] = useState("");
+  const [voucherDiscountKobo, setVoucherDiscountKobo] = useState(0);
+  const [voucherError, setVoucherError] = useState("");
+  const [voucherPending, setVoucherPending] = useState(false);
   const [signInPromptDismissed, setSignInPromptDismissed] = useState(false);
   const [checkoutState, checkoutAction, checkoutPending] = useActionState<CheckoutState, FormData>(
     startCheckoutAction,
@@ -160,6 +169,41 @@ export default function CartPage() {
   }, [checkoutState.authorizationUrl]);
 
   useEffect(() => {
+    let active = true;
+
+    async function loadDefaultAddress() {
+      const supabase = createClient();
+      const { data: authData } = await supabase.auth.getUser();
+      const user = authData.user;
+      if (!active || !user) return;
+
+      const { data, error } = await supabase
+        .from("customer_addresses")
+        .select("full_name,phone,address_line_1,address_line_2,city,state")
+        .eq("user_id", user.id)
+        .eq("is_default", true)
+        .maybeSingle();
+
+      if (!active) return;
+      if (error) {
+        console.error("Unable to load the default checkout address.", error);
+        return;
+      }
+      if (!data) return;
+
+      setFullName((current) => current || data.full_name);
+      setPhone((current) => current || data.phone);
+      setAddressLine1((current) => current || data.address_line_1);
+      setAddressLine2((current) => current || (data.address_line_2 ?? ""));
+      setCity((current) => current || data.city);
+      setState((current) => current || data.state);
+    }
+
+    loadDefaultAddress();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     const supabase = createClient();
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSignInPromptDismissed(Boolean(session?.user));
@@ -190,7 +234,9 @@ export default function CartPage() {
       ? Number(item.variant?.price_kobo ?? item.product.price_kobo) / 100 * item.quantity
       : 0
   ), 0);
-  const total = deliveryFeeKobo === null ? null : subtotal + deliveryFeeKobo / 100;
+  const total = deliveryFeeKobo === null
+    ? null
+    : Math.max(subtotal + deliveryFeeKobo / 100 - voucherDiscountKobo / 100, 0);
   const hasUnavailableItems = items.some((item) =>
     !item.product ||
     (item.variantId && (!item.variant || item.variant.stock_quantity < item.quantity)) ||
@@ -292,6 +338,9 @@ export default function CartPage() {
               <h2>Order summary</h2>
               <div><span>Items subtotal</span><strong>₦{subtotal.toLocaleString("en-NG")}</strong></div>
               <div><span>Flat delivery fee</span><strong>{deliveryFeeKobo === null ? "Not confirmed" : `₦${(deliveryFeeKobo / 100).toLocaleString("en-NG")}`}</strong></div>
+              {voucherDiscountKobo > 0 ? (
+                <div><span>Voucher {voucherCode.toUpperCase()}</span><strong>-₦{(voucherDiscountKobo / 100).toLocaleString("en-NG")}</strong></div>
+              ) : null}
               <div className="cart-total"><span>Total</span><strong>{total === null ? "Not confirmed" : `₦${total.toLocaleString("en-NG")}`}</strong></div>
               <form
                 action={checkoutAction}
@@ -306,7 +355,58 @@ export default function CartPage() {
                   ...(color ? { color } : {}),
                   ...(size ? { size } : {}),
                 })))} />
-                <label>Recipient name<input autoComplete="name" maxLength={120} name="full_name" placeholder="e.g. Jane Doe" required /></label>
+                <input name="voucher_code" type="hidden" value={voucherDiscountKobo > 0 ? voucherCode : ""} />
+                <div className="cart-voucher">
+                  <label htmlFor="cart-voucher-code">Voucher code</label>
+                  <div>
+                    <input
+                      autoCapitalize="characters"
+                      id="cart-voucher-code"
+                      maxLength={32}
+                      onChange={(event) => {
+                        setVoucherCode(event.currentTarget.value.toUpperCase());
+                        setVoucherDiscountKobo(0);
+                        setVoucherError("");
+                      }}
+                      placeholder="Enter voucher code"
+                      value={voucherCode}
+                    />
+                    <button
+                      disabled={voucherPending || !voucherCode.trim() || loading}
+                      onClick={async () => {
+                        setVoucherPending(true);
+                        setVoucherError("");
+                        const supabase = createClient();
+                        const subtotalKobo = Math.round(subtotal * 100);
+                        const { data, error } = await supabase.rpc("validate_customer_voucher", {
+                          p_code: voucherCode,
+                          p_subtotal_kobo: subtotalKobo,
+                        });
+                        setVoucherPending(false);
+                        if (error) {
+                          setVoucherDiscountKobo(0);
+                          setVoucherError(error.code === "P0002"
+                            ? "This voucher is invalid or inactive."
+                            : "This voucher is not eligible for your cart.");
+                          return;
+                        }
+                        const result = data as { code?: string; discount_kobo?: number } | null;
+                        if (!result || !Number.isSafeInteger(result.discount_kobo)) {
+                          setVoucherError("This voucher could not be validated.");
+                          setVoucherDiscountKobo(0);
+                          return;
+                        }
+                        setVoucherCode(String(result.code ?? voucherCode).toUpperCase());
+                        setVoucherDiscountKobo(result.discount_kobo ?? 0);
+                      }}
+                      type="button"
+                    >
+                      {voucherPending ? "Checking…" : "Apply"}
+                    </button>
+                  </div>
+                  {voucherError ? <p className="checkout-error" role="alert">{voucherError}</p> : null}
+                </div>
+                <label>Recipient name<input autoComplete="name" maxLength={120} name="full_name" onChange={(event) => setFullName(event.currentTarget.value)} placeholder="e.g. Jane Doe" required value={fullName} /></label>
                 <label>Phone
                   <input
                     autoComplete="tel-national"
@@ -323,10 +423,10 @@ export default function CartPage() {
                     value={phone}
                   />
                 </label>
-                <label>Address line 1<input autoComplete="address-line1" maxLength={160} name="address_line_1" placeholder="House number and street" required /></label>
-                <label>Address line 2 (optional)<input autoComplete="address-line2" maxLength={160} name="address_line_2" placeholder="Apartment, suite, or landmark" /></label>
-                <label>City<input autoComplete="address-level2" maxLength={100} name="city" placeholder="e.g. Lagos" required /></label>
-                <label>State<input autoComplete="address-level1" maxLength={100} name="state" placeholder="e.g. Lagos" required /></label>
+                <label>Address line 1<input autoComplete="address-line1" maxLength={160} name="address_line_1" onChange={(event) => setAddressLine1(event.currentTarget.value)} placeholder="House number and street" required value={addressLine1} /></label>
+                <label>Address line 2 (optional)<input autoComplete="address-line2" maxLength={160} name="address_line_2" onChange={(event) => setAddressLine2(event.currentTarget.value)} placeholder="Apartment, suite, or landmark" value={addressLine2} /></label>
+                <label>City<input autoComplete="address-level2" maxLength={100} name="city" onChange={(event) => setCity(event.currentTarget.value)} placeholder="e.g. Lagos" required value={city} /></label>
+                <label>State<input autoComplete="address-level1" maxLength={100} name="state" onChange={(event) => setState(event.currentTarget.value)} placeholder="e.g. Lagos" required value={state} /></label>
                 <p className="checkout-country">Delivery country: Nigeria</p>
                 {cartError ? <p className="checkout-error" role="alert">{cartError}</p> : null}
                 {checkoutState.error && checkoutState.errorCode !== "authentication_required" ? (
