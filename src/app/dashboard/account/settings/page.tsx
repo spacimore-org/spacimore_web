@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CustomerProfileForm } from "@/components/customer-profile-form";
 import { UsernameForm } from "@/components/username-form";
 import { getCustomerAccount } from "@/lib/customer-account";
 
@@ -16,6 +17,18 @@ export default async function SettingsPage() {
     typeof user.user_metadata.phone === "string" && user.user_metadata.phone.trim()
       ? user.user_metadata.phone.trim()
       : "Not added";
+  const firstName =
+    typeof user.user_metadata.first_name === "string"
+      ? user.user_metadata.first_name.trim()
+      : "";
+  const middleName =
+    typeof user.user_metadata.middle_name === "string"
+      ? user.user_metadata.middle_name.trim()
+      : "";
+  const lastName =
+    typeof user.user_metadata.last_name === "string"
+      ? user.user_metadata.last_name.trim()
+      : "";
 
   return (
     <div>
@@ -28,6 +41,11 @@ export default async function SettingsPage() {
       </header>
       <section className="account-panel account-settings-panel">
         <div className="account-panel-heading"><h2>Personal information</h2></div>
+        <CustomerProfileForm
+          firstName={firstName}
+          middleName={middleName}
+          lastName={lastName}
+        />
         <dl className="account-details-list">
           <div><dt>Full name</dt><dd>{fullName}</dd></div>
           <div><dt>Email address</dt><dd>{user.email ?? "Not available"}</dd></div>
@@ -41,9 +59,9 @@ export default async function SettingsPage() {
       <section className="account-panel account-security-panel">
         <div>
           <h2>Password & security</h2>
-          <p>Use the password reset flow to change your password securely.</p>
+          <p>Choose a new password through the secure email reset flow.</p>
         </div>
-        <Link className="account-text-link" href="/forgot-password">Reset password</Link>
+        <Link className="account-text-link" href="/forgot-password">Change password</Link>
       </section>
     </div>
   );

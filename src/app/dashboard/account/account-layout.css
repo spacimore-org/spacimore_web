@@ -620,6 +620,81 @@
   font-weight: 600;
 }
 
+.customer-profile-form {
+  padding: 18px 24px 22px;
+  border-bottom: 1px solid #f1f0f5;
+}
+
+.customer-profile-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.customer-profile-fields label {
+  display: block;
+  margin-bottom: 7px;
+  color: #333;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.customer-profile-fields label span {
+  color: var(--account-muted);
+  font-weight: 400;
+}
+
+.customer-profile-fields input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #d8d6df;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.customer-profile-fields input:focus {
+  border-color: var(--account-purple);
+  outline: 2px solid #eee8ff;
+}
+
+.customer-profile-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.customer-profile-actions button {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: #2e7d32;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.customer-profile-actions button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.customer-profile-actions p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.customer-profile-actions .is-error {
+  color: #b42318;
+}
+
+.customer-profile-actions .is-done {
+  color: #2e7d32;
+}
+
 .username-form {
   padding: 18px 24px 22px;
 }
@@ -807,6 +882,19 @@
   .account-details-list > div {
     grid-template-columns: 1fr;
     gap: 6px;
+  }
+
+  .customer-profile-form {
+    padding: 17px;
+  }
+
+  .customer-profile-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .customer-profile-actions {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .account-security-panel {

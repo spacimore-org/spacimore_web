@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 export type UsernameState = { error?: string; done?: string };
+export type CustomerProfileState = { error?: string; done?: string };
 
 const reservedUsernames = new Set([
   "admin",
@@ -17,6 +18,59 @@ const reservedUsernames = new Set([
   "support",
   "system",
 ]);
+
+export async function updateCustomerProfileAction(
+  _previousState: CustomerProfileState,
+  formData: FormData,
+): Promise<CustomerProfileState> {
+  const firstName = typeof formData.get("firstName") === "string"
+    ? String(formData.get("firstName")).trim()
+    : "";
+  const middleName = typeof formData.get("middleName") === "string"
+    ? String(formData.get("middleName")).trim()
+    : "";
+  const lastName = typeof formData.get("lastName") === "string"
+    ? String(formData.get("lastName")).trim()
+    : "";
+
+  if (!firstName || !lastName) {
+    return { error: "First name and last name are required." };
+  }
+  if ([firstName, middleName, lastName].some((name) => name.length > 80)) {
+    return { error: "Names must be 80 characters or fewer." };
+  }
+
+  const supabase = await createClient();
+  const { data, error: authError } = await supabase.auth.getUser();
+  if (authError) {
+    console.error("Unable to authenticate profile update.", authError);
+    return { error: "Your session could not be verified. Sign in again and retry." };
+  }
+  if (!data.user || data.user.user_metadata.account_role !== "buyer") {
+    return { error: "Sign in with a shopper account to edit this profile." };
+  }
+
+  const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+  const { error } = await supabase.auth.updateUser({
+    data: {
+      ...data.user.user_metadata,
+      first_name: firstName,
+      middle_name: middleName || null,
+      last_name: lastName,
+      full_name: fullName,
+    },
+  });
+
+  if (error) {
+    console.error("Unable to save customer profile.", error);
+    return { error: "Your profile could not be saved. Please try again." };
+  }
+
+  revalidatePath("/dashboard/account");
+  revalidatePath("/dashboard/account/settings");
+  revalidatePath("/dashboard");
+  return { done: "Your personal information has been saved." };
+}
 
 export async function updateUsernameAction(
   _previousState: UsernameState,

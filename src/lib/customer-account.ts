@@ -11,9 +11,12 @@ export async function getCustomerAccount() {
   if (data.user.user_metadata.account_role !== "buyer") redirect("/dashboard");
 
   const metadata = data.user.user_metadata;
-  const fullName = typeof metadata.full_name === "string" ? metadata.full_name.trim() : "";
   const firstName = typeof metadata.first_name === "string" ? metadata.first_name.trim() : "";
-  const displayName = firstName || fullName.split(/\s+/)[0] || data.user.email?.split("@")[0] || "Shopper";
+  const middleName = typeof metadata.middle_name === "string" ? metadata.middle_name.trim() : "";
+  const lastName = typeof metadata.last_name === "string" ? metadata.last_name.trim() : "";
+  const storedFullName = typeof metadata.full_name === "string" ? metadata.full_name.trim() : "";
+  const fullName = storedFullName || [firstName, middleName, lastName].filter(Boolean).join(" ");
+  const displayName = fullName || firstName || data.user.email?.split("@")[0] || "Shopper";
 
   return {
     supabase,
