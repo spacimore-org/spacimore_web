@@ -2,6 +2,129 @@
   max-width: 1200px;
 }
 
+.saved-address-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.saved-address-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 18px;
+  background: #fff;
+}
+
+.saved-address-card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.saved-address-card-heading h3,
+.saved-address-card p {
+  margin: 0 0 6px;
+}
+
+.default-address-badge {
+  border-radius: 999px;
+  background: #ecfdf3;
+  color: #166534;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.saved-address-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.text-action {
+  border: 0;
+  background: none;
+  color: #0f766e;
+  cursor: pointer;
+  padding: 0;
+  font-weight: 600;
+}
+
+.text-action.danger {
+  color: #b42318;
+}
+
+.address-form-panel {
+  border-top: 1px solid #e5e7eb;
+  padding-top: 18px;
+}
+
+.address-form-panel summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: #166534;
+  font-weight: 700;
+}
+
+.address-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.address-form label {
+  display: grid;
+  gap: 7px;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.address-form input {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.address-default-check {
+  grid-column: 1 / -1;
+  display: flex !important;
+  align-items: center;
+  gap: 8px !important;
+}
+
+.address-default-check input {
+  width: auto;
+}
+
+.address-save-button {
+  width: fit-content;
+  border: 0;
+  border-radius: 8px;
+  background: #166534;
+  color: #fff;
+  padding: 11px 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.address-edit-panel {
+  flex: 1 1 100%;
+}
+
+.address-edit-panel summary {
+  color: #0f766e;
+  cursor: pointer;
+  font-weight: 600;
+}
+
 .page-header {
   margin-bottom: 24px;
 }

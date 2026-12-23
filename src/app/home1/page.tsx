@@ -4,6 +4,7 @@ import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getLiveProducts } from "@/lib/live-products-server";
+import { connection } from "next/server";
 
 export default function Home1() {
   return (
@@ -14,6 +15,7 @@ export default function Home1() {
 }
 
 async function SignedInBackupMarketplace() {
+  await connection();
   const supabase = await createClient();
   const [{ data, error }, liveProducts] = await Promise.all([
     supabase.auth.getUser(),

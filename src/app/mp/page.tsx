@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getLiveProducts } from "@/lib/live-products-server";
 import { MpMarketplace } from "@/components/mp-marketplace";
+import { connection } from "next/server";
 
 export const metadata: Metadata = {
   title: "Marketplace | SpaciMore",
@@ -20,6 +21,7 @@ export default function MpPage() {
 }
 
 async function SignedInMpMarketplace() {
+  await connection();
   const supabase = await createClient();
   const [{ data }, liveProducts] = await Promise.all([supabase.auth.getUser(), getLiveProducts()]);
   const user = data.user;

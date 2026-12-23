@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { connection } from "next/server";
 
 export type MarketplaceHeaderUser = {
   displayName: string;
@@ -6,6 +7,7 @@ export type MarketplaceHeaderUser = {
 };
 
 export async function getMarketplaceHeaderUser(): Promise<MarketplaceHeaderUser | undefined> {
+  await connection();
   const supabase = await createClient();
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) throw sessionError;
